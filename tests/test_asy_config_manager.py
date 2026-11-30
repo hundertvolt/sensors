@@ -1728,8 +1728,9 @@ def test_compare_before_write_outcome_rows() -> None:
 
 
 def test_compare_before_write_compares_a_string_by_value_not_identity() -> None:
-    # Two parses of a string no qstr interns are distinct objects, as a PUT body and the loaded file are on the device.
-    stored, sent = json.loads('"zq9x"'), json.loads('"zq9x"')
+    # Two decodes of a string no qstr interns are distinct objects, as a PUT body and the loaded file are on the device.
+    stored, sent = bytes((122, 113, 57, 120)).decode(), bytes((122, 113, 57, 120)).decode()
+    assert stored is not sent
     assert cm.compare_before_write({"Name": sent}, _VAL_STR, {"Name": stored}) == ({}, {"Name": "Unchanged"})
 
 
