@@ -162,45 +162,45 @@ mutated = "# Cached by the text, not the path, and immutable: a rewritten file i
 reason = "without the cache every call scans again and returns the same immutable result: speed only"
 
 # MicroPython parses an annotation and never evaluates it (CLAUDE.md, "Union type annotations"; checked on the pinned
-# Unix port), so & for | inside one changes nothing the firmware runs; mypy stays its gate. src/ only: CPython evaluates.
+# Unix port), so any operator for | inside one changes nothing the firmware runs; mypy stays its gate. src/ only.
 [[equivalent]]
 module = "src/*.py"
 function = "*"
-operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
-original = "*def *(*) -> *"
-mutated = "*def *(*) -> *&*"
-reason = "a return annotation, which MicroPython never evaluates"
+operator = "core/ReplaceBinaryOperator_BitOr_*"
+original = "*def *(*"
+mutated = "*def *(*"
+reason = "a def line's | is an annotation's: no src/ default value holds a | (checked 2026-11-30), and MicroPython never evaluates annotations"
 
 [[equivalent]]
 module = "src/*.py"
 function = "*"
-operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+operator = "core/ReplaceBinaryOperator_BitOr_*"
 original = ") -> *"
-mutated = ") -> *&*"
+mutated = ") -> *"
 reason = "the closing line of a multi-line def: its return annotation, which MicroPython never evaluates"
 
 [[equivalent]]
 module = "src/asy_config_manager.py"
 function = "make_dict"
-operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+operator = "core/ReplaceBinaryOperator_BitOr_*"
 original = "nt: \"NamedTuple\", fields: tuple[str, ...], name: str | None = None,"
-mutated = "nt: \"NamedTuple\", fields: tuple[str, ...], name: str & None = None,"
+mutated = "nt: \"NamedTuple\", fields: tuple[str, ...], name: str * None = None,"
 reason = "a parameter annotation, which MicroPython never evaluates"
 
 [[equivalent]]
 module = "src/asy_config_manager.py"
 function = "<module>"
-operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+operator = "core/ReplaceBinaryOperator_BitOr_*"
 original = "CfgValue = int | float | str | bool | None"
-mutated = "CfgValue = *&*"
+mutated = "CfgValue = *"
 reason = "a type alias inside `if TYPE_CHECKING:`, which is False on MicroPython: the line never runs"
 
 [[equivalent]]
 module = "src/asy_config_manager.py"
 function = "<module>"
-operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+operator = "core/ReplaceBinaryOperator_BitOr_*"
 original = "CfgSpecial = *"
-mutated = "CfgSpecial = *&*"
+mutated = "CfgSpecial = *"
 reason = "a type alias inside `if TYPE_CHECKING:`, which is False on MicroPython: the line never runs"
 
 [[equivalent]]
