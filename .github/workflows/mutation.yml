@@ -1,0 +1,45 @@
+# Mutation testing on a PR's changed lines, started by hand (owner, 2026-11-30: option (b)); advisory, never a
+# required check: survivors go to the job summary for triage (SPECIFICATION.md E.11).
+name: Mutation (changed lines)
+
+on:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: The branch the PR merges into; only lines changed against it are mutated
+        required: true
+        type: string
+
+concurrency:
+  group: mutation-${{ github.ref_name }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  mutation:
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    # The map, about 40 min, plus scripts/_mutation_changed.sh's budget, plus margin (Part N).
+    # @tunable ci.mutation_timeout_min = 240
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0  # the merge base with the PR's base branch decides the changed lines
+      # The map runs the pytest tier, whose JS tests take the first Node on PATH: the pinned one.
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Set up MicroPython toolchain (uv sync, restore or build)
+        uses: ./.github/actions/setup-micropython-toolchain
+        with:
+          build-unix-port: 'true'
+      - name: Build the traced Unix port the coverage map needs
+        run: scripts/_unix_port.sh ensure settrace
+      - name: Mutate the changed lines
+        env:
+          BASE: ${{ inputs.base }}
+        run: scripts/_mutation_changed.sh "origin/$BASE"

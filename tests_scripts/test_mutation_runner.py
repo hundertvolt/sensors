@@ -83,3 +83,15 @@ def test_an_allowlist_entry_without_a_reason_is_refused(allowlist: ModuleType, t
     path.write_text('[[equivalent]]\nmodule = "a"\nfunction = "b"\noperator = "c"\noriginal = "d"\nmutated = "e"\n', encoding="utf-8")
     with pytest.raises(ValueError, match="reason"):
         allowlist.load(path)
+
+
+def test_an_allowlist_before_pattern_pins_the_operand(allowlist: ModuleType, tmp_path: Path) -> None:
+    # Two == on one line: only the one with type() on its left is the type-identity class.
+    module = tmp_path / "m.py"
+    module.write_text("ok = type(a) == int and b == c\n", encoding="utf-8")
+    entry = {"module": "*", "function": "*", "operator": "core/ReplaceComparisonOperator_Eq_Is", "original": "*", "mutated": "*", "before": "*type(*)", "reason": "r"}
+    first = allowlist.describe(module, "core/ReplaceComparisonOperator_Eq_Is", {}, 0, (1, 13), None)
+    second = allowlist.describe(module, "core/ReplaceComparisonOperator_Eq_Is", {}, 1, (1, 26), None)
+    assert (first["before"], second["before"]) == ("ok = type(a)", "ok = type(a) == int and b")
+    assert allowlist.matches(entry, first)
+    assert not allowlist.matches(entry, second)

@@ -7,10 +7,11 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 usage() {
     cat <<'EOF'
-Usage: scripts/_mutation_run.sh MODULE [--reduced | --complement] [--workers N] [--session NAME] [--resume]
+Usage: scripts/_mutation_run.sh MODULE [--reduced | --complement] [--changed-since REF] [--workers N] [--session NAME] [--resume]
   MODULE      the file to mutate, e.g. src/asy_config_manager.py or buildgen/schema_ast.py
   --reduced   only the reduced operator set (scripts/mutation_operators.toml's exclude pattern)
   --complement  only the operators the reduced set leaves out: with a --reduced session, the full set once
+  --changed-since  only the lines changed against REF, e.g. a PR's base (Cosmic Ray's cr-filter-git)
   --workers   parallel workers (default: the core count)
   --session   session name under build/mutation/ (default: the module's stem, plus -reduced or -complement)
   --resume    run what the session left pending, keeping its results (no init, no filters)
@@ -18,12 +19,13 @@ Exit codes: 0 the session ran (survivors are listed, not failures); 1 a setup or
 EOF
 }
 
-module="" reduced=0 workers="$(nproc)" session="" resume=0
+module="" reduced=0 workers="$(nproc)" session="" resume=0 changed_since=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --reduced) reduced=1 ;;
         --complement) reduced=2 ;;
         --resume) resume=1 ;;
+        --changed-since) changed_since="${2:?--changed-since needs a git ref}"; shift ;;
         --workers) workers="${2:?--workers needs a number}"; shift ;;
         --session) session="${2:?--session needs a name}"; shift ;;
         -h | --help) usage; exit 0 ;;
@@ -89,6 +91,9 @@ worker-urls = [$(IFS=,; echo "${urls[*]}")]
 
 [cosmic-ray.filters.operators-filter]
 exclude-operators = [$([ -n "$exclude" ] && printf "'%s'" "$exclude")]
+
+[cosmic-ray.filters.git-filter]
+branch = "${changed_since:-HEAD}"
 EOF
 
 pids=()
@@ -109,6 +114,7 @@ trap 'exit 143' TERM INT
 if [ "$resume" = 0 ]; then
     "$PWD/.venv/bin/cosmic-ray" init "$dir/config.toml" "$dir/session.sqlite"
     "$PWD/.venv/bin/cr-filter-operators" "$dir/session.sqlite" "$dir/config.toml"
+    [ -z "$changed_since" ] || "$PWD/.venv/bin/cr-filter-git" --config "$dir/config.toml" "$dir/session.sqlite"
 fi
 # On a resume too: an entry added since skips the pending mutants it proves equivalent.
 "$python_bin" scripts/_mutation_allowlist.py "$dir/session.sqlite" | tee -a "$dir/allowlist.txt"

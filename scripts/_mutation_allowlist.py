@@ -4,8 +4,8 @@
 # dependencies = []
 # ///
 """Cosmic Ray filter: marks every pending mutant that scripts/mutation_allowlist.toml lists as a proven equivalent
-skipped, right after `cosmic-ray init`, so no run spends time on it. An entry is matched by module, function, operator,
-original and mutated line (fnmatch patterns, never a line number); each carries its reason."""
+skipped, right after `cosmic-ray init`. An entry matches by module, function, operator, original and mutated line, and
+optionally `before`, the text left of the mutated token (fnmatch patterns, never a line number); each has its reason."""
 
 # Usage: _mutation_allowlist.py SESSION.sqlite [--allowlist FILE]; prints how many it skipped and which entry matched
 # nothing (a stale entry, after the code moved on).
@@ -26,6 +26,7 @@ from scripts._mutation_test import function_at
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 FIELDS = ("module", "function", "operator", "original", "mutated")
+OPTIONAL = ("before",)
 
 
 def apply(db: WorkDB, entries: list[dict[str, str]]) -> tuple[int, list[dict[str, str]]]:
@@ -33,7 +34,7 @@ def apply(db: WorkDB, entries: list[dict[str, str]]) -> tuple[int, list[dict[str
     skipped = 0
     for item in list(db.pending_work_items):
         for mutation in item.mutations:
-            fields = describe(Path(mutation.module_path), mutation.operator_name, dict(mutation.operator_args), mutation.occurrence, mutation.start_pos[0], mutation.definition_name)
+            fields = describe(Path(mutation.module_path), mutation.operator_name, dict(mutation.operator_args), mutation.occurrence, mutation.start_pos, mutation.definition_name)
             found = next((i for i, entry in enumerate(entries) if matches(entry, fields)), None)
             if found is not None:
                 hits[found] += 1
@@ -43,13 +44,15 @@ def apply(db: WorkDB, entries: list[dict[str, str]]) -> tuple[int, list[dict[str
     return skipped, [entry for entry, hit in zip(entries, hits, strict=True) if not hit]
 
 
-def describe(module: Path, operator: str, args: dict[str, object], occurrence: int, line: int, function: str | None) -> dict[str, str]:
-    # The mutant's matching fields: the original line and the same line of the mutated module, both stripped.
+def describe(module: Path, operator: str, args: dict[str, object], occurrence: int, start: tuple[int, int], function: str | None) -> dict[str, str]:
+    # The mutant's matching fields: the original line, the same line of the mutated module and the text left of the
+    # mutated token, all stripped.
+    line, column = start
     source = module.read_text(encoding="utf-8")
     mutated = mutate_code(source, get_operator(operator)(**args), occurrence) or source
     before, after = source.splitlines(), mutated.splitlines()
     del function  # Cosmic Ray's own name drops the class: the runner's dotted name is the one recorded everywhere
-    return {"module": module.as_posix(), "function": function_at(source, line), "operator": operator, "original": before[line - 1].strip(), "mutated": after[line - 1].strip() if line <= len(after) else ""}
+    return {"module": module.as_posix(), "function": function_at(source, line), "operator": operator, "original": before[line - 1].strip(), "before": before[line - 1][:column].strip(), "mutated": after[line - 1].strip() if line <= len(after) else ""}
 
 
 def load(path: Path) -> list[dict[str, str]]:
@@ -81,7 +84,7 @@ def main() -> int:
 
 def matches(entry: dict[str, str], fields: dict[str, str]) -> bool:
     # `*` and `?` are the wildcards; `[` is literal, mutated code being full of subscripts.
-    return all(fnmatch.fnmatchcase(fields[name], entry[name].replace("[", "[[]")) for name in FIELDS)
+    return all(fnmatch.fnmatchcase(fields[name], entry[name].replace("[", "[[]")) for name in (*FIELDS, *OPTIONAL) if name in entry)
 
 
 if __name__ == "__main__":

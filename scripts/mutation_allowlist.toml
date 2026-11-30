@@ -221,29 +221,8 @@ reason = "littlefs stat's st_mode is exactly MP_S_IFREG (0x8000) or MP_S_IFDIR (
 
 # The rest of src/asy_config_manager.py's proven equivalents: identity against a singleton or an interned word, and
 # a boundary comparison whose other side no input can reach.
-[[equivalent]]
-module = "src/asy_config_manager.py"
-function = "*"
-operator = "core/ReplaceComparisonOperator_Eq_Is"
-original = "*type(*"
-mutated = "*type(*"
-reason = "type objects are singletons, so type(x) == T and type(x) is T agree; the one schema word on such a line is a qstr literal"
 
-[[equivalent]]
-module = "src/asy_config_manager.py"
-function = "*"
-operator = "core/ReplaceComparisonOperator_Is_Eq"
-original = "*type(*"
-mutated = "*type(*"
-reason = "type objects are singletons, so type(x) is T and type(x) == T agree"
 
-[[equivalent]]
-module = "src/asy_config_manager.py"
-function = "*"
-operator = "core/ReplaceComparisonOperator_IsNot_NotEq"
-original = "*type(*"
-mutated = "*type(*"
-reason = "type objects are singletons, so type(x) is not T and type(x) != T agree"
 
 [[equivalent]]
 module = "src/asy_config_manager.py"
@@ -257,9 +236,10 @@ reason = "a schema's type word is a source literal, interned as a qstr like the 
 module = "src/asy_config_manager.py"
 function = "type_or_range_error"
 operator = "core/ReplaceComparisonOperator_Eq_Is"
-original = "if val_type == \"str\":*"
-mutated = "if val_type is \"str\":*"
-reason = "val_type is the schema's type word, a source literal interned as a qstr like \"str\", so is agrees with =="
+original = "*val_type == \"*\"*"
+mutated = "*val_type is \"*\"*"
+before = "*val_type"
+reason = "val_type is the schema's type word, a source literal interned as a qstr like the word it meets, so is agrees with =="
 
 [[equivalent]]
 module = "src/asy_config_manager.py"
@@ -309,13 +289,6 @@ original = "if * == 0:*"
 mutated = "if * <= 0:*"
 reason = "a len() and a mask with a positive constant are never negative, so <= 0 is == 0"
 
-[[equivalent]]
-module = "src/asy_config_manager.py"
-function = "*"
-operator = "core/ReplaceComparisonOperator_Eq_Is"
-original = "*errno == errno.ENOENT*"
-mutated = "*errno is errno.ENOENT*"
-reason = "2 is a small int, one object on MicroPython and CPython alike, so is agrees with =="
 
 [[equivalent]]
 module = "src/asy_config_manager.py"
@@ -340,3 +313,58 @@ operator = "core/ReplaceComparisonOperator_Is_Eq"
 original = "if self._staged is staged:*"
 mutated = "if self._staged == staged:*"
 reason = "a newer equal snapshot dropped unflushed is already what the file and the cache hold: no write and the same reads"
+
+# src/-wide classes, each operand pinned by `before`: identity against a type object, and an errno against an errno.
+[[equivalent]]
+module = "src/*.py"
+function = "*"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "*type(*"
+mutated = "*type(*"
+before = "*type(*)"
+reason = "type objects are singletons and type.__eq__ is identity, so with a type() call on the left == and is agree"
+
+[[equivalent]]
+module = "src/*.py"
+function = "*"
+operator = "core/ReplaceComparisonOperator_Is_Eq"
+original = "*type(*"
+mutated = "*type(*"
+before = "*type(*)"
+reason = "type objects are singletons and type.__eq__ is identity, so with a type() call on the left == and is agree"
+
+[[equivalent]]
+module = "src/*.py"
+function = "*"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "*type(*"
+mutated = "*type(*"
+before = "*type(*)"
+reason = "type objects are singletons and type.__eq__ is identity, so with a type() call on the left == and is agree"
+
+[[equivalent]]
+module = "src/*.py"
+function = "*"
+operator = "core/ReplaceComparisonOperator_IsNot_NotEq"
+original = "*type(*"
+mutated = "*type(*"
+before = "*type(*)"
+reason = "type objects are singletons and type.__eq__ is identity, so with a type() call on the left == and is agree"
+
+[[equivalent]]
+module = "src/*.py"
+function = "*"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "*.errno *= errno.*"
+mutated = "*.errno is* errno.*"
+before = "*.errno"
+reason = "an errno is a small int, one object on MicroPython (a tagged int), so == and is agree"
+
+[[equivalent]]
+module = "src/*.py"
+function = "*"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "*.errno *= errno.*"
+mutated = "*.errno is* errno.*"
+before = "*.errno"
+reason = "an errno is a small int, one object on MicroPython (a tagged int), so == and is agree"

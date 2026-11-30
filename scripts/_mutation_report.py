@@ -31,7 +31,7 @@ def _outcomes(session: Path) -> collections.Counter[str]:
         if worker is None:
             counts["pending"] += 1
         elif str(worker).lower() == "skipped":
-            counts["skipped (allowlist)" if str(output).startswith("Allowlisted") else "skipped (operator filter)"] += 1
+            counts["skipped (allowlist)" if str(output).startswith("Allowlisted") else "skipped (operator or changed-lines filter)"] += 1
         elif "RUNNER-ERROR" in str(output):
             counts["runner error"] += 1
         elif "UNTESTED" in str(output):
