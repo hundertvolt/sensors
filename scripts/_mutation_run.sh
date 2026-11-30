@@ -7,21 +7,23 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 usage() {
     cat <<'EOF'
-Usage: scripts/_mutation_run.sh MODULE [--reduced | --complement] [--workers N] [--session NAME]
+Usage: scripts/_mutation_run.sh MODULE [--reduced | --complement] [--workers N] [--session NAME] [--resume]
   MODULE      the file to mutate, e.g. src/asy_config_manager.py or buildgen/schema_ast.py
   --reduced   only the reduced operator set (scripts/mutation_operators.toml's exclude pattern)
   --complement  only the operators the reduced set leaves out: with a --reduced session, the full set once
   --workers   parallel workers (default: the core count)
-  --session   session name under build/mutation/ (default: the module's stem, plus -reduced)
+  --session   session name under build/mutation/ (default: the module's stem, plus -reduced or -complement)
+  --resume    run what the session left pending, keeping its results (no init, no filters)
 Exit codes: 0 the session ran (survivors are listed, not failures); 1 a setup or worker failure; 2 a usage error.
 EOF
 }
 
-module="" reduced=0 workers="$(nproc)" session=""
+module="" reduced=0 workers="$(nproc)" session="" resume=0
 while [ $# -gt 0 ]; do
     case "$1" in
         --reduced) reduced=1 ;;
         --complement) reduced=2 ;;
+        --resume) resume=1 ;;
         --workers) workers="${2:?--workers needs a number}"; shift ;;
         --session) session="${2:?--session needs a name}"; shift ;;
         -h | --help) usage; exit 0 ;;
@@ -45,7 +47,12 @@ repo="$PWD"
 home="$repo/build/mutation"
 dir="$home/$session"
 [ -f "$home/map.json" ] || { echo "error: no $home/map.json - run uv run scripts/_mutation_map.py first" >&2; exit 1; }
-rm -rf "$dir"
+if [ "$resume" = 0 ]; then
+    rm -rf "$dir"
+elif [ ! -f "$dir/session.sqlite" ]; then
+    echo "error: --resume: no session at $dir" >&2
+    exit 1
+fi
 mkdir -p "$dir"
 
 # shellcheck source=/dev/null  # linted on its own, as one of scripts/*.sh
@@ -99,9 +106,12 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 143' TERM INT
 
-"$PWD/.venv/bin/cosmic-ray" init "$dir/config.toml" "$dir/session.sqlite"
-"$python_bin" scripts/_mutation_allowlist.py "$dir/session.sqlite" | tee "$dir/allowlist.txt"
-"$PWD/.venv/bin/cr-filter-operators" "$dir/session.sqlite" "$dir/config.toml"
+if [ "$resume" = 0 ]; then
+    "$PWD/.venv/bin/cosmic-ray" init "$dir/config.toml" "$dir/session.sqlite"
+    "$PWD/.venv/bin/cr-filter-operators" "$dir/session.sqlite" "$dir/config.toml"
+fi
+# On a resume too: an entry added since skips the pending mutants it proves equivalent.
+"$python_bin" scripts/_mutation_allowlist.py "$dir/session.sqlite" | tee -a "$dir/allowlist.txt"
 
 for ((i = 0; i < workers; i++)); do
     git worktree add --quiet --detach "$dir/worker$i" HEAD

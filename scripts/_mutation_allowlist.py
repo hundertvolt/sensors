@@ -12,6 +12,7 @@ original and mutated line (fnmatch patterns, never a line number); each carries 
 
 import argparse
 import fnmatch
+import sys
 from pathlib import Path
 
 import tomllib
@@ -19,6 +20,9 @@ from cosmic_ray.mutating import mutate_code  # type: ignore[import-untyped]  # c
 from cosmic_ray.plugins import get_operator  # type: ignore[import-untyped]  # cosmic-ray ships no py.typed
 from cosmic_ray.work_db import WorkDB, use_db  # type: ignore[import-untyped]  # cosmic-ray ships no py.typed
 from cosmic_ray.work_item import WorkerOutcome, WorkResult  # type: ignore[import-untyped]  # cosmic-ray ships no py.typed
+
+sys.path.append(str(Path(__file__).resolve().parent.parent))
+from scripts._mutation_test import function_at
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 FIELDS = ("module", "function", "operator", "original", "mutated")
@@ -44,7 +48,8 @@ def describe(module: Path, operator: str, args: dict[str, object], occurrence: i
     source = module.read_text(encoding="utf-8")
     mutated = mutate_code(source, get_operator(operator)(**args), occurrence) or source
     before, after = source.splitlines(), mutated.splitlines()
-    return {"module": module.as_posix(), "function": function or "<module>", "operator": operator, "original": before[line - 1].strip(), "mutated": after[line - 1].strip() if line <= len(after) else ""}
+    del function  # Cosmic Ray's own name drops the class: the runner's dotted name is the one recorded everywhere
+    return {"module": module.as_posix(), "function": function_at(source, line), "operator": operator, "original": before[line - 1].strip(), "mutated": after[line - 1].strip() if line <= len(after) else ""}
 
 
 def load(path: Path) -> list[dict[str, str]]:
@@ -65,8 +70,11 @@ def main() -> int:
     entries = load(args.allowlist)
     with use_db(args.session) as db:
         skipped, unused = apply(db, entries)
+        modules = {Path(m.module_path).as_posix() for item in db.work_items for m in item.mutations}
     print(f"allowlist: {skipped} mutant(s) skipped by {len(entries) - len(unused)} of {len(entries)} entries")
     for entry in unused:
+        if not any(fnmatch.fnmatchcase(module, entry["module"]) for module in modules):
+            continue  # an entry for another module: nothing here could match it
         print(f"allowlist: no mutant matched {entry['module']} {entry['function']} {entry['operator']}: {entry['original']} -> {entry['mutated']}")
     return 0
 

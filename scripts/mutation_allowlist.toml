@@ -99,7 +99,7 @@ reason = "len(node.args) == 1 is checked on the line above, so args[-1] is args[
 
 [[equivalent]]
 module = "buildgen/schema_ast.py"
-function = "<module>"
+function = "_scan_schemas"
 operator = "core/NumberReplacer"
 original = "@functools.lru_cache(maxsize=256)"
 mutated = "@functools.lru_cache(maxsize= 257)"
@@ -107,7 +107,7 @@ reason = "lru_cache maxsize 255 or 257 for 256: the cache bound only, one file p
 
 [[equivalent]]
 module = "buildgen/schema_ast.py"
-function = "<module>"
+function = "_scan_schemas"
 operator = "core/NumberReplacer"
 original = "@functools.lru_cache(maxsize=256)"
 mutated = "@functools.lru_cache(maxsize= 255)"
@@ -155,8 +155,66 @@ reason = "len(literal) == 1 is checked on the line above, so literal[-1] is lite
 
 [[equivalent]]
 module = "buildgen/schema_ast.py"
-function = "<module>"
+function = "_scan_schemas"
 operator = "core/RemoveDecorator"
 original = "@functools.lru_cache(maxsize=256)"
 mutated = "# Cached by the text, not the path, and immutable: a rewritten file is scanned again."
 reason = "without the cache every call scans again and returns the same immutable result: speed only"
+
+# MicroPython parses an annotation and never evaluates it (CLAUDE.md, "Union type annotations"; checked on the pinned
+# Unix port), so & for | inside one changes nothing the firmware runs; mypy stays its gate. src/ only: CPython evaluates.
+[[equivalent]]
+module = "src/*.py"
+function = "*"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "*def *(*) -> *"
+mutated = "*def *(*) -> *&*"
+reason = "a return annotation, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/*.py"
+function = "*"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = ") -> *"
+mutated = ") -> *&*"
+reason = "the closing line of a multi-line def: its return annotation, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_config_manager.py"
+function = "make_dict"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "nt: \"NamedTuple\", fields: tuple[str, ...], name: str | None = None,"
+mutated = "nt: \"NamedTuple\", fields: tuple[str, ...], name: str & None = None,"
+reason = "a parameter annotation, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_config_manager.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "CfgValue = int | float | str | bool | None"
+mutated = "CfgValue = *&*"
+reason = "a type alias inside `if TYPE_CHECKING:`, which is False on MicroPython: the line never runs"
+
+[[equivalent]]
+module = "src/asy_config_manager.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "CfgSpecial = *"
+mutated = "CfgSpecial = *&*"
+reason = "a type alias inside `if TYPE_CHECKING:`, which is False on MicroPython: the line never runs"
+
+[[equivalent]]
+module = "src/asy_config_manager.py"
+function = "name_cfg"
+operator = "core/NumberReplacer"
+original = "return names[0]"
+mutated = "return names[ -1]"
+reason = "len(names) == 1 is checked on the line above, so names[-1] is names[0]"
+
+[[equivalent]]
+module = "src/asy_config_manager.py"
+function = "ConfigManager.setup"
+operator = "core/NumberReplacer"
+original = "if (os.stat(self._config_file)[0] & 0x4000) == 0:  # 0x4000 = MP_S_IFDIR, MicroPython's own"
+mutated = "if (os.stat(self._config_file)[0] & 16385) == 0:*"
+reason = "littlefs stat's st_mode is exactly MP_S_IFREG (0x8000) or MP_S_IFDIR (0x4000) (extmod/vfs_lfsx.c:402, v1.29.0): & 0x4001 decides as & 0x4000 on the target"

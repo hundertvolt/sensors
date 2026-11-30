@@ -21,6 +21,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 from collections.abc import Iterator
 from pathlib import Path
@@ -35,6 +36,7 @@ TIMEOUT_FLOOR_S = 10
 # @tunable mutation.kill_after_s = 10
 _KILL_AFTER_S = 10
 _GIT = shutil.which("git") or "git"
+_TAIL_LINES = 25
 
 
 class RunnerError(RuntimeError):
@@ -154,10 +156,21 @@ def main() -> int:
         return _finish(home, record, _EXIT_KILLED)
     # MUTATION_RECORD_ALL=1 runs every candidate past the first failure, the kill matrix an order replay reads.
     record_all, results, first = os.environ.get("MUTATION_RECORD_ALL") == "1", [], 0
+    flaky: list[list[str]] = []
     for position, tag in enumerate(order, start=1):
-        outcome, seconds = run_job(jobs[tag], cwd, os.environ["MUTATION_MICROPYTHON"], mapping["micropypath"])
+        outcome, seconds, tail = run_job(jobs[tag], cwd, os.environ["MUTATION_MICROPYTHON"], mapping["micropypath"])
+        if outcome != "pass" and not first:
+            # A kill counts only when the file fails again: one that passes its rerun was red without the mutant.
+            again, rerun_s, _ = run_job(jobs[tag], cwd, os.environ["MUTATION_MICROPYTHON"], mapping["micropypath"])
+            seconds += rerun_s
+            if again == "pass":
+                outcome = "flaky"
+                flaky.append([tag, tail])
+                record["flaky"] = flaky
+            else:
+                record["kill_output"] = tail
         results.append([tag, outcome, round(seconds, 3)])
-        first = first or (position if outcome != "pass" else 0)
+        first = first or (position if outcome in {"fail", "timeout"} else 0)
         if first and not record_all:
             break
     if first:
@@ -192,23 +205,27 @@ def ordered(candidates: list[str], jobs: dict[str, dict[str, object]], state: di
     return result
 
 
-def run_job(job: dict[str, object], cwd: Path, micropython: str, micropypath: str) -> tuple[str, float]:
-    # ("pass" | "fail" | "timeout", seconds): SIGINT at the timeout, as scripts/test.sh sends it, SIGKILL after that.
+def run_job(job: dict[str, object], cwd: Path, micropython: str, micropypath: str) -> tuple[str, float, str]:
+    # ("pass" | "fail" | "timeout", seconds, the output's last lines): SIGINT at the timeout, as scripts/test.sh sends
+    # it, SIGKILL after that. The output goes to a file, never a pipe a chatty test could fill.
     argv, env = _command(job, micropython, micropypath)
     timeout = max(TIMEOUT_FLOOR_S, TIMEOUT_FACTOR * float(str(job["seconds"])) + TIMEOUT_FLOOR_S)
     start = time.monotonic()
-    proc = subprocess.Popen(argv, cwd=cwd, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-    try:
-        code = proc.wait(timeout=timeout)
-    except subprocess.TimeoutExpired:
-        os.killpg(proc.pid, signal.SIGINT)
+    with tempfile.TemporaryFile() as out:
+        proc = subprocess.Popen(argv, cwd=cwd, env=env, stdout=out, stderr=subprocess.STDOUT, start_new_session=True)
         try:
-            proc.wait(timeout=_KILL_AFTER_S)
+            outcome = "pass" if proc.wait(timeout=timeout) == 0 else "fail"
         except subprocess.TimeoutExpired:
-            os.killpg(proc.pid, signal.SIGKILL)
-            proc.wait()
-        return "timeout", time.monotonic() - start
-    return ("pass" if code == 0 else "fail"), time.monotonic() - start
+            os.killpg(proc.pid, signal.SIGINT)
+            try:
+                proc.wait(timeout=_KILL_AFTER_S)
+            except subprocess.TimeoutExpired:
+                os.killpg(proc.pid, signal.SIGKILL)
+                proc.wait()
+            outcome = "timeout"
+        out.seek(0)
+        tail = "\n".join(out.read().decode("utf-8", "replace").splitlines()[-_TAIL_LINES:])
+    return outcome, time.monotonic() - start, tail
 
 
 if __name__ == "__main__":

@@ -53,7 +53,7 @@ def replay(records: list[dict[str, object]], jobs: dict[str, dict[str, object]],
             verdict, seconds = outcome.get(tag, ("pass", float(str(jobs[tag]["seconds"]))))
             total += seconds
             state["runs"][tag] = int(str(state["runs"].get(tag, 0))) + 1
-            if verdict != "pass":
+            if verdict in {"fail", "timeout"}:
                 positions[position] += 1
                 state["kills"][tag] = int(str(state["kills"].get(tag, 0))) + 1
                 state["last_killer"][f"{record['module']}::{record['function']}"] = tag
@@ -77,6 +77,8 @@ def main() -> int:
     seconds = sum(float(r[2]) for record in records for r in record.get("results", []))
     print(f"test-file time: {seconds / 3600:.2f} h over {len(records)} mutant(s) run")
     positions = collections.Counter(int(r["position"]) for r in records if r.get("verdict") == "killed")
+    flaky = collections.Counter(str(f[0]) for r in records for f in r.get("flaky", []))
+    print("flaky (failed, then passed its rerun): " + (", ".join(f"{t} {n}" for t, n in flaky.most_common()) or "none"))
     print("kills by position: " + ", ".join(f"{p}: {n}" for p, n in sorted(positions.items())))
     for record in records:
         if record.get("verdict") in {"survived", "untested"}:
