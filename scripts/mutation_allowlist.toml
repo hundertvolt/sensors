@@ -368,3 +368,131 @@ original = "*.errno *= errno.*"
 mutated = "*.errno is* errno.*"
 before = "*.errno"
 reason = "an errno is a small int, one object on MicroPython (a tagged int), so == and is agree"
+
+[[equivalent]]
+module = "src/asy_print_log.py"
+function = "PrintLogHistory.__init__"
+operator = "core/NumberReplacer"
+original = "history_length = 0"
+mutated = "history_length = *"
+reason = "a dead store: nothing reads history_length after the MemoryError fallback builds its 0-length deque"
+
+[[equivalent]]
+module = "src/asy_print_log.py"
+function = "PrintLogHistory._count"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "if self._err_count < _MAX_CNT:"
+mutated = "if self._err_count != _MAX_CNT:"
+reason = "the count starts at 0 or a '<H' load, so it never exceeds _MAX_CNT, a small int: < and != agree"
+
+[[equivalent]]
+module = "src/asy_print_log.py"
+function = "PrintLogHistory._count"
+operator = "core/ReplaceComparisonOperator_Lt_IsNot"
+original = "if self._err_count < _MAX_CNT:"
+mutated = "if self._err_count is not _MAX_CNT:"
+reason = "the count starts at 0 or a '<H' load, so it never exceeds _MAX_CNT, a small int: < and != agree"
+
+[[equivalent]]
+module = "src/asy_print_log.py"
+function = "PrintLogHistory._diag"
+operator = "core/ReplaceComparisonOperator_Gt_IsNot"
+original = "if self.level > _LOG_OFF:"
+mutated = "if self.level is not _LOG_OFF:"
+reason = "set_level() clamps the level to the small ints 0-5, so > 0 and is not 0 agree"
+
+[[equivalent]]
+module = "src/asy_print_log.py"
+function = "PrintLogHistory._keep"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "*self.history[-1] == code*"
+mutated = "*self.history[-1] is code*"
+reason = "history slots and codes are the small ints 0-255, one object each on MicroPython, so == and is agree"
+
+[[equivalent]]
+module = "src/asy_print_log.py"
+function = "PrintLogHistory._record"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if errno == _NO_ERR:"
+mutated = "if errno is _NO_ERR:"
+reason = "an int code against the small int 0, one object on MicroPython, so == and is agree"
+
+[[equivalent]]
+module = "src/asy_print_log.py"
+function = "PrintLogHistory._record"
+operator = "core/ReplaceComparisonOperator_Lt_LtE"
+original = "if errno < 0 or code > max_e:"
+mutated = "if errno <= 0 or code > max_e:"
+reason = "errno 0 has already returned two lines up, so < 0 and <= 0 agree"
+
+[[equivalent]]
+module = "src/asy_print_log.py"
+function = "PrintLogHistory.get_log"
+operator = "core/ReplaceBinaryOperator_Sub_Add"
+original = "err_num.append(errno - _NO_ERR)"
+mutated = "err_num.append(errno * _NO_ERR)"
+reason = "_NO_ERR is 0, and + | ^ << >> with 0 all leave errno as - does"
+
+[[equivalent]]
+module = "src/asy_print_log.py"
+function = "PrintLogHistory.get_log"
+operator = "core/ReplaceBinaryOperator_Sub_BitOr"
+original = "err_num.append(errno - _NO_ERR)"
+mutated = "err_num.append(errno * _NO_ERR)"
+reason = "_NO_ERR is 0, and + | ^ << >> with 0 all leave errno as - does"
+
+[[equivalent]]
+module = "src/asy_print_log.py"
+function = "PrintLogHistory.get_log"
+operator = "core/ReplaceBinaryOperator_Sub_BitXor"
+original = "err_num.append(errno - _NO_ERR)"
+mutated = "err_num.append(errno * _NO_ERR)"
+reason = "_NO_ERR is 0, and + | ^ << >> with 0 all leave errno as - does"
+
+[[equivalent]]
+module = "src/asy_print_log.py"
+function = "PrintLogHistory.get_log"
+operator = "core/ReplaceBinaryOperator_Sub_LShift"
+original = "err_num.append(errno - _NO_ERR)"
+mutated = "err_num.append(errno * _NO_ERR)"
+reason = "_NO_ERR is 0, and + | ^ << >> with 0 all leave errno as - does"
+
+[[equivalent]]
+module = "src/asy_print_log.py"
+function = "PrintLogHistory.get_log"
+operator = "core/ReplaceBinaryOperator_Sub_RShift"
+original = "err_num.append(errno - _NO_ERR)"
+mutated = "err_num.append(errno * _NO_ERR)"
+reason = "_NO_ERR is 0, and + | ^ << >> with 0 all leave errno as - does"
+
+[[equivalent]]
+module = "src/asy_print_log.py"
+function = "PrintLogHistory.get_log"
+operator = "core/ReplaceBinaryOperator_Sub_BitXor"
+original = "err_num.append(errno - _NO_WRN)"
+mutated = "err_num.append(errno ^ _NO_WRN)"
+reason = "this branch sees only 0x81-0xFF, whose 0x80 bit is set, so ^ 0x80 and - 0x80 agree"
+
+[[equivalent]]
+module = "src/asy_print_log.py"
+function = "PrintLogHistoryStore._read"
+operator = "core/NumberReplacer"
+original = "count = struct.unpack_from(self._HDR_FMT, dbuf, 0)[0]"
+mutated = "count = struct.unpack_from(self._HDR_FMT, dbuf, 0)[ -1]"
+reason = "_HDR_FMT is '<H', one field, so [0] and [-1] are the same item"
+
+[[equivalent]]
+module = "src/asy_print_log.py"
+function = "report_if_fatal"
+operator = "core/NumberReplacer"
+original = "*e.args[0] == _STACK_EXHAUSTED:"
+mutated = "*e.args[ -1] == _STACK_EXHAUSTED:"
+reason = "the VM raises it with its one qstr argument (py/runtime.c:1786, v1.29.0), the literal's own qstr; nothing in src/ raises a multi-argument RuntimeError"
+
+[[equivalent]]
+module = "src/asy_print_log.py"
+function = "report_if_fatal"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "*e.args[0] == _STACK_EXHAUSTED:"
+mutated = "*e.args[0] is _STACK_EXHAUSTED:"
+reason = "the VM raises it with the qstr of the same text (py/runtime.c:1786, v1.29.0), the literal's own object, so == and is agree"

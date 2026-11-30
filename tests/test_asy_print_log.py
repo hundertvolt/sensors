@@ -216,6 +216,21 @@ def test_errno_beyond_its_sub_range_is_not_recorded() -> None:
     assert list(hist.history) == [0, 0]
 
 
+def test_a_warning_number_beyond_its_sub_range_is_not_recorded() -> None:
+    # wrnno=200 lands past _MAX_WRN (0xFF) once _NO_WRN is added: counted, no slot, never folded into the error range.
+    hist = PrintLogHistory(history_length=2)
+    hist.wrn_s("w", wrnno=200)
+    assert (hist._err_count, list(hist.history)) == (1, [0, 0])
+
+
+def test_get_log_reports_the_top_code_of_each_sub_range() -> None:
+    # Code 127 is the last of the catalog's range 1-127: 0x7F an error, 0xFF a warning (SPECIFICATION.md C.7.1).
+    hist = PrintLogHistory(history_length=2, name="Top")
+    hist.err_s("e", errno=127)
+    hist.wrn_s("w", wrnno=127)
+    assert run(hist.get_log()) == {"Top": {"ErrCount": 2, "ErrNum": [127, 127], "ErrType": ["E", "W"]}}
+
+
 def test_reset_clears_history_and_count() -> None:
     hist = PrintLogHistory(history_length=3)
     run(hist.setup())
