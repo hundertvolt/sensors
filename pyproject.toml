@@ -38,7 +38,7 @@ dev = [
     # The host-side coverage run of scripts/test.sh --coverage, pinned like the rest; scripts/_render_coverage.py's
     # PEP 723 header pins the same (tests_scripts/test_script_metadata_pins.py).
     "coverage==7.17.2",
-    # Mutation testing (scripts/mutation/): runs any test command per mutant, so it drives the MicroPython Unix-port
+    # Mutation testing (scripts/_mutation_test.py): runs any test command per mutant, so it drives the MicroPython Unix-port
     # tier that pytest-only tools cannot; pinned like the rest.
     "cosmic-ray==8.9.0",
 ]

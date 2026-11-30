@@ -27,7 +27,7 @@ _AFTER_EACH: "list[Callable[[], None]]" = []
 _RETURNED = "returned a value - an async def test_* or a stray return; microtest runs synchronous functions only"
 _PARKED = "left a task parked on the scheduler"
 _FATAL = "left the C-stack fatal flag set"
-# Opt-in for the mutation runner (scripts/mutation/): the file stops at its first failing test, its verdict already known.
+# Opt-in for the mutation runner (scripts/_mutation_test.py): the file stops at its first failing test, its verdict already known.
 _FAIL_FAST = os.getenv("MICROTEST_FAIL_FAST") == "1"
 
 

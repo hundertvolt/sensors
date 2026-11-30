@@ -12,39 +12,16 @@ original and mutated line (fnmatch patterns, never a line number); each carries 
 
 import argparse
 import fnmatch
-import sys
 from pathlib import Path
 
 import tomllib
-from cosmic_ray.mutating import mutate_code
-from cosmic_ray.plugins import get_operator
-from cosmic_ray.work_db import WorkDB, use_db
-from cosmic_ray.work_item import WorkerOutcome, WorkResult
+from cosmic_ray.mutating import mutate_code  # type: ignore[import-untyped]  # cosmic-ray ships no py.typed
+from cosmic_ray.plugins import get_operator  # type: ignore[import-untyped]  # cosmic-ray ships no py.typed
+from cosmic_ray.work_db import WorkDB, use_db  # type: ignore[import-untyped]  # cosmic-ray ships no py.typed
+from cosmic_ray.work_item import WorkerOutcome, WorkResult  # type: ignore[import-untyped]  # cosmic-ray ships no py.typed
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 FIELDS = ("module", "function", "operator", "original", "mutated")
-
-
-def load(path: Path) -> list[dict[str, str]]:
-    entries = tomllib.loads(path.read_text(encoding="utf-8")).get("equivalent", [])
-    for entry in entries:
-        missing = [name for name in (*FIELDS, "reason") if not str(entry.get(name, "")).strip()]
-        if missing:
-            message = f"{path}: an entry lacks {', '.join(missing)}: {entry}"
-            raise ValueError(message)
-    return entries
-
-
-def describe(module: Path, operator: str, args: dict[str, object], occurrence: int, line: int, function: str | None) -> dict[str, str]:
-    # The mutant's matching fields: the original line and the same line of the mutated module, both stripped.
-    source = module.read_text(encoding="utf-8")
-    mutated = mutate_code(source, get_operator(operator)(**args), occurrence) or source
-    before, after = source.splitlines(), mutated.splitlines()
-    return {"module": module.as_posix(), "function": function or "<module>", "operator": operator, "original": before[line - 1].strip(), "mutated": after[line - 1].strip() if line <= len(after) else ""}
-
-
-def matches(entry: dict[str, str], fields: dict[str, str]) -> bool:
-    return all(fnmatch.fnmatchcase(fields[name], entry[name]) for name in FIELDS)
 
 
 def apply(db: WorkDB, entries: list[dict[str, str]]) -> tuple[int, list[dict[str, str]]]:
@@ -62,6 +39,24 @@ def apply(db: WorkDB, entries: list[dict[str, str]]) -> tuple[int, list[dict[str
     return skipped, [entry for entry, hit in zip(entries, hits, strict=True) if not hit]
 
 
+def describe(module: Path, operator: str, args: dict[str, object], occurrence: int, line: int, function: str | None) -> dict[str, str]:
+    # The mutant's matching fields: the original line and the same line of the mutated module, both stripped.
+    source = module.read_text(encoding="utf-8")
+    mutated = mutate_code(source, get_operator(operator)(**args), occurrence) or source
+    before, after = source.splitlines(), mutated.splitlines()
+    return {"module": module.as_posix(), "function": function or "<module>", "operator": operator, "original": before[line - 1].strip(), "mutated": after[line - 1].strip() if line <= len(after) else ""}
+
+
+def load(path: Path) -> list[dict[str, str]]:
+    entries: list[dict[str, str]] = tomllib.loads(path.read_text(encoding="utf-8")).get("equivalent", [])
+    for entry in entries:
+        missing = [name for name in (*FIELDS, "reason") if not str(entry.get(name, "")).strip()]
+        if missing:
+            message = f"{path}: an entry lacks {', '.join(missing)}: {entry}"
+            raise ValueError(message)
+    return entries
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("session")
@@ -76,5 +71,9 @@ def main() -> int:
     return 0
 
 
+def matches(entry: dict[str, str], fields: dict[str, str]) -> bool:
+    return all(fnmatch.fnmatchcase(fields[name], entry[name]) for name in FIELDS)
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(main())

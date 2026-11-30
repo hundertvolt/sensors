@@ -29,15 +29,46 @@ MUTATED_SCOPES = ("src", "buildgen")
 _HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+\d+(?:,\d+)? @@", re.MULTILINE)
 _EXIT_SURVIVED, _EXIT_KILLED, _EXIT_ERROR = 0, 1, 3
 # @tunable mutation.timeout_factor = 3
-TIMEOUT_FACTOR = 3.0
+TIMEOUT_FACTOR = 3
 # @tunable mutation.timeout_floor_s = 10
-TIMEOUT_FLOOR_S = 10.0
-_KILL_AFTER_S = 5.0
+TIMEOUT_FLOOR_S = 10
+# @tunable mutation.kill_after_s = 10
+_KILL_AFTER_S = 10
 _GIT = shutil.which("git") or "git"
 
 
 class RunnerError(RuntimeError):
     """The runner itself could not decide; never a verdict on the mutant."""
+
+
+def _command(job: dict[str, object], micropython: str, micropypath: str) -> tuple[list[str], dict[str, str]]:
+    env = dict(os.environ)
+    env.pop("TEST_DEVICE", None)
+    if job["kind"] == "pytest":
+        return [sys.executable, "-m", "pytest", "-x", "-q", "-p", "no:cacheprovider", str(job["file"])], env
+    env.update({"MICROPYPATH": micropypath, "MICROTEST_FAIL_FAST": "1", "TZ": "UTC"})
+    if job.get("device"):
+        env["TEST_DEVICE"] = str(job["device"])
+    return [micropython, "-X", "heapsize=16M", str(job["file"])], env
+
+
+def _finish(home: Path, record: dict[str, object], code: int, killer: str = "", ran: list[str] | None = None) -> int:
+    # Kill counts, the function's last killer and one log line per mutant, all under the state lock.
+    with locked_state(home) as state:
+        for tag in ran or []:
+            state["runs"][tag] = int(str(state["runs"].get(tag, 0))) + 1
+        if killer:
+            state["kills"][killer] = int(str(state["kills"].get(killer, 0))) + 1
+            state["last_killer"][f"{record['module']}::{record['function']}"] = killer
+        with Path(os.environ.get("MUTATION_LOG") or home / "mutants.jsonl").open("a", encoding="utf-8") as log:
+            log.write(json.dumps({**record, "worker": str(Path.cwd()), "at": time.time()}) + "\n")
+    return code
+
+
+def _refresh_generated(cwd: Path) -> str:
+    # The worker's build/generated_src/ and build/portable_src/ follow the mutated file; a mutant the build refuses fails here.
+    result = subprocess.run([sys.executable, "scripts/_generate_sensortask_modules.py", "--if-stale"], cwd=cwd, capture_output=True, text=True, check=False)
+    return "pass" if result.returncode == 0 else "fail"
 
 
 def active_mutant(cwd: Path) -> tuple[str, int, str]:
@@ -74,28 +105,6 @@ def function_at(source: str, line: int) -> str:
     return ".".join(best) or "<module>"
 
 
-def ordered(candidates: list[str], jobs: dict[str, dict[str, object]], state: dict[str, dict[str, object]], function_key: str, mode: str = "owner") -> list[str]:
-    # The owner's order: log-scale runtime quartiles, fastest first, the highest kill rate first within each, and the
-    # function's last killer before all. "ratio" orders by runtime over kill rate instead (the replay's comparison).
-    seconds = {tag: max(float(str(jobs[tag]["seconds"])), 0.01) for tag in jobs}
-    low, high = math.log(min(seconds.values())), math.log(max(seconds.values()))
-    runs, kills = state.get("runs", {}), state.get("kills", {})
-
-    def rate(tag: str) -> float:
-        done = int(str(runs.get(tag, 0)))
-        return int(str(kills.get(tag, 0))) / done if done else 0.0
-
-    def quartile(tag: str) -> int:
-        return 0 if high <= low else min(3, int(4 * (math.log(seconds[tag]) - low) / (high - low)))
-
-    result = sorted(candidates, key=lambda tag: (seconds[tag] / max(rate(tag), 1e-3), tag)) if mode == "ratio" else sorted(candidates, key=lambda tag: (quartile(tag), -rate(tag), seconds[tag], tag))
-    last = state.get("last_killer", {}).get(function_key)
-    if isinstance(last, str) and last in result:
-        result.remove(last)
-        result.insert(0, last)
-    return result
-
-
 @contextlib.contextmanager
 def locked_state(home: Path) -> Iterator[dict[str, dict[str, object]]]:
     # The one shared state file, read and written under an exclusive lock: every worker updates it.
@@ -109,42 +118,6 @@ def locked_state(home: Path) -> Iterator[dict[str, dict[str, object]]]:
         tmp = path.with_name("state.json.tmp")
         tmp.write_text(json.dumps(state, indent=1, sort_keys=True), encoding="utf-8")
         tmp.replace(path)
-
-
-def _command(job: dict[str, object], micropython: str, micropypath: str) -> tuple[list[str], dict[str, str]]:
-    env = dict(os.environ)
-    env.pop("TEST_DEVICE", None)
-    if job["kind"] == "pytest":
-        return [sys.executable, "-m", "pytest", "-x", "-q", "-p", "no:cacheprovider", str(job["file"])], env
-    env.update({"MICROPYPATH": micropypath, "MICROTEST_FAIL_FAST": "1", "TZ": "UTC"})
-    if job.get("device"):
-        env["TEST_DEVICE"] = str(job["device"])
-    return [micropython, "-X", "heapsize=16M", str(job["file"])], env
-
-
-def run_job(job: dict[str, object], cwd: Path, micropython: str, micropypath: str) -> tuple[str, float]:
-    # ("pass" | "fail" | "timeout", seconds): SIGINT at the timeout, as scripts/test.sh sends it, SIGKILL after that.
-    argv, env = _command(job, micropython, micropypath)
-    timeout = max(TIMEOUT_FLOOR_S, TIMEOUT_FACTOR * float(str(job["seconds"])) + TIMEOUT_FLOOR_S)
-    start = time.monotonic()
-    proc = subprocess.Popen(argv, cwd=cwd, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-    try:
-        code = proc.wait(timeout=timeout)
-    except subprocess.TimeoutExpired:
-        os.killpg(proc.pid, signal.SIGINT)
-        try:
-            proc.wait(timeout=_KILL_AFTER_S)
-        except subprocess.TimeoutExpired:
-            os.killpg(proc.pid, signal.SIGKILL)
-            proc.wait()
-        return "timeout", time.monotonic() - start
-    return ("pass" if code == 0 else "fail"), time.monotonic() - start
-
-
-def _refresh_generated(cwd: Path) -> str:
-    # The worker's build/generated_src/ and build/portable_src/ follow the mutated file; a mutant the build refuses fails here.
-    result = subprocess.run([sys.executable, "scripts/_generate_sensortask_modules.py", "--if-stale"], cwd=cwd, capture_output=True, text=True, check=False)
-    return "pass" if result.returncode == 0 else "fail"
 
 
 def main() -> int:
@@ -179,24 +152,52 @@ def main() -> int:
         if outcome != "pass":
             record.update(verdict="killed", killer=tag, position=position, results=results)
             print(f"KILLED-BY {tag} ({outcome}) at {position}/{len(order)} {module}:{line} {function}")
-            return _finish(home, record, _EXIT_KILLED, killer=tag, ran=[r[0] for r in results])
+            return _finish(home, record, _EXIT_KILLED, killer=tag, ran=order[:position])
     record.update(verdict="survived", results=results)
     print(f"SURVIVED {len(order)} file(s) {module}:{line} {function}: {mutated}")
     return _finish(home, record, _EXIT_SURVIVED, ran=order)
 
 
-def _finish(home: Path, record: dict[str, object], code: int, killer: str = "", ran: list[str] | None = None) -> int:
-    # Kill counts, the function's last killer and one log line per mutant, all under the state lock.
-    with locked_state(home) as state:
-        for tag in ran or []:
-            state["runs"][tag] = int(str(state["runs"].get(tag, 0))) + 1
-        if killer:
-            state["kills"][killer] = int(str(state["kills"].get(killer, 0))) + 1
-            state["last_killer"][f"{record['module']}::{record['function']}"] = killer
-        with Path(os.environ.get("MUTATION_LOG") or home / "mutants.jsonl").open("a", encoding="utf-8") as log:
-            log.write(json.dumps({**record, "worker": str(Path.cwd()), "at": time.time()}) + "\n")
-    return code
+def ordered(candidates: list[str], jobs: dict[str, dict[str, object]], state: dict[str, dict[str, object]], function_key: str, mode: str = "owner") -> list[str]:
+    # The owner's order: log-scale runtime quartiles, fastest first, the highest kill rate first within each, and the
+    # function's last killer before all. "ratio" orders by runtime over kill rate instead (the replay's comparison).
+    seconds = {tag: max(float(str(jobs[tag]["seconds"])), 0.01) for tag in jobs}
+    low, high = math.log(min(seconds.values())), math.log(max(seconds.values()))
+    runs, kills = state.get("runs", {}), state.get("kills", {})
+
+    def rate(tag: str) -> float:
+        done = int(str(runs.get(tag, 0)))
+        return int(str(kills.get(tag, 0))) / done if done else 0.0
+
+    def quartile(tag: str) -> int:
+        return 0 if high <= low else min(3, int(4 * (math.log(seconds[tag]) - low) / (high - low)))
+
+    result = sorted(candidates, key=lambda tag: (seconds[tag] / max(rate(tag), 1e-3), tag)) if mode == "ratio" else sorted(candidates, key=lambda tag: (quartile(tag), -rate(tag), seconds[tag], tag))
+    last = state.get("last_killer", {}).get(function_key)
+    if isinstance(last, str) and last in result:
+        result.remove(last)
+        result.insert(0, last)
+    return result
+
+
+def run_job(job: dict[str, object], cwd: Path, micropython: str, micropypath: str) -> tuple[str, float]:
+    # ("pass" | "fail" | "timeout", seconds): SIGINT at the timeout, as scripts/test.sh sends it, SIGKILL after that.
+    argv, env = _command(job, micropython, micropypath)
+    timeout = max(TIMEOUT_FLOOR_S, TIMEOUT_FACTOR * float(str(job["seconds"])) + TIMEOUT_FLOOR_S)
+    start = time.monotonic()
+    proc = subprocess.Popen(argv, cwd=cwd, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    try:
+        code = proc.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        os.killpg(proc.pid, signal.SIGINT)
+        try:
+            proc.wait(timeout=_KILL_AFTER_S)
+        except subprocess.TimeoutExpired:
+            os.killpg(proc.pid, signal.SIGKILL)
+            proc.wait()
+        return "timeout", time.monotonic() - start
+    return ("pass" if code == 0 else "fail"), time.monotonic() - start
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(main())

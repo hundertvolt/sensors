@@ -3,9 +3,9 @@
 # requires-python = ">=3.11"
 # dependencies = []
 # ///
-"""Builds build/mutation/map.json for scripts/_mutation_test.py: every unit test job's wall time (a plain run) and the
-lines it covers (tests/_coverage_runner.py under build-settrace), and every tests_scripts/ file's time and the lines of
-buildgen/ its tests cover (coverage.py, one context per test). Run after scripts/test.sh, whose generated inputs it uses."""
+"""Builds build/mutation/map.json for scripts/_mutation_test.py: each unit job's wall time and covered src/ lines
+(tests/_coverage_runner.py under build-settrace), and each tests_scripts/ file's time and covered buildgen/ lines
+(coverage.py, a context per test). Run after scripts/test.sh, whose generated inputs it uses."""
 
 # Usage: _mutation_map.py [--jobs N] [--skip-unit] [--skip-pytest]; holds port 53 as scripts/test.sh does, each running
 # unit job on a loopback address of its own (TEST_TWIN_HOST), so it never runs beside another suite.
@@ -24,33 +24,16 @@ from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _port_lock import PortHeldError, port_lock
+from coverage.numbits import numbits_to_nums
+
+sys.path.append(str(Path(__file__).resolve().parent.parent))
+from scripts._port_lock import PortHeldError, port_lock
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 HOME = REPO_ROOT / "build" / "mutation"
 # @tunable mutation.map_timeout_s = 600
 MAP_TIMEOUT_S = 600
 _BASH = shutil.which("bash") or "/bin/bash"
-
-
-def _shell(command: str) -> str:
-    return subprocess.run([_BASH, "-c", command], cwd=REPO_ROOT, capture_output=True, text=True, check=True).stdout.strip()
-
-
-def unit_jobs() -> list[tuple[str, str]]:
-    # (file, device) per job as scripts/test.sh dispatches them: a PER_DEVICE file once per distinct device.
-    devices = _shell("source scripts/_devices.sh && distinct_devices").split()
-    jobs: list[tuple[str, str]] = []
-    for path in sorted((REPO_ROOT / "tests").glob("test_*.py")):
-        rel = path.relative_to(REPO_ROOT).as_posix()
-        per_device = "PER_DEVICE = True" in path.read_text(encoding="utf-8").splitlines()
-        jobs.extend((rel, device) for device in devices) if per_device else jobs.append((rel, ""))
-    return jobs
-
-
-def tag_of(file: str, device: str) -> str:
-    return f"{file}[{device}]" if device else file
 
 
 def _run_unit(file: str, device: str, binary: str, host: str, out: Path | None) -> tuple[float, int]:
@@ -67,64 +50,8 @@ def _run_unit(file: str, device: str, binary: str, host: str, out: Path | None) 
     return time.monotonic() - start, code
 
 
-def map_unit(workers: int) -> tuple[dict[str, dict[str, object]], dict[str, dict[str, list[str]]], list[str]]:
-    standard = _shell("source scripts/_unix_port.sh && unix_port_check standard")
-    settrace = _shell("source scripts/_unix_port.sh && unix_port_check settrace")
-    jobs, lines, failed = {}, defaultdict(lambda: defaultdict(list)), []
-    raw = Path(tempfile.mkdtemp(prefix="mutation_map_"))
-    pending = unit_jobs()
-    hosts = [f"127.0.0.{101 + i}" for i in range(workers)]
-
-    def one(index: int) -> None:
-        host = hosts[index % workers]
-        for file, device in pending[index::workers]:
-            tag = tag_of(file, device)
-            seconds, code = _run_unit(file, device, standard, host, None)
-            dump = raw / (re.sub(r"[^A-Za-z0-9_.-]", "_", tag) + ".json")
-            _, traced = _run_unit(file, device, settrace, host, dump)
-            jobs[tag] = {"kind": "unit", "file": file, "device": device, "seconds": round(seconds, 3)}
-            if code or traced:
-                failed.append(f"{tag} (plain {code}, traced {traced})")
-            hits = json.loads(dump.read_text(encoding="utf-8")) if dump.is_file() else {}
-            for module, numbers in hits.items():
-                if module.startswith("src/"):
-                    for number in numbers:
-                        lines[module][str(number)].append(tag)
-
-    with ThreadPoolExecutor(workers) as pool:
-        list(pool.map(one, range(workers)))
-    shutil.rmtree(raw)
-    return jobs, {m: dict(v) for m, v in lines.items()}, failed
-
-
-def map_pytest() -> tuple[dict[str, dict[str, object]], dict[str, dict[str, list[str]]], list[str]]:
-    # One coverage.py run of the whole tier with a context per test function; the durations give each file's time.
-    work = Path(tempfile.mkdtemp(prefix="mutation_map_py_"))
-    rc = work / "coveragerc"
-    rc.write_text("[run]\nsource = buildgen\ndynamic_context = test_function\nrelative_files = true\n", encoding="utf-8")
-    data, durations = work / ".coverage", work / "durations.txt"
-    argv = [sys.executable, "-m", "coverage", "run", f"--rcfile={rc}", f"--data-file={data}", "-m", "pytest", "tests_scripts", "-q", "-p", "no:cacheprovider", "--durations=0", "--durations-min=0"]
-    env = {**os.environ, "PYTHONPATH": "scripts"}
-    with durations.open("w", encoding="utf-8") as out:
-        code = subprocess.run(argv, cwd=REPO_ROOT, env=env, stdout=out, stderr=subprocess.STDOUT, check=False).returncode
-    per_file: dict[str, float] = defaultdict(float)
-    for match in re.finditer(r"^([\d.]+)s (?:setup|call|teardown)\s+(tests_scripts/[^:\s]+\.py)", durations.read_text(encoding="utf-8"), re.MULTILINE):
-        per_file[match.group(2)] += float(match.group(1))
-    jobs = {f: {"kind": "pytest", "file": f, "device": "", "seconds": round(s + 1.0, 3)} for f, s in per_file.items()}
-    lines: dict[str, dict[str, list[str]]] = defaultdict(lambda: defaultdict(list))
-    db = sqlite3.connect(data)
-    query = "SELECT file.path, context.context, line_bits.numbits FROM line_bits JOIN file ON file.id = line_bits.file_id JOIN context ON context.id = line_bits.context_id"
-    from coverage.numbits import numbits_to_nums  # noqa: PLC0415 - the venv's coverage, imported only for this tier
-
-    for path, context, numbits in db.execute(query):
-        test_file = "tests_scripts/" + context.split(".")[0] + ".py" if context else ""
-        if test_file in jobs and str(path).startswith("buildgen/"):
-            for number in numbits_to_nums(numbits):
-                if test_file not in lines[path][str(number)]:
-                    lines[path][str(number)].append(test_file)
-    db.close()
-    shutil.rmtree(work)
-    return jobs, {m: dict(v) for m, v in lines.items()}, ([] if code == 0 else [f"tests_scripts/ (exit {code})"])
+def _shell(command: str) -> str:
+    return subprocess.run([_BASH, "-c", command], cwd=REPO_ROOT, capture_output=True, text=True, check=True).stdout.strip()
 
 
 def main() -> int:
@@ -157,5 +84,80 @@ def main() -> int:
     return 1 if failed else 0
 
 
+def map_pytest() -> tuple[dict[str, dict[str, object]], dict[str, dict[str, list[str]]], list[str]]:
+    # One coverage.py run of the whole tier with a context per test function; the durations give each file's time.
+    work = Path(tempfile.mkdtemp(prefix="mutation_map_py_"))
+    rc = work / "coveragerc"
+    rc.write_text("[run]\nsource = buildgen\ndynamic_context = test_function\nrelative_files = true\n", encoding="utf-8")
+    data, durations = work / ".coverage", work / "durations.txt"
+    argv = [sys.executable, "-m", "coverage", "run", f"--rcfile={rc}", f"--data-file={data}", "-m", "pytest", "tests_scripts", "-q", "-p", "no:cacheprovider", "--durations=0", "--durations-min=0"]
+    env = {**os.environ, "PYTHONPATH": "scripts"}
+    with durations.open("w", encoding="utf-8") as out:
+        code = subprocess.run(argv, cwd=REPO_ROOT, env=env, stdout=out, stderr=subprocess.STDOUT, check=False).returncode
+    per_file: dict[str, float] = defaultdict(float)
+    for match in re.finditer(r"^([\d.]+)s (?:setup|call|teardown)\s+(tests_scripts/[^:\s]+\.py)", durations.read_text(encoding="utf-8"), re.MULTILINE):
+        per_file[match.group(2)] += float(match.group(1))
+    jobs = {f: {"kind": "pytest", "file": f, "device": "", "seconds": round(s + 1.0, 3)} for f, s in per_file.items()}
+    lines: defaultdict[str, defaultdict[str, list[str]]] = defaultdict(lambda: defaultdict(list))
+    db = sqlite3.connect(data)
+    query = "SELECT file.path, context.context, line_bits.numbits FROM line_bits JOIN file ON file.id = line_bits.file_id JOIN context ON context.id = line_bits.context_id"
+    for path, context, numbits in db.execute(query):
+        test_file = "tests_scripts/" + context.split(".")[0] + ".py" if context else ""
+        if test_file in jobs and str(path).startswith("buildgen/"):
+            for number in numbits_to_nums(numbits):
+                if test_file not in lines[path][str(number)]:
+                    lines[path][str(number)].append(test_file)
+    db.close()
+    shutil.rmtree(work)
+    return jobs, {m: dict(v) for m, v in lines.items()}, ([] if code == 0 else [f"tests_scripts/ (exit {code})"])
+
+
+def map_unit(workers: int) -> tuple[dict[str, dict[str, object]], dict[str, dict[str, list[str]]], list[str]]:
+    standard = _shell("source scripts/_unix_port.sh && unix_port_check standard")
+    settrace = _shell("source scripts/_unix_port.sh && unix_port_check settrace")
+    jobs: dict[str, dict[str, object]] = {}
+    lines: defaultdict[str, defaultdict[str, list[str]]] = defaultdict(lambda: defaultdict(list))
+    failed: list[str] = []
+    raw = Path(tempfile.mkdtemp(prefix="mutation_map_"))
+    pending = unit_jobs()
+    hosts = [f"127.0.0.{101 + i}" for i in range(workers)]
+
+    def one(index: int) -> None:
+        host = hosts[index % workers]
+        for file, device in pending[index::workers]:
+            tag = tag_of(file, device)
+            seconds, code = _run_unit(file, device, standard, host, None)
+            dump = raw / (re.sub(r"[^A-Za-z0-9_.-]", "_", tag) + ".json")
+            _, traced = _run_unit(file, device, settrace, host, dump)
+            jobs[tag] = {"kind": "unit", "file": file, "device": device, "seconds": round(seconds, 3)}
+            if code or traced:
+                failed.append(f"{tag} (plain {code}, traced {traced})")
+            hits = json.loads(dump.read_text(encoding="utf-8")) if dump.is_file() else {}
+            for module, numbers in hits.items():
+                if module.startswith("src/"):
+                    for number in numbers:
+                        lines[module][str(number)].append(tag)
+
+    with ThreadPoolExecutor(workers) as pool:
+        list(pool.map(one, range(workers)))
+    shutil.rmtree(raw)
+    return jobs, {m: dict(v) for m, v in lines.items()}, failed
+
+
+def tag_of(file: str, device: str) -> str:
+    return f"{file}[{device}]" if device else file
+
+
+def unit_jobs() -> list[tuple[str, str]]:
+    # (file, device) per job as scripts/test.sh dispatches them: a PER_DEVICE file once per distinct device.
+    devices = _shell("source scripts/_devices.sh && distinct_devices").split()
+    jobs: list[tuple[str, str]] = []
+    for path in sorted((REPO_ROOT / "tests").glob("test_*.py")):
+        rel = path.relative_to(REPO_ROOT).as_posix()
+        per_device = "PER_DEVICE = True" in path.read_text(encoding="utf-8").splitlines()
+        jobs.extend((rel, device) for device in devices) if per_device else jobs.append((rel, ""))
+    return jobs
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(main())
