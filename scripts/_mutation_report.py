@@ -67,10 +67,10 @@ def main() -> int:
     parser.add_argument("--map", type=Path, default=REPO_ROOT / "build" / "mutation" / "map.json")
     args = parser.parse_args()
     log, db = args.session_dir / "mutants.jsonl", args.session_dir / "session.sqlite"
-    if not log.is_file() or not db.is_file():
-        print(f"error: {args.session_dir} holds no mutants.jsonl or session.sqlite", file=sys.stderr)
+    if not db.is_file():
+        print(f"error: {args.session_dir} holds no session.sqlite", file=sys.stderr)
         return 2
-    records = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines() if line.strip()]
+    records = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines() if line.strip()] if log.is_file() else []  # none ran: every mutant filtered
     records.sort(key=lambda r: float(r["at"]))
     jobs = json.loads(args.map.read_text(encoding="utf-8"))["jobs"]
     print("outcomes: " + ", ".join(f"{k} {v}" for k, v in sorted(_outcomes(db).items())))
