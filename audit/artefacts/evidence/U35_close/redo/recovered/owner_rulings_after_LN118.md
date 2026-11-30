@@ -1883,3 +1883,7 @@ Not to forget - don't drop real features and don't introduce or reintroduce gaps
 ## 2026-11-30 21:11:18 UTC - mutation pilot: question after the report
 "What is about the docs, the skills and CI?"
 (Asked after the pilot report on PR #113; the brief puts the docs, the skill update and the CI question after the owner's word.)
+
+## 2026-11-30 21:17:28 UTC - mutation pilot: docs, skills, CI option (b), and the initial run
+"Updating the docs and your skills to fit is fine, and option b fits. How would you suggest to continue for the initial mutation run, triaging most of the survivors as a baseline? Step by step, for sure, so suggest a good way to go."
+(Answers the question "Go with (b), and do the docs and the skill update in the same piece of work?"; option (b): an optional, manually started CI job that mutates only a PR's changed lines, time-capped, reporting survivors without gating.)
