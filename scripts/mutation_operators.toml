@@ -1,0 +1,4 @@
+# The reduced operator set (scripts/_mutation_run.sh --reduced): every binary, comparison and unary swap is excluded
+# but the boundary and sign pairs below; every other operator family stays. Kept only while it finds every gap the full set finds.
+[reduced]
+exclude = "core/Replace(Binary|Comparison|Unary)Operator_(?!(Add_Sub|Sub_Add|Mul_Div|Div_Mul|FloorDiv_Div|Mod_FloorDiv|BitAnd_BitOr|BitOr_BitAnd|BitXor_BitOr|LShift_RShift|RShift_LShift|Eq_NotEq|NotEq_Eq|Lt_LtE|LtE_Lt|Gt_GtE|GtE_Gt|Is_IsNot|IsNot_Is|USub_UAdd|Delete_Not|Delete_USub|Delete_Invert)$)"

@@ -1,0 +1,2 @@
+# Proven equivalent mutants (scripts/_mutation_allowlist.py): each always runs through every candidate test file without a
+# failure and is no issue, so later runs skip it. Fields are fnmatch patterns over the stripped lines; never a line number.

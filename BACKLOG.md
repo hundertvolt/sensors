@@ -265,6 +265,8 @@ reference for how any of it runs (flags, wear gates, traps).
     (20 arm64-only build-tool reds).
   - **`[lwip]` `TCP_SND_BUF` 6,400 → 1,600 B** (2026-11-11): nothing installed; a reused chroot's changed
     `toolchain/versions.toml` runs setup once, as above, and `build-lwip` takes the new value.
+  - **`cosmic-ray` 8.9.0 joins the dev group** (2026-11-30, the mutation-testing branch): `uv sync` installs it
+    and its dependencies from PyPI; no host requirement and no recipe step.
 - **Adopt a genuine non-blocking alternative to every currently-unavoidable blocking call as soon as
   one reliably exists** (owner, 2026-07-24, `cc911be`: 'Don't treat the current state as
   permanently accepted risk'; confirmed by the owner, 2026-09-29). Today's list, each backstopped by
