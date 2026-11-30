@@ -1895,3 +1895,7 @@ Not to forget - don't drop real features and don't introduce or reintroduce gaps
 ## 2026-11-30 22:00:27 UTC - mutation pilot: push with the checkout option line
 "Push it"
 (Answers whether to push step 0's commits whose new .github/workflows/mutation.yml adds the standard checkout option line `persist-credentials: false`, a line the brief's secrets filter flags by its word only.)
+
+## 2026-11-30 22:01:40 UTC - mutation pilot: step 1 go
+"Go for step 1 and report back to me."
+(Step 1 of the suggested initial-run plan: the shared base modules, one block at a time, the first block's real pace reported against the estimate.)
