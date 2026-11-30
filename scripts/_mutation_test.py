@@ -131,7 +131,7 @@ def main() -> int:
         return _EXIT_ERROR
     mapping = json.loads((home / "map.json").read_text(encoding="utf-8"))
     jobs: dict[str, dict[str, object]] = mapping["jobs"]
-    candidates = [tag for tag in mapping["lines"].get(module, {}).get(str(line), []) if tag in jobs]
+    candidates = [tag for tag in mapping["lines"].get(module, {}).get(str(line), []) if tag in jobs and not jobs[tag].get("broken")]
     key = f"{module}::{function}"
     record: dict[str, object] = {"module": module, "line": line, "function": function, "mutated": mutated, "candidates": len(candidates)}
     if not candidates:

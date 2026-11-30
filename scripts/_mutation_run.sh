@@ -7,9 +7,10 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 usage() {
     cat <<'EOF'
-Usage: scripts/_mutation_run.sh MODULE [--reduced] [--workers N] [--session NAME]
+Usage: scripts/_mutation_run.sh MODULE [--reduced | --complement] [--workers N] [--session NAME]
   MODULE      the file to mutate, e.g. src/asy_config_manager.py or buildgen/schema_ast.py
   --reduced   only the reduced operator set (scripts/mutation_operators.toml's exclude pattern)
+  --complement  only the operators the reduced set leaves out: with a --reduced session, the full set once
   --workers   parallel workers (default: the core count)
   --session   session name under build/mutation/ (default: the module's stem, plus -reduced)
 Exit codes: 0 the session ran (survivors are listed, not failures); 1 a setup or worker failure; 2 a usage error.
@@ -20,6 +21,7 @@ module="" reduced=0 workers="$(nproc)" session=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --reduced) reduced=1 ;;
+        --complement) reduced=2 ;;
         --workers) workers="${2:?--workers needs a number}"; shift ;;
         --session) session="${2:?--session needs a name}"; shift ;;
         -h | --help) usage; exit 0 ;;
@@ -37,7 +39,8 @@ if ! git diff --quiet HEAD -- src buildgen tests scripts; then
     exit 1
 fi
 stem="${module##*/}"
-session="${session:-${stem%.py}$([ "$reduced" = 1 ] && echo -reduced || true)}"
+suffixes=("" -reduced -complement)
+session="${session:-${stem%.py}${suffixes[$reduced]}}"
 repo="$PWD"
 home="$repo/build/mutation"
 dir="$home/$session"
@@ -59,8 +62,10 @@ for ((i = 0; i < workers; i++)); do
     urls+=("'http://127.0.0.1:$((9876 + i))'")
 done
 exclude=""
-if [ "$reduced" = 1 ]; then
+if [ "$reduced" != 0 ]; then
     exclude="$("$python_bin" -c 'import tomllib; print(tomllib.load(open("scripts/mutation_operators.toml", "rb"))["reduced"]["exclude"])')"
+    # The complement excludes what the reduced set keeps: cr-filter-operators re.match()es, so a lookahead negates it.
+    [ "$reduced" = 1 ] || exclude="(?!$exclude)"
 fi
 cat >"$dir/config.toml" <<EOF
 [cosmic-ray]

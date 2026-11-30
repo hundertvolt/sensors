@@ -97,7 +97,9 @@ def map_pytest() -> tuple[dict[str, dict[str, object]], dict[str, dict[str, list
     per_file: dict[str, float] = defaultdict(float)
     for match in re.finditer(r"^([\d.]+)s (?:setup|call|teardown)\s+(tests_scripts/[^:\s]+\.py)", durations.read_text(encoding="utf-8"), re.MULTILINE):
         per_file[match.group(2)] += float(match.group(1))
-    jobs = {f: {"kind": "pytest", "file": f, "device": "", "seconds": round(s + 1.0, 3)} for f, s in per_file.items()}
+    # A file failing with no mutant (this host's own reds) would kill every mutant: kept, but never a candidate.
+    broken = set(re.findall(r"^(?:FAILED|ERROR) (tests_scripts/[^:\s]+\.py)", durations.read_text(encoding="utf-8"), re.MULTILINE))
+    jobs = {f: {"kind": "pytest", "file": f, "device": "", "seconds": round(s + 1.0, 3), "broken": f in broken} for f, s in per_file.items()}
     lines: defaultdict[str, defaultdict[str, list[str]]] = defaultdict(lambda: defaultdict(list))
     db = sqlite3.connect(data)
     query = "SELECT file.path, context.context, line_bits.numbits FROM line_bits JOIN file ON file.id = line_bits.file_id JOIN context ON context.id = line_bits.context_id"
@@ -130,6 +132,7 @@ def map_unit(workers: int) -> tuple[dict[str, dict[str, object]], dict[str, dict
             dump = raw / (re.sub(r"[^A-Za-z0-9_.-]", "_", tag) + ".json")
             _, traced = _run_unit(file, device, settrace, host, dump)
             jobs[tag] = {"kind": "unit", "file": file, "device": device, "seconds": round(seconds, 3)}
+            jobs[tag]["broken"] = bool(code)
             if code or traced:
                 failed.append(f"{tag} (plain {code}, traced {traced})")
             hits = json.loads(dump.read_text(encoding="utf-8")) if dump.is_file() else {}
