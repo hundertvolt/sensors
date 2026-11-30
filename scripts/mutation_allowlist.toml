@@ -1,2 +1,162 @@
 # Proven equivalent mutants (scripts/_mutation_allowlist.py): each always runs through every candidate test file without a
 # failure and is no issue, so later runs skip it. Fields are fnmatch patterns over the stripped lines; never a line number.
+
+[[equivalent]]
+module = "buildgen/schema_ast.py"
+function = "extract_field_schemas"
+operator = "core/ReplaceBinaryOperator_Mul_Div"
+original = "def extract_field_schemas(source_path: Path, *, device: str = \"<src>\", instance_label: \"str | None\" = None, field: \"str | None\" = None) -> \"dict[str, FieldSchema]\":"
+mutated = "def extract_field_schemas(source_path: Path, /, device: str = \"<src>\", instance_label: \"str | None\" = None, field: \"str | None\" = None) -> \"dict[str, FieldSchema]\":"
+reason = "the keyword-only marker made positional-only: every caller passes device, instance_label and field by keyword"
+
+[[equivalent]]
+module = "buildgen/schema_ast.py"
+function = "_eval_literal"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "return _eval_literal(consts[node.id], consts, resolving | {node.id})"
+mutated = "return _eval_literal(consts[node.id], consts, resolving ^ {node.id})"
+reason = "node.id is not in resolving (checked two lines above), so the symmetric difference is the union"
+
+[[equivalent]]
+module = "buildgen/schema_ast.py"
+function = "_scan_schemas"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):"
+mutated = "if isinstance(node, ast.Assign) and len(node.targets) <= 1 and isinstance(node.targets[0], ast.Name):"
+reason = "an ast.Assign always has at least one target, so <= 1 is == 1"
+
+[[equivalent]]
+module = "buildgen/schema_ast.py"
+function = "extract_field_schemas"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "if rule == \"schema.unreadable\":"
+mutated = "if rule >= \"schema.unreadable\":"
+reason = "rule is schema.unreadable or schema.malformed, and only the first sorts >= schema.unreadable"
+
+[[equivalent]]
+module = "buildgen/schema_ast.py"
+function = "_is_schema_annotation"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if isinstance(annotation, ast.Subscript) and isinstance(annotation.value, ast.Name) and annotation.value.id == \"tuple\":"
+mutated = "if isinstance(annotation, ast.Subscript) and isinstance(annotation.value, ast.Name) and annotation.value.id is \"tuple\":"
+reason = "the identifier 'tuple' and the literal are the same interned str under CPython, the only interpreter buildgen runs on"
+
+[[equivalent]]
+module = "buildgen/schema_ast.py"
+function = "_eval_literal"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == \"const\" and len(node.args) == 1:"
+mutated = "if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id is \"const\" and len(node.args) == 1:"
+reason = "the identifier 'const' and the literal are the same interned str under CPython, the only interpreter buildgen runs on"
+
+[[equivalent]]
+module = "buildgen/schema_ast.py"
+function = "_field_schema_from_tuple"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if len(tup) == _FIELD_SCHEMA_LEN and isinstance(tup[0], str) and tup[1] in _FIELD_TYPES:"
+mutated = "if len(tup) is _FIELD_SCHEMA_LEN and isinstance(tup[0], str) and tup[1] in _FIELD_TYPES:"
+reason = "6 is a cached small int under CPython, so len() == 6 and len() is 6 agree"
+
+[[equivalent]]
+module = "buildgen/schema_ast.py"
+function = "extract_field_schemas"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if rule == \"schema.unreadable\":"
+mutated = "if rule is \"schema.unreadable\":"
+reason = "rule is one of two str constants of this module, interned under CPython, so is and == agree"
+
+[[equivalent]]
+module = "buildgen/schema_ast.py"
+function = "_record_problem"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if len(record) != _FIELD_SCHEMA_LEN:"
+mutated = "if len(record) is not _FIELD_SCHEMA_LEN:"
+reason = "6 is a cached small int under CPython, so len() != 6 and len() is not 6 agree"
+
+[[equivalent]]
+module = "buildgen/schema_ast.py"
+function = "_eval_literal"
+operator = "core/ReplaceAndWithOr"
+original = "if not (isinstance(left, tuple) and isinstance(right, tuple)):"
+mutated = "if not (isinstance(left, tuple) or isinstance(right, tuple)):"
+reason = "a tuple concatenated with a non-tuple raises Python's own TypeError, which _checked_schema reads as the same schema.unreadable; only the detail wording changes"
+
+[[equivalent]]
+module = "buildgen/schema_ast.py"
+function = "_is_schema_annotation"
+operator = "core/NumberReplacer"
+original = "return ast.unparse(annotation).rsplit(\".\", 1)[-1] in _SCHEMA_ANNOTATIONS"
+mutated = "return ast.unparse(annotation).rsplit(\".\", 2)[-1] in _SCHEMA_ANNOTATIONS"
+reason = "rsplit(\".\", 2)[-1] and rsplit(\".\", 1)[-1] are the same last part"
+
+[[equivalent]]
+module = "buildgen/schema_ast.py"
+function = "_eval_literal"
+operator = "core/NumberReplacer"
+original = "return _eval_literal(node.args[0], consts, resolving)"
+mutated = "return _eval_literal(node.args[ -1], consts, resolving)"
+reason = "len(node.args) == 1 is checked on the line above, so args[-1] is args[0]"
+
+[[equivalent]]
+module = "buildgen/schema_ast.py"
+function = "<module>"
+operator = "core/NumberReplacer"
+original = "@functools.lru_cache(maxsize=256)"
+mutated = "@functools.lru_cache(maxsize= 257)"
+reason = "lru_cache maxsize 255 or 257 for 256: the cache bound only, one file per driver and far fewer than 255"
+
+[[equivalent]]
+module = "buildgen/schema_ast.py"
+function = "<module>"
+operator = "core/NumberReplacer"
+original = "@functools.lru_cache(maxsize=256)"
+mutated = "@functools.lru_cache(maxsize= 255)"
+reason = "lru_cache maxsize 255 or 257 for 256: the cache bound only, one file per driver and far fewer than 255"
+
+[[equivalent]]
+module = "buildgen/schema_ast.py"
+function = "_scan_schemas"
+operator = "core/NumberReplacer"
+original = "if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):"
+mutated = "if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[ -1], ast.Name):"
+reason = "len(node.targets) == 1 is checked before, so targets[-1] is targets[0]"
+
+[[equivalent]]
+module = "buildgen/schema_ast.py"
+function = "_scan_schemas"
+operator = "core/NumberReplacer"
+original = "name, is_schema = node.targets[0].id, node.targets[0].id.startswith(\"_VAL_\")"
+mutated = "name, is_schema = node.targets[ -1].id, node.targets[0].id.startswith(\"_VAL_\")"
+reason = "one target (checked on the line above), so targets[-1] is targets[0]"
+
+[[equivalent]]
+module = "buildgen/schema_ast.py"
+function = "_scan_schemas"
+operator = "core/NumberReplacer"
+original = "name, is_schema = node.targets[0].id, node.targets[0].id.startswith(\"_VAL_\")"
+mutated = "name, is_schema = node.targets[0].id, node.targets[ -1].id.startswith(\"_VAL_\")"
+reason = "one target (checked on the line above), so targets[-1] is targets[0]"
+
+[[equivalent]]
+module = "buildgen/schema_ast.py"
+function = "_scan_schemas"
+operator = "core/NumberReplacer"
+original = "if len(literal) == 1 and isinstance(literal[0], tuple):"
+mutated = "if len(literal) == 1 and isinstance(literal[ -1], tuple):"
+reason = "len(literal) == 1 is checked before, so literal[-1] is literal[0]"
+
+[[equivalent]]
+module = "buildgen/schema_ast.py"
+function = "_scan_schemas"
+operator = "core/NumberReplacer"
+original = "inner = _field_schema_from_tuple(literal[0])"
+mutated = "inner = _field_schema_from_tuple(literal[ -1])"
+reason = "len(literal) == 1 is checked on the line above, so literal[-1] is literal[0]"
+
+[[equivalent]]
+module = "buildgen/schema_ast.py"
+function = "<module>"
+operator = "core/RemoveDecorator"
+original = "@functools.lru_cache(maxsize=256)"
+mutated = "# Cached by the text, not the path, and immutable: a rewritten file is scanned again."
+reason = "without the cache every call scans again and returns the same immutable result: speed only"

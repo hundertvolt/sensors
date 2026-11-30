@@ -72,7 +72,8 @@ def main() -> int:
 
 
 def matches(entry: dict[str, str], fields: dict[str, str]) -> bool:
-    return all(fnmatch.fnmatchcase(fields[name], entry[name]) for name in FIELDS)
+    # `*` and `?` are the wildcards; `[` is literal, mutated code being full of subscripts.
+    return all(fnmatch.fnmatchcase(fields[name], entry[name].replace("[", "[[]")) for name in FIELDS)
 
 
 if __name__ == "__main__":

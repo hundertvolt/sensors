@@ -66,10 +66,16 @@ def test_ratio_order_divides_runtime_by_kill_rate(runner: ModuleType) -> None:
 
 
 def test_an_allowlist_entry_matches_by_fields(allowlist: ModuleType) -> None:
-    entry = {"module": "src/x.py", "function": "Store.*", "operator": "core/NumberReplacer", "original": "TIMEOUT_MS = 1000", "mutated": "TIMEOUT_MS = 100[01]", "reason": "r"}
+    entry = {"module": "src/x.py", "function": "Store.*", "operator": "core/NumberReplacer", "original": "TIMEOUT_MS = 1000", "mutated": "TIMEOUT_MS = 100?", "reason": "r"}
     fields = {"module": "src/x.py", "function": "Store.wait", "operator": "core/NumberReplacer", "original": "TIMEOUT_MS = 1000", "mutated": "TIMEOUT_MS = 1001"}
     assert allowlist.matches(entry, fields)
     assert not allowlist.matches(entry, {**fields, "mutated": "TIMEOUT_MS = 999"})
+
+
+def test_an_allowlist_bracket_is_literal(allowlist: ModuleType) -> None:
+    entry = {"module": "m", "function": "f", "operator": "o", "original": "x = a[0]", "mutated": "x = a[ -1]", "reason": "r"}
+    assert allowlist.matches(entry, {"module": "m", "function": "f", "operator": "o", "original": "x = a[0]", "mutated": "x = a[ -1]"})
+    assert not allowlist.matches(entry, {"module": "m", "function": "f", "operator": "o", "original": "x = a[0]", "mutated": "x = a -"})
 
 
 def test_an_allowlist_entry_without_a_reason_is_refused(allowlist: ModuleType, tmp_path: Path) -> None:

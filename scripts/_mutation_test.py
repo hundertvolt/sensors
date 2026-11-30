@@ -80,7 +80,10 @@ def active_mutant(cwd: Path) -> tuple[str, int, str]:
         message = f"expected one mutated file with a hunk, found files {files} and {len(hunks)} hunk(s)"
         raise RunnerError(message)
     added = [line[1:].strip() for line in diff.splitlines() if line.startswith("+") and not line.startswith("+++")]
-    return files[0], int(hunks[0][0]), " / ".join(added)
+    removed = [line[1:] for line in diff.splitlines() if line.startswith("-") and not line.startswith("---")]
+    # The rewrite can take a blank line along (a removed decorator): the first non-blank removed line is the mutant's.
+    skip = next((i for i, text in enumerate(removed) if text.strip()), 0)
+    return files[0], int(hunks[0][0]) + skip, " / ".join(added)
 
 
 def function_at(source: str, line: int) -> str:
