@@ -1887,3 +1887,7 @@ Not to forget - don't drop real features and don't introduce or reintroduce gaps
 ## 2026-11-30 21:17:28 UTC - mutation pilot: docs, skills, CI option (b), and the initial run
 "Updating the docs and your skills to fit is fine, and option b fits. How would you suggest to continue for the initial mutation run, triaging most of the survivors as a baseline? Step by step, for sure, so suggest a good way to go."
 (Answers the question "Go with (b), and do the docs and the skill update in the same piece of work?"; option (b): an optional, manually started CI job that mutates only a PR's changed lines, time-capped, reporting survivors without gating.)
+
+## 2026-11-30 21:25:55 UTC - mutation pilot: step 0 go
+"Go for step 0, then report back."
+(Answers "Shall I start with step 0 in this session: docs, skill, CI job and the widened rules?" after the suggested step-by-step plan for the initial mutation run.)
