@@ -1891,3 +1891,7 @@ Not to forget - don't drop real features and don't introduce or reintroduce gaps
 ## 2026-11-30 21:25:55 UTC - mutation pilot: step 0 go
 "Go for step 0, then report back."
 (Answers "Shall I start with step 0 in this session: docs, skill, CI job and the widened rules?" after the suggested step-by-step plan for the initial mutation run.)
+
+## 2026-11-30 22:00:27 UTC - mutation pilot: push with the checkout option line
+"Push it"
+(Answers whether to push step 0's commits whose new .github/workflows/mutation.yml adds the standard checkout option line `persist-credentials: false`, a line the brief's secrets filter flags by its word only.)
