@@ -1875,3 +1875,7 @@ Not to forget - don't drop real features and don't introduce or reintroduce gaps
 ## 2026-11-18 09:52:17 UTC - proven harmless equivalents go on the allowlist so they cost no run time
 "if you identified and proved a mutant being a true, harmless equivalent which will always run to the end, never reporting any failure and not being an issue, add it to the allowlist so it does not consume time without added value."
 (A mutant identified and proven to be a true, harmless equivalent - one that would always run through every candidate test without a failure and is no issue - goes on the allowlist, so later runs skip it and spend no time on it.)
+
+## 2026-11-30 14:36:29 UTC - mutation pilot: the owner's go
+"Start now"
+(The go for the mutation pilot session on claude/mutation-testing: follow its brief to the stop point and report.)
