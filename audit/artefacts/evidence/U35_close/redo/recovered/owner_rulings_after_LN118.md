@@ -1879,3 +1879,4 @@ Not to forget - don't drop real features and don't introduce or reintroduce gaps
 ## 2026-11-30 14:36:29 UTC - mutation pilot: the owner's go
 "Start now"
 (The go for the mutation pilot session on claude/mutation-testing: follow its brief to the stop point and report.)
+- 2026-11-30 21:11:18 UTC (mutation pilot session, after the pilot report): "What is about the docs, the skills and CI?"
