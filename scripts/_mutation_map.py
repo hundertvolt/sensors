@@ -103,13 +103,21 @@ def map_pytest() -> tuple[dict[str, dict[str, object]], dict[str, dict[str, list
     lines: defaultdict[str, defaultdict[str, list[str]]] = defaultdict(lambda: defaultdict(list))
     db = sqlite3.connect(data)
     query = "SELECT file.path, context.context, line_bits.numbits FROM line_bits JOIN file ON file.id = line_bits.file_id JOIN context ON context.id = line_bits.context_id"
+    imported: defaultdict[str, set[int]] = defaultdict(set)
     for path, context, numbits in db.execute(query):
         test_file = "tests_scripts/" + context.split(".")[0] + ".py" if context else ""
-        if test_file in jobs and str(path).startswith("buildgen/"):
+        if str(path).startswith("buildgen/") and not context:
+            imported[path].update(numbits_to_nums(numbits))
+        elif test_file in jobs and str(path).startswith("buildgen/"):
             for number in numbits_to_nums(numbits):
                 if test_file not in lines[path][str(number)]:
                     lines[path][str(number)].append(test_file)
     db.close()
+    # A line run only at import (a def, a module constant) has no test context: every file using the module ran it.
+    for path, numbers in imported.items():
+        users = sorted({tag for tags in lines[path].values() for tag in tags})
+        for number in numbers:
+            lines[path][str(number)] = sorted({*lines[path][str(number)], *users})
     shutil.rmtree(work)
     return jobs, {m: dict(v) for m, v in lines.items()}, ([] if code == 0 else [f"tests_scripts/ (exit {code})"])
 

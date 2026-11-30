@@ -81,7 +81,7 @@ def main() -> int:
     for record in records:
         if record.get("verdict") in {"survived", "untested"}:
             print(f"{record['verdict'].upper()} {record['module']}:{record['line']} {record['function']} ({record['candidates']} file(s)): {record['mutated']}")
-    replayable = [r for r in records if r.get("order")]
+    replayable = [r for r in records if r.get("order") and r.get("killer") != "<build>"]
     for mode in ("owner", "ratio"):
         total, by_position = replay(replayable, jobs, mode)
         first = by_position.get(1, 0)
