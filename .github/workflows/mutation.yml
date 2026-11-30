@@ -21,7 +21,7 @@ jobs:
     permissions:
       contents: read
     runs-on: ubuntu-24.04
-    # The map, about 40 min, plus scripts/_mutation_changed.sh's budget, plus margin (Part N).
+    # The map, about 20 min on 4 local cores, plus scripts/_mutation_changed.sh's budget, plus margin (Part N).
     # @tunable ci.mutation_timeout_min = 240
     timeout-minutes: 240
     steps:

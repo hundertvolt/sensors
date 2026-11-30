@@ -97,7 +97,7 @@ no `head` or other cut behind it.
 ## Mutation runs: `scripts/_mutation_run.sh`, `scripts/_mutation_report.py`
 
 - Commit `src/`, `tests/` and `scripts/` first (the workers check out `HEAD`), build the map once per head whose tests
-  changed (`.venv/bin/python scripts/_mutation_map.py`, about 40 min on 4 cores), then run one module in the
+  changed (`.venv/bin/python scripts/_mutation_map.py`, about 20 min on 4 cores), then run one module in the
   background under `timeout --signal=TERM 7000 scripts/_mutation_run.sh MODULE` and continue a stopped one with
   `--resume`. Nothing else that binds port 53 or rewrites `build/generated_src` (lint.sh, typecheck.sh, test.sh) runs
   beside it. Read `.venv/bin/python scripts/_mutation_report.py build/mutation/STEM` only, never the worker logs.
