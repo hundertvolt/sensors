@@ -2961,6 +2961,23 @@ def test_a_closed_store_refuses_writes_and_opens_nothing() -> None:
         _remove(path)
 
 
+def test_a_boot_with_nothing_to_write_names_why() -> None:
+    # A stored schema whose file already holds it, and a command-only schema with no values: each says which it is.
+    path, empty_path = _tmp_path("ready.cfg"), _tmp_path("novalues.cfg")
+    _remove(path)
+    _remove(empty_path)
+    try:
+        run(cm.ConfigManager(path, _VAL_INT, "TEST").setup())  # the absent file's one write
+        with record_prints() as recorder:
+            run(cm.ConfigManager(path, _VAL_INT, "TEST", log=LogConfig(None, 10, 3)).setup())
+            run(cm.ConfigManager(empty_path, (("Cmd", "bool", None, None, None, True),), "TEST", log=LogConfig(None, 10, 3)).setup())
+        said = [line[2] for line in recorder.lines if len(line) > 2 and line[1] in {path, empty_path}]
+        assert said == ["- config is ready, nothing to write", "- schema stores no values, no file"], recorder.lines
+    finally:
+        _remove(path)
+        _remove(empty_path)
+
+
 def test_only_a_closed_store_logs_its_refusal() -> None:
     path = _tmp_path("closedlog.cfg")
     _remove(path)
