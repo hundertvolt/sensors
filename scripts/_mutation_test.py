@@ -134,9 +134,13 @@ def main() -> int:
         return _EXIT_ERROR
     mapping = json.loads((home / "map.json").read_text(encoding="utf-8"))
     jobs: dict[str, dict[str, object]] = mapping["jobs"]
-    candidates = [tag for tag in mapping["lines"].get(module, {}).get(str(line), []) if tag in jobs and not jobs[tag].get("broken")]
+    covered = mapping["lines"].get(module, {})
+    # A line with no trace of its own (a MicroPython const(), an annotation, a def's later lines) acts only through
+    # import and compilation: every file using the module is its candidate.
+    usable = list(covered.get(str(line), []) or sorted({t for tags in covered.values() for t in tags}))
+    candidates = [tag for tag in usable if tag in jobs and not jobs[tag].get("broken")]
     key = f"{module}::{function}"
-    record: dict[str, object] = {"module": module, "line": line, "function": function, "mutated": mutated, "candidates": len(candidates)}
+    record: dict[str, object] = {"module": module, "line": line, "function": function, "mutated": mutated, "candidates": len(candidates), "untraced": str(line) not in covered}
     if not candidates:
         record["verdict"] = "untested"
         print(f"UNTESTED {module}:{line} {function}")

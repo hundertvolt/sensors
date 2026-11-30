@@ -97,6 +97,7 @@ cleanup() {
     port_lock_release_all
 }
 trap cleanup EXIT
+trap 'exit 143' TERM INT
 
 "$PWD/.venv/bin/cosmic-ray" init "$dir/config.toml" "$dir/session.sqlite"
 "$python_bin" scripts/_mutation_allowlist.py "$dir/session.sqlite" | tee "$dir/allowlist.txt"
