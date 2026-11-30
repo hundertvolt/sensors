@@ -113,8 +113,8 @@ def map_pytest() -> tuple[dict[str, dict[str, object]], dict[str, dict[str, list
 
 
 def map_unit(workers: int) -> tuple[dict[str, dict[str, object]], dict[str, dict[str, list[str]]], list[str]]:
-    standard = _shell("source scripts/_unix_port.sh && unix_port_check standard")
-    settrace = _shell("source scripts/_unix_port.sh && unix_port_check settrace")
+    standard = _shell("source scripts/_unix_port.sh && unix_port_check standard && unix_port_bin standard")
+    settrace = _shell("source scripts/_unix_port.sh && unix_port_check settrace && unix_port_bin settrace")
     jobs: dict[str, dict[str, object]] = {}
     lines: defaultdict[str, defaultdict[str, list[str]]] = defaultdict(lambda: defaultdict(list))
     failed: list[str] = []

@@ -145,14 +145,19 @@ def main() -> int:
         record.update(verdict="killed", killer="<build>", position=0, results=[])
         print(f"KILLED-BY <build> {module}:{line} {function}")
         return _finish(home, record, _EXIT_KILLED)
-    results: list[list[object]] = []
+    # MUTATION_RECORD_ALL=1 runs every candidate past the first failure, the kill matrix an order replay reads.
+    record_all, results, first = os.environ.get("MUTATION_RECORD_ALL") == "1", [], 0
     for position, tag in enumerate(order, start=1):
         outcome, seconds = run_job(jobs[tag], cwd, os.environ["MUTATION_MICROPYTHON"], mapping["micropypath"])
         results.append([tag, outcome, round(seconds, 3)])
-        if outcome != "pass":
-            record.update(verdict="killed", killer=tag, position=position, results=results)
-            print(f"KILLED-BY {tag} ({outcome}) at {position}/{len(order)} {module}:{line} {function}")
-            return _finish(home, record, _EXIT_KILLED, killer=tag, ran=order[:position])
+        first = first or (position if outcome != "pass" else 0)
+        if first and not record_all:
+            break
+    if first:
+        killer = order[first - 1]
+        record.update(verdict="killed", killer=killer, position=first, results=results)
+        print(f"KILLED-BY {killer} ({results[first - 1][1]}) at {first}/{len(order)} {module}:{line} {function}")
+        return _finish(home, record, _EXIT_KILLED, killer=killer, ran=order[:first])
     record.update(verdict="survived", results=results)
     print(f"SURVIVED {len(order)} file(s) {module}:{line} {function}: {mutated}")
     return _finish(home, record, _EXIT_SURVIVED, ran=order)

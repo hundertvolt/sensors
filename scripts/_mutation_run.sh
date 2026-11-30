@@ -50,7 +50,8 @@ source scripts/_port_lock.sh
 port_lock_take 53 scripts/_mutation_run.sh
 # shellcheck source=/dev/null
 source scripts/_unix_port.sh
-micropython_bin="$(unix_port_check standard)"
+unix_port_check standard
+micropython_bin="$(unix_port_bin standard)"
 python_bin="$PWD/.venv/bin/python"
 
 urls=()
