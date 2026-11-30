@@ -1727,6 +1727,12 @@ def test_compare_before_write_outcome_rows() -> None:
     assert current == {"Count": 5, "Offset": 1.5, "Name": "abc"}  # the store's view is never touched
 
 
+def test_compare_before_write_compares_a_string_by_value_not_identity() -> None:
+    # Two parses of a string no qstr interns are distinct objects, as a PUT body and the loaded file are on the device.
+    stored, sent = json.loads('"zq9x"'), json.loads('"zq9x"')
+    assert cm.compare_before_write({"Name": sent}, _VAL_STR, {"Name": stored}) == ({}, {"Name": "Unchanged"})
+
+
 def test_compare_before_write_answers_every_key_of_a_multi_key_body() -> None:
     data: dict[str, JsonValue] = {"Name": "xyz", "Ghost": 1, "Count": 5, "Offset": 2.5}
     result = cm.compare_before_write(data, _SCHEMA, {"Count": 5, "Offset": 1.5, "Name": "abc"})
@@ -3005,6 +3011,21 @@ def test_an_invalid_put_logs_an_unknown_key_and_an_out_of_range_value_apart() ->
             run(_write_flushed(mgr, {"Nope": 1, "Count": 99}))
         assert [line for line in recorder.lines if "Nope" in line and "not found, skipping!" in line], recorder.lines
         assert [line for line in recorder.lines if "Count" in line and "- Type / range error in" in line], recorder.lines
+    finally:
+        _remove(path)
+
+
+def test_a_put_key_missing_from_the_loaded_file_logs_the_contract_error() -> None:
+    path = _tmp_path("missinglog.cfg")
+    _remove(path)
+    mgr = cm.ConfigManager(path, _VAL_INT, "TEST", log=LogConfig(None, 10, 4))
+    try:
+        run(mgr.setup())
+        del mgr._cache["Count"]  # setup() always stores every key: only a broken contract leaves one out
+        with record_prints() as recorder:
+            assert run(_write_flushed(mgr, {"Count": 8})) == (True, {"Count": "Failed"})
+        assert [line for line in recorder.lines if "Count" in line and "not found in config file, ignoring!" in line], recorder.lines
+        assert not [line for line in recorder.lines if "skipping!" in line], recorder.lines
     finally:
         _remove(path)
 

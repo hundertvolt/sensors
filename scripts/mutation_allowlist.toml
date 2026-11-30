@@ -218,3 +218,125 @@ operator = "core/NumberReplacer"
 original = "if (os.stat(self._config_file)[0] & 0x4000) == 0:  # 0x4000 = MP_S_IFDIR, MicroPython's own"
 mutated = "if (os.stat(self._config_file)[0] & 16385) == 0:*"
 reason = "littlefs stat's st_mode is exactly MP_S_IFREG (0x8000) or MP_S_IFDIR (0x4000) (extmod/vfs_lfsx.c:402, v1.29.0): & 0x4001 decides as & 0x4000 on the target"
+
+# The rest of src/asy_config_manager.py's proven equivalents: identity against a singleton or an interned word, and
+# a boundary comparison whose other side no input can reach.
+[[equivalent]]
+module = "src/asy_config_manager.py"
+function = "*"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "*type(*"
+mutated = "*type(*"
+reason = "type objects are singletons, so type(x) == T and type(x) is T agree; the one schema word on such a line is a qstr literal"
+
+[[equivalent]]
+module = "src/asy_config_manager.py"
+function = "*"
+operator = "core/ReplaceComparisonOperator_Is_Eq"
+original = "*type(*"
+mutated = "*type(*"
+reason = "type objects are singletons, so type(x) is T and type(x) == T agree"
+
+[[equivalent]]
+module = "src/asy_config_manager.py"
+function = "*"
+operator = "core/ReplaceComparisonOperator_IsNot_NotEq"
+original = "*type(*"
+mutated = "*type(*"
+reason = "type objects are singletons, so type(x) is not T and type(x) != T agree"
+
+[[equivalent]]
+module = "src/asy_config_manager.py"
+function = "*"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "*field[1] == \"*\"*"
+mutated = "*field[1] is \"*\"*"
+reason = "a schema's type word is a source literal, interned as a qstr like the literal it is compared with, so is agrees with =="
+
+[[equivalent]]
+module = "src/asy_config_manager.py"
+function = "type_or_range_error"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if val_type == \"str\":*"
+mutated = "if val_type is \"str\":*"
+reason = "val_type is the schema's type word, a source literal interned as a qstr like \"str\", so is agrees with =="
+
+[[equivalent]]
+module = "src/asy_config_manager.py"
+function = "checked_numeric"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if field[1] == \"float\":"
+mutated = "if field[1] <= \"float\":"
+reason = "reached for an int-free kind: a bool or str field has no float bounds in any valid schema, so checked_float refuses it as the fall-through does"
+
+[[equivalent]]
+module = "src/asy_config_manager.py"
+function = "checked_numeric"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "if field[1] == \"float\":"
+mutated = "if field[1] >= \"float\":"
+reason = "reached for an int-free kind: a bool or str field has no float bounds in any valid schema, so checked_float refuses it as the fall-through does"
+
+[[equivalent]]
+module = "src/asy_config_manager.py"
+function = "ConfigManager.write_config"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "resolution: * if field[1] == \"float\"}"
+mutated = "resolution: * if field[1] <= \"float\"}"
+reason = "only \"bool\" also sorts <= \"float\", and a bool's JSON round trip (_stored_float) is itself, so its compare is unchanged"
+
+[[equivalent]]
+module = "src/asy_config_manager.py"
+function = "ConfigManager.write_config"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "*if result == *:"
+mutated = "*if result is *:"
+reason = "compare_before_write stores the module's own result-word objects, so is agrees with =="
+
+[[equivalent]]
+module = "src/asy_config_manager.py"
+function = "ConfigManager.write_config"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "elif result == FAILED:"
+mutated = "elif result <= FAILED:"
+reason = "\"Failed\" sorts before \"Invalid\", \"Unchanged\" and \"Valid\", so <= FAILED is == FAILED"
+
+[[equivalent]]
+module = "src/asy_config_manager.py"
+function = "ConfigManager.setup"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if * == 0:*"
+mutated = "if * <= 0:*"
+reason = "a len() and a mask with a positive constant are never negative, so <= 0 is == 0"
+
+[[equivalent]]
+module = "src/asy_config_manager.py"
+function = "*"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "*errno == errno.ENOENT*"
+mutated = "*errno is errno.ENOENT*"
+reason = "2 is a small int, one object on MicroPython and CPython alike, so is agrees with =="
+
+[[equivalent]]
+module = "src/asy_config_manager.py"
+function = "*"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "*errno == errno.ENOENT*"
+mutated = "*errno <= errno.ENOENT*"
+reason = "littlefs raises no errno below 2 (lfs2.h); the VFS raises EPERM only on the bare root or a cross-mount rename (extmod/vfs.c, v1.29.0)"
+
+[[equivalent]]
+module = "src/asy_config_manager.py"
+function = "ConfigManager._flush_staged"
+operator = "core/ReplaceComparisonOperator_IsNot_NotEq"
+original = "if self._staged is not staged:"
+mutated = "if self._staged != staged:"
+reason = "a newer equal snapshot lets the older flush write the same content, then the newer one finds it cached: the same one write"
+
+[[equivalent]]
+module = "src/asy_config_manager.py"
+function = "ConfigManager._flush_staged"
+operator = "core/ReplaceComparisonOperator_Is_Eq"
+original = "if self._staged is staged:*"
+mutated = "if self._staged == staged:*"
+reason = "a newer equal snapshot dropped unflushed is already what the file and the cache hold: no write and the same reads"
