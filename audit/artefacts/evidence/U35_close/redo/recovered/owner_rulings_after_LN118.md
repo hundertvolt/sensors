@@ -1899,3 +1899,7 @@ Not to forget - don't drop real features and don't introduce or reintroduce gaps
 ## 2026-11-30 22:01:40 UTC - mutation pilot: step 1 go
 "Go for step 1 and report back to me."
 (Step 1 of the suggested initial-run plan: the shared base modules, one block at a time, the first block's real pace reported against the estimate.)
+
+## 2026-12-01 05:20:59 UTC - mutation pilot: asy_base_classes continuation
+"Do as you recommended"
+(Answers how asy_base_classes continues after its session stopped at the 2 h background-run limit with 691 mutants pending: the recommendation was to resume it in runs under 2 hours each, about 4 more, then triage all its survivors together.)
