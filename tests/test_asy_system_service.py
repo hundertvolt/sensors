@@ -4199,6 +4199,216 @@ def test_the_raised_helper_lets_an_interrupt_through() -> None:
     raise AssertionError(f"_raised() swallowed the interrupt: {caught!r}")
 
 
+def test_each_command_names_itself_in_its_accepted_shutdown_and_reboot_lines() -> None:
+    # The accepted line names the command; only a config reset and a FRAM erase report their own step done.
+    expected = {
+        "_RR_REBOOT": ("reboot", [], "Reboot triggered"),
+        "_BOOTLOADER": ("bootloader", [], "Reboot into bootloader triggered"),
+        "_RR_CONFIG_RESET": ("config reset", [("Shutdown:", "config reset", "done")], "Reboot after config reset"),
+        "_RR_FRAM_ERASED": ("FRAM erase", [("Shutdown:", "FRAM erase", "done")], "Reboot after FRAM erase"),
+    }
+    for purpose, (name, result, reboot) in expected.items():
+        rig = _Rig(level=_EVENT)
+        with record_prints(rig.svc.pr) as recorder:
+            _drive(rig, purpose)
+        lines = [line[1:] for line in recorder.lines]
+        assert ("System command accepted, controlled shutdown for", name) in lines, recorder.text()
+        assert [line for line in lines if line[0] == "Shutdown:"] == result, recorder.text()
+        assert (reboot,) in lines, recorder.text()
+
+
+def test_a_record_whose_magic_store_never_ran_reads_as_no_record() -> None:
+    # A reset before a record's magic store (or inside begin_boot()'s clear, magic first) leaves its words under a zero
+    # magic: no record, so a complete boot's watchdog reset reads 2.
+    machine.power_on()
+    begin_boot()
+    _make_service().boot_phase(BOOT_DONE)
+    write_reset_record(_const("_RR_REBOOT"))
+    machine.mem_backup(0)[0] = 0
+    _watchdog_reset()
+    assert begin_boot() == _const("_RR_WATCHDOG")
+
+
+def test_a_record_torn_between_its_word_stores_reads_unknown() -> None:
+    # An arm failure's 6 stored over the escalation's 5, the reset landing before the check word's store.
+    machine.power_on()
+    begin_boot()
+    _make_service().boot_phase(BOOT_DONE)
+    write_reset_record(_const("_RR_TASK_BUDGET"))
+    machine.mem_backup(0)[1] = _const("_RR_STARVE_ARM_FAILED")
+    _watchdog_reset()
+    assert begin_boot() == _const("_RR_UNKNOWN")
+
+
+def test_a_phase_marker_torn_by_a_reset_names_no_phase() -> None:
+    # The first marker after a power-on before its magic store, and a transition's new phase beside the old check word.
+    machine.power_on()
+    asy_system_service._write_region(1, _const("_BP_MAGIC"), BOOT_CONSTRUCTION)
+    machine.mem_backup(1)[0] = 0
+    _watchdog_reset()
+    assert begin_boot() == _const("_RR_WATCHDOG")
+    machine.power_on()
+    begin_boot()  # marks phase 1
+    machine.mem_backup(1)[1] = BOOT_CONSTRUCTION + 1
+    _watchdog_reset()
+    assert begin_boot() == _const("_RR_WATCHDOG")
+
+
+def test_only_an_overflow_before_the_arm_writes_code_20() -> None:
+    # An ordinary task end writes no record; once the reset is armed, neither an overflow's task end nor the next pass
+    # replaces the record of the reset already underway.
+    machine.power_on()
+    begin_boot()
+    svc = _make_service()
+    svc._task_names = ["T"]
+
+    async def ends(exc: Exception) -> None:
+        raise exc
+
+    async def logged(exc: Exception) -> None:
+        task = asyncio.create_task(ends(exc))
+        await asyncio.sleep(0)
+        await svc._log_dead_task(task, 0)
+
+    try:
+        run(logged(RuntimeError("injected task crash")))
+        assert list(machine.mem_backup(0)) == [0, 0, 0, 0]
+        write_reset_record(_const("_RR_REBOOT"))
+        svc._phase = _PHASE_STARVED
+        run(logged(_stack_error()))
+        assert asy_print_log.fatal_reported() is True
+        _supervised(svc, [_long_lived_starter], 10)
+    finally:
+        asy_print_log._fatal = False  # as at boot: microtest fails a test that leaves it set
+    assert machine.mem_backup(0)[1] == _const("_RR_REBOOT")
+
+
+def test_a_recorded_overflow_skips_the_scan_and_names_itself_in_the_reboot_line() -> None:
+    # A slot found dead at the escalating pass is not scanned: its end is logged, if at all, only after the reboot line.
+    machine.power_on()
+    begin_boot()
+    svc = _make_service(log=LogConfig(None, 10, _EVENT))
+
+    async def scenario() -> None:
+        await svc.start_tasks([_ending_then_parked("return", [0], asyncio.Event())], task_names=["T"])
+        asy_print_log.report_if_fatal(_stack_error())
+        sup = asyncio.create_task(svc.supervise_tasks())
+        for _ in range(_RUN_BOUND_S * 100):
+            await asyncio.sleep(0)
+            if svc._phase >= _PHASE_ARMED:
+                break
+        await cancel(sup)
+        await cancel(svc._reset_task)  # type: ignore[arg-type]
+
+    with record_prints(svc.pr) as recorder, FastAsyncSleep():
+        try:
+            run(scenario())
+        finally:
+            asy_print_log._fatal = False  # as at boot: microtest fails a test that leaves it set
+    lines = [line[1:] for line in recorder.lines]
+    assert ("Reboot: C stack exhausted",) in lines, recorder.text()
+    reboot = lines.index(("Reboot: C stack exhausted",))
+    assert all(i > reboot for i, line in enumerate(lines) if line[:3] == ("Task", "T", "ended: returned")), recorder.text()
+
+
+def test_the_error_counter_decays_by_one_per_clean_pass_only() -> None:
+    # Healthy from the start: no decay. A slot ending three times: 100, 200, 300, a pass that restarts never decaying,
+    # then 299 and 298 on the clean passes.
+    svc = _make_service(log=LogConfig(None, 10, _EVENT))
+    with record_prints(svc.pr) as recorder:
+        _supervised(svc, [_long_lived_starter], 10)
+    assert [line for line in recorder.lines if line[1] == "Task error counter reduced to"] == [], recorder.text()
+    calls = [0]
+    parked = asyncio.Event()
+
+    def thrice() -> "asyncio.Task[None]":
+        calls[0] += 1
+        attempt = calls[0]
+
+        async def _c() -> None:
+            if attempt > 3:
+                await parked.wait()
+
+        return asyncio.create_task(_c())
+
+    svc = _make_service(log=LogConfig(None, 10, _EVENT))
+    with record_prints(svc.pr) as recorder:
+        _supervised(svc, [thrice], 40)
+    restarts = [line[2] for line in recorder.lines if line[1] == "Task ended - attempting restart, error counter increased to"]
+    reduced = [line[2] for line in recorder.lines if line[1] == "Task error counter reduced to"]
+    assert restarts == [100, 200, 300], recorder.text()
+    assert reduced[:2] == [299, 298], recorder.text()
+
+
+class _AllOnesRandom:
+    # random's one call here, every bit set, so the width asked for shows in the value.
+    @staticmethod
+    def getrandbits(bits: int) -> int:
+        return (1 << bits) - 1
+
+
+def test_a_first_pass_past_the_wait_time_falls_back_to_a_full_32_bit_signature() -> None:
+    # Passes 7 s apart never land on 120 itself: the first one past it resolves the signature, every bit drawn.
+    real = asy_system_service.random
+    asy_system_service.random = _AllOnesRandom()  # type: ignore[assignment]
+    try:
+        with _driven() as clock:
+            svc = _make_service()
+
+            async def scenario() -> "tuple[bool, int | None, int]":
+                task = asyncio.create_task(svc._status_loop())
+                await _pump(svc._tick, 18, clock, step_ms=7000)
+                result = (svc._start_time_set, await svc.get_boot_signature(), await svc.get_uptime())
+                await cancel(task)
+                return result
+
+            seen = run(scenario())
+    finally:
+        asy_system_service.random = real
+    assert seen == (True, 0xFFFFFFFF, 126), seen
+
+
+def test_the_status_pass_runs_on_a_one_second_grid() -> None:
+    # The constructed grid, not the tests' manual one: one pass per 1000 ms, none a millisecond early.
+    ntp, calls = _make_ntp_stub(synced=False)
+    seen: list[int] = []
+
+    async def scenario(clock: DrivenTime) -> None:
+        svc = SystemService(ntp, cfg_path=_scratch.dir())
+        task = asyncio.create_task(svc._status_loop())
+        for ms in (999, 1, 999, 1):
+            await clock.elapse(ms)
+            seen.append(calls[0])
+        await clock.cancel(task, 1000)
+
+    with DrivenTime(asy_base_classes, asy_system_service, now=0, sleeps=True) as clock:
+        run(scenario(clock))
+    assert seen == [0, 1, 1, 2], seen
+
+
+def test_each_starter_is_numbered_by_its_place_and_no_trigger_starts_before_its_slot() -> None:
+    # Timers 0 and 1, then triggers 2 to 4; a starter that ran 1 ms short of the next slot still leaves that 1 ms wait.
+    svc = _make_service(log=LogConfig(None, 10, _EVENT))
+    started: list[tuple[str, int]] = []
+
+    async def scenario(clock: DrivenTime) -> None:
+        def mark(name: str) -> "Callable[[], None]":
+            return lambda: started.append((name, clock.now))
+
+        def slow() -> None:
+            started.append(("r1", clock.now))
+            clock.advance(1000 // 4 - 1)
+
+        task = asyncio.create_task(svc.start_timers([slow, mark("r2"), mark("r3")], [mark("t1"), mark("t2")]))
+        await clock.run_until(task.done, 1000)
+        await task
+
+    with record_prints(svc.pr) as recorder, DrivenTime(asy_system_service, now=0, sleeps=True) as clock:
+        run(scenario(clock))
+    assert started == [("t1", 0), ("t2", 0), ("r1", 0), ("r2", 250), ("r3", 500)], started
+    assert [line[2] for line in recorder.lines if line[1] == "Timer started:"] == [0, 1, 2, 3, 4], recorder.text()
+
+
 if __name__ == "__main__":
     import microtest
 
