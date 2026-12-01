@@ -1377,3 +1377,38 @@ original = "if raw == bytes([raw[0]]) * len(raw) and raw[0] in (0x00, 0xFF):"
 mutated = "if raw == bytes([raw[ -1]]) * len(raw) and raw[0] in (0x00, 0xFF):"
 before = "if raw == bytes([raw["
 reason = "a block equals one byte repeated only if it is uniform, and then raw[-1] is raw[0]"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "_conversion_wait_ms"
+operator = "core/NumberReplacer"
+original = "return ((234 + 392 + 163 + 2020 * (osr_p + osr_t)) * 6 // 5 + 999) // 1000 + 1"
+mutated = "return ((234 + 392 + 163 + 2020 * (osr_p + osr_t)) * 6 // 5 + 1000) // 1000 + 1"
+reason = "+999 and +1000 differ only on a whole-ms microsecond count, which none of the 36 oversampling pairs _read() passes gives"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_Reader._store_bmp"
+operator = "core/NumberReplacer"
+original = "if results[0] is None or results[1] is None:"
+mutated = "if results[0] is None or results[ 0] is None:"
+before = "if results[0] is None or results["
+reason = "its one caller passes _read_bmp()'s result, whose pressure and temperature are both set or both None"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_I2C._read_byte"
+operator = "core/NumberReplacer"
+original = "return (await self._read_register(register, 1))[0]"
+mutated = "return (await self._read_register(register, 1))[ -1]"
+before = "return (await self._read_register(register, 1))["
+reason = "_read_register() returns exactly the one byte asked for, so [-1] is [0]"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_I2C._read_coefficients"
+operator = "core/NumberReplacer"
+original = "if raw == bytes([raw[0]]) * len(raw) and raw[0] in (0x00, 0xFF):"
+mutated = "if raw == bytes([raw[ 1]]) * len(raw) and raw[0] in (0x00, 0xFF):"
+before = "if raw == bytes([raw["
+reason = "a block equals one byte repeated only if it is uniform, and then raw[1] is raw[0]"
