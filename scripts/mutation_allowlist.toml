@@ -1075,4 +1075,140 @@ reason = "rh is a product and quotient of non-negative terms (abs_hum >= 0 is ch
 
 # ---- network lane ----
 
+[[equivalent]]
+module = "src/asy_udp_socket.py"
+function = "UDPSocket.sendto"
+operator = "core/ReplaceBinaryOperator_BitOr_*"
+original = "msg: bytes | bytearray,"
+mutated = "msg: bytes * bytearray,"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_udp_socket.py"
+function = "UDPSocket._connect"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "self.poller.register(self._sock, select.POLLIN | select.POLLOUT)"
+mutated = "self.poller.register(self._sock, select.POLLIN + select.POLLOUT)"
+reason = "POLLIN is 1 and POLLOUT 4, disjoint bits, so + and | give the same 5"
+
+[[equivalent]]
+module = "src/asy_udp_socket.py"
+function = "UDPSocket._connect"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "self.poller.register(self._sock, select.POLLIN | select.POLLOUT)"
+mutated = "self.poller.register(self._sock, select.POLLIN ^ select.POLLOUT)"
+reason = "POLLIN is 1 and POLLOUT 4, disjoint bits, so ^ and | give the same 5"
+
+[[equivalent]]
+module = "src/asy_udp_socket.py"
+function = "UDPSocket.ready"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "if event & (mask | select.POLLERR | select.POLLHUP):"
+mutated = "if event & (mask | select.POLLERR + select.POLLHUP):"
+reason = "POLLERR is 8 and POLLHUP 16, disjoint bits, so + and | give the same 24"
+
+[[equivalent]]
+module = "src/asy_udp_socket.py"
+function = "UDPSocket.ready"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "if event & (mask | select.POLLERR | select.POLLHUP):"
+mutated = "if event & (mask | select.POLLERR ^ select.POLLHUP):"
+reason = "POLLERR is 8 and POLLHUP 16, disjoint bits, so ^ and | give the same 24"
+
+[[equivalent]]
+module = "src/asy_udp_socket.py"
+function = "UDPSocket.ready"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "if event & (mask | select.POLLERR | select.POLLHUP):"
+mutated = "if event & (mask + select.POLLERR | select.POLLHUP):"
+reason = "mask is POLLIN (1) or POLLOUT (4), the only values its callers pass, neither holding POLLERR's 8, so + and | agree"
+
+[[equivalent]]
+module = "src/asy_udp_socket.py"
+function = "UDPSocket.ready"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "if event & (mask | select.POLLERR | select.POLLHUP):"
+mutated = "if event & (mask ^ select.POLLERR | select.POLLHUP):"
+reason = "mask is POLLIN (1) or POLLOUT (4), the only values its callers pass, neither holding POLLERR's 8, so ^ and | agree"
+
+[[equivalent]]
+module = "src/asy_udp_socket.py"
+function = "UDPSocket.ready"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "if event & (mask | select.POLLERR | select.POLLHUP):"
+mutated = "if event & (mask | select.POLLERR - select.POLLHUP):"
+reason = "-8 adds only bits from 32 up, POLLNVAL's, never reported here: disconnect nulls self.poller before close, and ready() checks it with no yield before ipoll()"
+
+[[equivalent]]
+module = "src/asy_udp_socket.py"
+function = "UDPSocket.ready"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "if event & (mask | select.POLLERR | select.POLLHUP):"
+mutated = "if event & (mask - select.POLLERR | select.POLLHUP):"
+reason = "mask 1 or 4 less 8 keeps mask, 8 and 16 and adds only bits from 32 up, POLLNVAL's, never reported for the open socket this poller holds"
+
+[[equivalent]]
+module = "src/asy_udp_socket.py"
+function = "UDPSocket.__init__"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if not (isinstance(addr, tuple) and len(addr) == _ADDR_TUPLE_LEN and isinstance(addr[0], str) and isinstance(addr[1], int)):"
+mutated = "if not (isinstance(addr, tuple) and len(addr) is _ADDR_TUPLE_LEN and isinstance(addr[0], str) and isinstance(addr[1], int)):"
+reason = "len() and 2 are small ints, one object each on MicroPython, so == and is agree"
+
+[[equivalent]]
+module = "src/asy_udp_socket.py"
+function = "UDPSocket._connect"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if self._mode == \"client\":"
+mutated = "if self._mode is \"client\":"
+reason = "mode is a source literal, interned as a qstr like the literal it is compared with, so is agrees with =="
+
+[[equivalent]]
+module = "src/asy_udp_socket.py"
+function = "UDPSocket._connect"
+operator = "core/NumberReplacer"
+original = "self._sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)"
+mutated = "self._sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 2)"
+reason = "any nonzero value sets the option: lwIP's setsockopt tests if (val) (extmod/modlwip.c:1497, v1.29.0), as POSIX does"
+
+[[equivalent]]
+module = "src/asy_udp_socket.py"
+function = "UDPSocket.ready"
+operator = "core/ReplaceOrWithAnd"
+original = "if not self.connected or self.poller is None:"
+mutated = "if not self.connected and self.poller is None:"
+reason = "_connect() returns with connected and poller both set or both cleared, and ready() reads them with no yield after it"
+
+[[equivalent]]
+module = "src/asy_udp_socket.py"
+function = "UDPSocket.*"
+operator = "core/NumberReplacer"
+original = "*timeout_ms: int = -1*"
+mutated = "*timeout_ms: int = - 2*"
+reason = "only timeout_ms > 0 sets a deadline or the transaction rate (ready()'s two compares), so every value up to 0 waits as -1 does"
+
+[[equivalent]]
+module = "src/asy_udp_socket.py"
+function = "UDPSocket.*"
+operator = "core/NumberReplacer"
+original = "*timeout_ms: int = -1*"
+mutated = "*timeout_ms: int = - 0*"
+reason = "only timeout_ms > 0 sets a deadline or the transaction rate (ready()'s two compares), so every value up to 0 waits as -1 does"
+
+[[equivalent]]
+module = "src/asy_udp_socket.py"
+function = "UDPSocket.*"
+operator = "core/ReplaceUnaryOperator_USub_Invert"
+original = "*timeout_ms: int = -1*"
+mutated = "*timeout_ms: int = ~1*"
+reason = "only timeout_ms > 0 sets a deadline or the transaction rate (ready()'s two compares), so every value up to 0 waits as -1 does"
+
+[[equivalent]]
+module = "src/asy_udp_socket.py"
+function = "UDPSocket.*"
+operator = "core/ReplaceUnaryOperator_USub_Not"
+original = "*timeout_ms: int = -1*"
+mutated = "*timeout_ms: int = not 1*"
+reason = "only timeout_ms > 0 sets a deadline or the transaction rate (ready()'s two compares), so every value up to 0 waits as -1 does"
+
 # ---- drivers lane ----

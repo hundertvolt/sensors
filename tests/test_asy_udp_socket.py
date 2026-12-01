@@ -1770,6 +1770,246 @@ def test_a_redirected_socket_reaches_the_fake_port() -> None:
     assert run(scenario()) == (5, b"query")
 
 
+
+# ---------------------------------------------------------------------------
+# The poll loop's shape: the default no-deadline wait, a zero or one-ms timeout, ipoll(0) only, a POLLHUP-only
+# event, a socket whose setup failed, and no socket call once a deadline passed; then the setup's own socket calls.
+# ---------------------------------------------------------------------------
+
+
+class _RecordingPoller:
+    # Bounded stand-in, never a real select.poll(): reports `event` (none when 0) and records each ipoll() timeout.
+    def __init__(self, event: int = 0) -> None:
+        self.event = event
+        self.ipoll_timeouts: list[int] = []
+
+    def ipoll(self, timeout: int) -> "list[tuple[object, int]]":
+        self.ipoll_timeouts.append(timeout)
+        return [(None, self.event)] if self.event else []
+
+    def register(self, *_args: object) -> None:
+        pass
+
+    def unregister(self, *_args: object) -> None:
+        pass
+
+
+def _default_wait_sleeps(call: "Callable[[UDPSocket], Awaitable[object]]") -> "list[int]":
+    # One call with no timeout_ms given, on a bound socket whose poller never reports: its first two poll sleeps.
+    recorder = _RecordingAsyncio(asy_udp_socket.asyncio, stop_after=2)
+
+    async def scenario() -> None:
+        sock = UDPSocket(_make_addr(), mode="server")
+        try:
+            await sock._connect()
+            sock.poller = _RecordingPoller()  # type: ignore[assignment]
+            asy_udp_socket.asyncio = recorder  # type: ignore[assignment]
+            try:
+                await call(sock)
+            finally:
+                asy_udp_socket.asyncio = recorder._real
+        finally:
+            await sock.disconnect()
+
+    try:
+        run(scenario())
+    except _EnoughRoundsError:
+        pass
+    return recorder.sleep_ms_calls
+
+
+def test_every_io_call_left_without_a_timeout_waits_with_no_deadline_at_the_idle_rate() -> None:
+    # The captive DNS listen calls recvfrom() and sendto() with no timeout_ms: the default is a wait with no deadline.
+    # The shim's wrappers restate the default, so the product's own two methods are called past them.
+    calls: dict[str, Callable[[UDPSocket], Awaitable[object]]] = {
+        "ready": lambda sock: sock.ready(select.POLLIN),
+        "recvfrom": lambda sock: _unix_port_udp_addr_shim._real_recvfrom(sock, DNS_UDP_MAX),
+        "sendto": lambda sock: _unix_port_udp_addr_shim._real_sendto(sock, b"x", sock._addr),
+        "write": lambda sock: sock.write(b"x"),
+    }
+    got = {name: _default_wait_sleeps(call) for name, call in calls.items()}
+    assert got == {name: [_POLL_IDLE_MS, _POLL_IDLE_MS] for name in calls}, got
+
+
+def test_a_zero_timeout_is_a_wait_with_no_deadline_at_the_idle_rate() -> None:
+    # Only timeout_ms > 0 sets a deadline: 0 waits like the default -1, at the idle rate.
+    sleeps = _record_ready_sleeps(0, stop_after=2)
+    assert sleeps == [_POLL_IDLE_MS, _POLL_IDLE_MS], sleeps
+
+
+def test_a_one_ms_deadline_polls_at_the_transaction_rate_and_ends() -> None:
+    # The smallest deadline is still a deadline: transaction-rate rounds, and ready() answers False soon after it.
+    recorder = _RecordingAsyncio(asy_udp_socket.asyncio, stop_after=_DEADLINE_CANCEL_ROUNDS)
+    sock = UDPSocket(_make_addr(), mode="server")
+    asy_udp_socket.asyncio = recorder  # type: ignore[assignment]
+    try:
+        result = run(sock.ready(select.POLLIN, timeout_ms=1))
+    finally:
+        asy_udp_socket.asyncio = recorder._real
+        run(sock.disconnect())
+    assert result is False
+    assert recorder.sleep_ms_calls, recorder.sleep_ms_calls
+    assert all(ms == _POLL_WAIT_MS for ms in recorder.sleep_ms_calls), recorder.sleep_ms_calls
+
+
+def test_every_poll_round_asks_ipoll_for_no_wait() -> None:
+    # ipoll() with any other timeout would hold the whole asyncio loop inside one poll call.
+    poller = _RecordingPoller()
+
+    async def scenario() -> bool:
+        sock = UDPSocket(_make_addr(), mode="server")
+        try:
+            await sock._connect()
+            sock.poller = poller  # type: ignore[assignment]
+            return await sock.ready(select.POLLIN, timeout_ms=_READY_EMPTY_TIMEOUT_MS)
+        finally:
+            await sock.disconnect()
+
+    assert run(scenario()) is False
+    assert poller.ipoll_timeouts, poller.ipoll_timeouts
+    assert all(t == 0 for t in poller.ipoll_timeouts), poller.ipoll_timeouts
+
+
+def test_a_pollhup_alone_answers_ready_at_once() -> None:
+    # A hang-up is reported whatever the mask asked for, so the caller's own socket call surfaces it.
+    async def scenario(event: int) -> bool:
+        sock = UDPSocket(_make_addr(), mode="server")
+        try:
+            await sock._connect()
+            sock.poller = _RecordingPoller(event)  # type: ignore[assignment]
+            return await sock.ready(select.POLLIN, timeout_ms=_READY_EMPTY_TIMEOUT_MS)
+        finally:
+            await sock.disconnect()
+
+    assert run(scenario(select.POLLHUP)) is True
+    assert run(scenario(select.POLLERR)) is True
+
+
+def test_ready_on_a_socket_whose_setup_failed_answers_false() -> None:
+    sock = UDPSocket(_unbindable_addr(), mode="server")
+    try:
+        assert run(sock.ready(select.POLLIN, timeout_ms=_READY_EMPTY_TIMEOUT_MS)) is False
+        assert sock.connected is False
+    finally:
+        run(sock.disconnect())
+
+
+def test_no_socket_call_runs_once_the_deadline_passed() -> None:
+    # A queued datagram stays unread and nothing is sent when ready() answered False at its deadline.
+    server_addr = _make_addr()
+
+    async def scenario() -> "tuple[object, object, object, bytes | None]":
+        server = UDPSocket(server_addr, mode="server")
+        client = UDPSocket(server_addr, mode="client")
+        peer = _AdversarialPeer(_make_addr())
+        try:
+            await server._connect()
+            await client._connect()
+            peer.send(b"queued", server_addr)
+            await asyncio.sleep(_KERNEL_QUEUE_S)
+            real = server.poller
+            server.poller = _RecordingPoller()  # type: ignore[assignment]
+            recv = await server.recvfrom(64, timeout_ms=_RECV_EMPTY_TIMEOUT_MS)
+            server.poller = real
+            client.poller = _RecordingPoller()  # type: ignore[assignment]
+            sent = await client.sendto(b"late", server_addr, timeout_ms=_RECV_EMPTY_TIMEOUT_MS)
+            written = await client.write(b"late", timeout_ms=_RECV_EMPTY_TIMEOUT_MS)
+            await asyncio.sleep(_KERNEL_QUEUE_S)
+            data, _ = await server.recvfrom(64, timeout_ms=_REPLY_TIMEOUT_MS)
+            return recv, sent, written, data
+        finally:
+            peer.close()
+            await client.disconnect()
+            await server.disconnect()
+
+    recv, sent, written, data = run(scenario())
+    assert recv == (None, None), recv
+    assert sent is None, sent
+    assert written is None, written
+    assert data == b"queued", data
+
+
+class _SetupSocket:
+    # Records the socket calls _connect() makes; nothing reaches the kernel.
+    def __init__(self, calls: "list[tuple[object, ...]]") -> None:
+        self._calls = calls
+
+    def setsockopt(self, level: int, opt: int, val: int) -> None:
+        self._calls.append(("setsockopt", level, opt, bool(val)))
+
+    def setblocking(self, flag: bool) -> None:
+        self._calls.append(("setblocking", flag))
+
+    def connect(self, _addr: object) -> None:
+        self._calls.append(("connect",))
+
+    def bind(self, _addr: object) -> None:
+        self._calls.append(("bind",))
+
+    def close(self) -> None:
+        self._calls.append(("close",))
+
+
+class _SetupSocketModule:
+    AF_INET = socket.AF_INET
+    SOCK_DGRAM = socket.SOCK_DGRAM
+    SOL_SOCKET = socket.SOL_SOCKET
+    SO_REUSEADDR = socket.SO_REUSEADDR
+
+    def __init__(self, calls: "list[tuple[object, ...]]") -> None:
+        self._calls = calls
+
+    def socket(self, family: int, kind: int) -> _SetupSocket:
+        self._calls.append(("socket", family, kind))
+        return _SetupSocket(self._calls)
+
+
+class _SetupPoller(_RecordingPoller):
+    def __init__(self, calls: "list[tuple[object, ...]]") -> None:
+        super().__init__()
+        self._calls = calls
+
+    def register(self, *args: object) -> None:
+        self._calls.append(("register", args[-1]))
+
+
+class _SetupSelectModule:
+    POLLIN = select.POLLIN
+    POLLOUT = select.POLLOUT
+    POLLERR = select.POLLERR
+    POLLHUP = select.POLLHUP
+
+    def __init__(self, calls: "list[tuple[object, ...]]") -> None:
+        self._calls = calls
+
+    def poll(self) -> _SetupPoller:
+        return _SetupPoller(self._calls)
+
+
+def test_setup_makes_a_reusable_non_blocking_socket_polled_for_in_and_out() -> None:
+    # Non-blocking is what keeps a socket call that meets no readiness off the loop; the mode picks connect or bind.
+    got = {}
+    for mode in ("client", "server", "bogus"):  # a mode outside the two binds, as a server does
+        calls: list[tuple[object, ...]] = []
+        saved = (asy_udp_socket.socket, asy_udp_socket.select)
+        asy_udp_socket.socket = _SetupSocketModule(calls)  # type: ignore[assignment]
+        asy_udp_socket.select = _SetupSelectModule(calls)  # type: ignore[assignment]
+        try:
+            sock = UDPSocket(_make_addr(), mode=mode)  # type: ignore[arg-type]  # a loop variable over both modes
+            run(sock._connect())
+            got[mode] = (sock.connected, list(calls))
+            run(sock.disconnect())
+        finally:
+            asy_udp_socket.socket, asy_udp_socket.select = saved
+    setup = [
+        ("socket", socket.AF_INET, socket.SOCK_DGRAM),
+        ("setsockopt", socket.SOL_SOCKET, socket.SO_REUSEADDR, True),
+        ("setblocking", False),
+        ("register", select.POLLIN | select.POLLOUT),
+    ]
+    assert got == {"client": (True, setup + [("connect",)]), "server": (True, setup + [("bind",)]), "bogus": (True, setup + [("bind",)])}, got
+
+
 if __name__ == "__main__":
     import microtest
 
