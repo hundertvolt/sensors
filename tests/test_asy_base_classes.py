@@ -437,9 +437,10 @@ def test_regionbuffer_negative_data_length_yields_none() -> None:
 
 
 def test_regionbuffer_guards_at_their_boundaries() -> None:
-    # -1 is the first refused length (a slice [0:-1] would read 9 bytes), 0 the smallest accepted size, and a start of 3
-    # spans 7 bytes, where 10 ^ 2 and 10 - 2 would agree.
+    # -1 is the first refused length and start (slices [0:-1] and [-1:10] read the wrong bytes), 0 the smallest accepted
+    # size, and a start of 3 spans 7 bytes, where 10 ^ 2 and 10 - 2 would agree.
     assert RegionBuffer(10, data_start=0, data_length=-1).get_buf() is None
+    assert RegionBuffer(10, data_start=-1).get_buf() is None
     assert RegionBuffer(0).get_buf() == bytearray(0)
     data = RegionBuffer(10, data_start=3).get_data_buf()
     assert data is not None

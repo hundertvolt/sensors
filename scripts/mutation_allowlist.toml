@@ -992,3 +992,27 @@ operator = "core/NumberReplacer"
 original = "max_module_error: int = 5,"
 mutated = "max_module_error: int = 4,"
 reason = "the default is never used: every subclass in src/ passes max_module_error"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "HourlyWindowCounter.total"
+operator = "core/ReplaceBinaryOperator_Sub_BitXor"
+original = "if b >= COUNTER_CAP - s:*"
+mutated = "if b >= COUNTER_CAP ^ s:*"
+reason = "COUNTER_CAP is all ones and s never passes it, so ^ s and - s agree"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "TickGrid.wait"
+operator = "core/ReplaceComparisonOperator_Gt_GtE"
+original = "if late > 0:"
+mutated = "if late >= 0:"
+reason = "late 0 moves due by 0 - 0 % period, nothing"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "SensorReader._climb_ladder"
+operator = "core/ReplaceComparisonOperator_Is_Eq"
+original = "if ok is True:*"
+mutated = "if ok == True:*"
+reason = "_recover_device() answers True, False or None, the singletons, so is True and == True agree"
