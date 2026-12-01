@@ -1619,4 +1619,44 @@ original = "TYPE_CHECKING = False"
 mutated = "TYPE_CHECKING = True"
 reason = "it only imports PrintLog from asy_print_log, a module every build carries and imports anyway"
 
+[[equivalent]]
+module = "src/asy_captive_dns.py"
+function = "DNSQuery.__init__"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if tipo == 0:  # Standard query"
+mutated = "if tipo <= 0:  # Standard query"
+reason = "tipo is an int masked with & 15, never below 0"
+
+[[equivalent]]
+module = "src/asy_captive_dns.py"
+function = "DNSQuery.__init__"
+operator = "core/ReplaceComparisonOperator_NotEq_Gt"
+original = "while lon != 0:"
+mutated = "while lon > 0:"
+reason = "lon is a byte of the datagram, never below 0"
+
+[[equivalent]]
+module = "src/asy_captive_dns.py"
+function = "CaptiveDNS.run"
+operator = "core/ReplaceAndWithOr"
+original = "if data is not None and addr is not None:"
+mutated = "if data is not None or addr is not None:"
+reason = "UDPSocket.recvfrom() returns both or (None, None), so one is None exactly when the other is"
+
+[[equivalent]]
+module = "src/asy_captive_dns.py"
+function = "DNSQuery.__init__"
+operator = "core/NumberReplacer"
+original = "self._question_end = 0  # set below once a full question is actually parsed"
+mutated = "self._question_end = 1  # set below once a full question is actually parsed"
+reason = "a successful parse overwrites it, and response() reads it only after a successful parse"
+
+[[equivalent]]
+module = "src/asy_captive_dns.py"
+function = "DNSQuery.__init__"
+operator = "core/NumberReplacer"
+original = "self._question_end = 0  # set below once a full question is actually parsed"
+mutated = "self._question_end = -1  # set below once a full question is actually parsed"
+reason = "a successful parse overwrites it, and response() reads it only after a successful parse"
+
 # ---- drivers lane ----
