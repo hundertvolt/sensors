@@ -1907,3 +1907,8 @@ Not to forget - don't drop real features and don't introduce or reintroduce gaps
 ## 2026-12-01 14:42:54 UTC - mutation pilot: rest of the shared base
 "Push the already achieved results to be sure, then go on with the rest of the shared base"
 (Answers whether step 1 continues after the first block, asy_print_log and asy_base_classes triaged: the recommendation was the rest of the shared base in the agreed order, asy_api_response first, same triage depth, report at the UART-pair checkpoint.)
+
+## 2026-12-01 16:52:18 UTC - mutation pilot: parallel lanes
+"Would it work if you created two branches, spin off two separate sessions and prime them that they work on other, independent parts and report / merge back to you once they are done?"
+"I would like two sessions, most of the time it's just CPU work, that should be much more parallel than now"
+(asked after the agent explained the per-module stages; the agent recommended one extra session for the sensor drivers; the owner chose two: one for the network modules, one for the sensor drivers, each on its own branch, merged back into claude/mutation-testing by this session)
