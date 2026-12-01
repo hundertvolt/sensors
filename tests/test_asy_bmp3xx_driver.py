@@ -36,6 +36,7 @@ if TYPE_CHECKING:
 
     from asy_bmp3xx_driver import BMPResults  # (pressure, temperature, timestamp), the driver's own alias
     from asy_config_manager import ConfigSchema, WriteValidity
+    from asy_i2c_driver import I2CDevice
     from asy_print_log import ErrorLog
 
 # BMP388/390 register map and encodings copied from BST-BMP388-DS001 (sections 3.4 and 4.3) and BST-BMP390-DS002:
@@ -558,6 +559,19 @@ def test_read_waits_its_conversion_time_once_then_reads_status_and_data_in_one_b
             assert _register_reads(i2c, _REGISTER_PRESSUREDATA) == 0, (osr_p, osr_t)  # the data rides on STATUS's burst
 
 
+def test_read_decodes_only_osr_bits_5_to_0_for_its_conversion_wait() -> None:
+    # DS001 Table 41 defines OSR bits 5..0 alone; bits 7..6 set beside osr_t x2 neither refuse the read nor move the wait.
+    i2c, bmp = ready_bmp()
+    seed_calibration(i2c)
+    seed_data(i2c, _adc_to_data6(_ADC_P, _ADC_T))
+    run(bmp._read_coefficients())
+    fake(i2c).registers[(_ADDR, _REGISTER_OSR)] = bytearray([0xC0 | 1 << 3])
+    with _SleepRecorder() as recorder:
+        _pressure, temperature = run(bmp._read())
+    assert abs(temperature - _EXPECTED_TEMPERATURE) < 1e-6
+    assert recorder.calls == [("sleep_ms", _expected_wait_ms(1, 2))], recorder.calls
+
+
 def test_read_raises_oserror_on_status_timeout() -> None:
     i2c, bmp = _make_bmp()
     seed_status(i2c, 0x00)  # never becomes ready
@@ -726,6 +740,35 @@ def test_read_checks_the_operating_range_in_hpa_at_both_edges() -> None:
         assert accepted is inside, adc_p
 
 
+def test_read_checks_the_temperature_floor_on_both_sides() -> None:
+    # adc_t 5662190 gives -40.4999826 degC, 5703173 gives -39.4999947 degC at ~995 hPa (DS001 9.2, worked in CPython).
+    for adc_t, inside in ((5703173, True), (5662190, False)):
+        i2c, bmp = ready_bmp()
+        seed_calibration(i2c)
+        seed_data(i2c, _adc_to_data6(8300000, adc_t))
+        run(bmp._read_coefficients())
+        try:
+            run(bmp._read())
+            accepted = True
+        except ValueError:
+            accepted = False
+        assert accepted is inside, adc_t
+
+
+def test_read_names_the_status_byte_it_read_when_no_data_is_ready() -> None:
+    i2c, bmp = ready_bmp()
+    seed_status(i2c, 0x00)
+    seed_calibration(i2c)
+    seed_data(i2c, _adc_to_data6(_ADC_P, _ADC_T))  # the burst's next byte (P_XLSB) is 0xe0, not the status
+    run(bmp._read_coefficients())
+    try:
+        run(bmp._read())
+        message = ""
+    except OSError as e:
+        message = str(e)
+    assert message.startswith("STATUS 0x00:"), message
+
+
 # ---------------------------------------------------------------------------
 # Oversampling / filter coefficient get/set - value validation, round trips,
 # and the shared-OSR-register read-modify-write race fix
@@ -782,6 +825,16 @@ def test_pressure_and_temperature_oversampling_share_osr_register_without_clobbe
     run(bmp.set_pressure_oversampling(2))
     assert run(bmp.get_pressure_oversampling()) == 2
     assert run(bmp.get_temperature_oversampling()) == 16
+
+
+def test_an_odd_temperature_osr_encoding_survives_a_pressure_setting_and_reads_back() -> None:
+    # x2 is osr_t encoding 001, bit 3 alone: the 3-bit osr_p field (DS001 4.3.17, bits 0-2) must neither clear nor read it.
+    _i2c, bmp = ready_bmp()
+    run(bmp.set_temperature_oversampling(2))
+    run(bmp.set_pressure_oversampling(4))
+    assert run(bmp.get_temperature_oversampling()) == 2
+    assert run(bmp.get_pressure_oversampling()) == 4
+    assert run(bmp.get_config_snapshot()) == (4, 2, 0)
 
 
 def test_set_pressure_oversampling_holds_device_session_lock_for_the_whole_operation() -> None:
@@ -1283,6 +1336,19 @@ def test_mean_atm_temp_below_minus_40_is_refused_and_minus_40_yields_a_sea_level
     slp = run(reader.get_data()).SLPres
     assert isinstance(slp, float)
     assert slp > _EXPECTED_PRESSURE_HPA  # reduced to sea level from 100 m above it
+
+
+def test_reader_addresses_0x77_when_the_toml_names_none() -> None:
+    # DS001 5.2: SDO tied to VDDIO selects 0x77; buildgen passes `address` only when a device's TOML names one.
+    i2c = _make_i2c()
+    seed_chip_id(i2c, _BMP388_CHIP_ID)
+    reader = BMP3XX_Reader(i2c, cfg_path=_tmp_cfg_path("default_address"))
+    assert run(reader._bmp._read_byte(_REGISTER_CHIPID)) == _BMP388_CHIP_ID
+
+
+def test_mean_atm_temp_defaults_to_the_standard_atmospheres_15_degc() -> None:
+    _i2c, reader = _make_clean_reader("mean_atm_temp_default")
+    assert run(reader.get_dict_cfg())["BMP3XX"]["MeanAtmTemp"] == 15.0
 
 
 def test_each_float_fields_upper_bound_is_legacys() -> None:
@@ -1866,6 +1932,40 @@ def test_get_config_snapshot_raises_oserror_on_deinitialized_bus() -> None:
     except OSError as e:
         raised = "failed to read oversampling/filter bit-fields" in str(e)
     assert raised
+
+
+def _none_at(device: "I2CDevice", failing: int) -> None:
+    # Makes the device's get_bits() answer None on its call number `failing` (0-based), as a failed bus read does.
+    real_get_bits = device.get_bits
+    calls = [0]
+
+    async def get_bits(num_bits: int, reg_addr: int, start_bit: int, reg_width: int = 1, *, lsb_first: bool = True, addrsize: int | None = None) -> int | None:
+        calls[0] += 1
+        if calls[0] - 1 == failing:
+            return None
+        return await real_get_bits(num_bits, reg_addr, start_bit, reg_width, lsb_first=lsb_first, addrsize=addrsize)
+
+    device.get_bits = get_bits  # type: ignore[method-assign]
+
+
+def test_get_config_snapshot_decodes_only_the_documented_field_bits() -> None:
+    # DS001 Table 41 defines OSR bits 5..0 and Table 44 CONFIG bits 3..1; the bits above them are set here.
+    i2c, bmp = ready_bmp()
+    fake(i2c).registers[(_ADDR, _REGISTER_OSR)] = bytearray([0xC0 | 1 << 3])  # osr_t x2, osr_p x1
+    fake(i2c).registers[(_ADDR, _REGISTER_CONFIG)] = bytearray([0xF0])  # iir_filter coef_0
+    assert run(bmp.get_config_snapshot()) == (1, 2, 0)
+
+
+def test_get_config_snapshot_fails_whole_when_any_single_field_reads_none() -> None:
+    for failing in range(3):
+        _i2c, bmp = ready_bmp()
+        _none_at(bmp._i2c_bmp3xx.i2c_device, failing)
+        try:
+            run(bmp.get_config_snapshot())
+            message = ""
+        except OSError as e:
+            message = str(e)
+        assert message == "failed to read oversampling/filter bit-fields", (failing, message)
 
 
 def test_get_config_snapshot_refuses_a_reserved_osr_encoding_instead_of_indexing_past_the_table() -> None:
