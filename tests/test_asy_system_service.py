@@ -4409,6 +4409,15 @@ def test_each_starter_is_numbered_by_its_place_and_no_trigger_starts_before_its_
     assert [line[2] for line in recorder.lines if line[1] == "Timer started:"] == [0, 1, 2, 3, 4], recorder.text()
 
 
+def test_start_tasks_spreads_the_starts_evenly_over_one_second() -> None:
+    # Each start is followed by its share of the one-second spread: the whole second for one, 1000 // 4 for four.
+    for count, share in ((1, 1000), (4, 250)):
+        svc = _make_service()
+        with FastAsyncSleep() as sleeps:
+            run(svc.start_tasks([_long_lived_starter] * count, task_names=["T"] * count))
+        assert [ms for _task, _seconds, ms in sleeps.slept if ms is not None] == [share] * count, sleeps.slept
+
+
 if __name__ == "__main__":
     import microtest
 
