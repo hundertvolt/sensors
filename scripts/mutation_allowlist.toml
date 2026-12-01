@@ -1016,3 +1016,35 @@ operator = "core/ReplaceComparisonOperator_Is_Eq"
 original = "if ok is True:*"
 mutated = "if ok == True:*"
 reason = "_recover_device() answers True, False or None, the singletons, so is True and == True agree"
+
+[[equivalent]]
+module = "src/asy_api_response.py"
+function = "make_response"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "\"res\": \"OK\" if code == 0 else \"ERR\","
+mutated = "\"res\": \"OK\" if code <= 0 else \"ERR\","
+reason = "every caller in src/ and the generated modules passes 0, 1 or an HTTP status (400-500): no code is negative"
+
+[[equivalent]]
+module = "src/asy_api_response.py"
+function = "handle_set_cmd"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "if any(status == VALID for status in results.values()):"
+mutated = "if any(status >= VALID for status in results.values()):"
+reason = "a status is one of the four result words, interned qstrs, and 'Valid' sorts last of them, so == VALID, >= VALID and is VALID agree"
+
+[[equivalent]]
+module = "src/asy_api_response.py"
+function = "handle_set_cmd"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if any(status == VALID for status in results.values()):"
+mutated = "if any(status is VALID for status in results.values()):"
+reason = "a status is one of the four result words, interned qstrs, and 'Valid' sorts last of them, so == VALID, >= VALID and is VALID agree"
+
+[[equivalent]]
+module = "src/asy_api_response.py"
+function = "_RequestLike.json"
+operator = "core/RemoveDecorator"
+original = "@property"
+mutated = "*"
+reason = "a Protocol inside `if TYPE_CHECKING:`, which is False on MicroPython: the line never runs"
