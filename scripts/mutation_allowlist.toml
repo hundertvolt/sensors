@@ -1193,6 +1193,670 @@ original = "super().__init__(0, poly, \"x\")"
 mutated = "super().__init__( -1, poly, \"x\")"
 reason = "a width of -1 falls outside 0..4 and is clamped to 0, the original value"
 
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "watchdog: WDT | None = None,"
+mutated = "watchdog: WDT + None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "self._tasks: list[asyncio.Task[None] | None] = []"
+mutated = "self._tasks: list[asyncio.Task[None] + None] = []"
+reason = "an attribute annotation inside a function is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "watchdog: WDT | None = None,"
+mutated = "watchdog: WDT - None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "self._tasks: list[asyncio.Task[None] | None] = []"
+mutated = "self._tasks: list[asyncio.Task[None] - None] = []"
+reason = "an attribute annotation inside a function is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "watchdog: WDT | None = None,"
+mutated = "watchdog: WDT * None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "self._tasks: list[asyncio.Task[None] | None] = []"
+mutated = "self._tasks: list[asyncio.Task[None] * None] = []"
+reason = "an attribute annotation inside a function is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "watchdog: WDT | None = None,"
+mutated = "watchdog: WDT / None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "self._tasks: list[asyncio.Task[None] | None] = []"
+mutated = "self._tasks: list[asyncio.Task[None] / None] = []"
+reason = "an attribute annotation inside a function is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "watchdog: WDT | None = None,"
+mutated = "watchdog: WDT // None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "self._tasks: list[asyncio.Task[None] | None] = []"
+mutated = "self._tasks: list[asyncio.Task[None] // None] = []"
+reason = "an attribute annotation inside a function is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "watchdog: WDT | None = None,"
+mutated = "watchdog: WDT % None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "self._tasks: list[asyncio.Task[None] | None] = []"
+mutated = "self._tasks: list[asyncio.Task[None] % None] = []"
+reason = "an attribute annotation inside a function is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "watchdog: WDT | None = None,"
+mutated = "watchdog: WDT ** None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "self._tasks: list[asyncio.Task[None] | None] = []"
+mutated = "self._tasks: list[asyncio.Task[None] ** None] = []"
+reason = "an attribute annotation inside a function is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "watchdog: WDT | None = None,"
+mutated = "watchdog: WDT >> None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "watchdog: WDT | None = None,"
+mutated = "watchdog: WDT << None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "self._tasks: list[asyncio.Task[None] | None] = []"
+mutated = "self._tasks: list[asyncio.Task[None] << None] = []"
+reason = "an attribute annotation inside a function is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "watchdog: WDT | None = None,"
+mutated = "watchdog: WDT & None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "self._tasks: list[asyncio.Task[None] | None] = []"
+mutated = "self._tasks: list[asyncio.Task[None] & None] = []"
+reason = "an attribute annotation inside a function is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "watchdog: WDT | None = None,"
+mutated = "watchdog: WDT ^ None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "self._tasks: list[asyncio.Task[None] | None] = []"
+mutated = "self._tasks: list[asyncio.Task[None] ^ None] = []"
+reason = "an attribute annotation inside a function is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "_purpose_name"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if purpose == _RR_REBOOT:"
+mutated = "if purpose <= _RR_REBOOT:"
+reason = "purposes are 3, 7, 8 and 9, 3 the smallest"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "_purpose_name"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if purpose == _RR_CONFIG_RESET:"
+mutated = "if purpose <= _RR_CONFIG_RESET:"
+reason = "purposes are 3, 7, 8 and 9, and only 7 and 8 reach this test"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "begin_boot"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "elif reset_cause() == PWRON_RESET:"
+mutated = "elif reset_cause() <= PWRON_RESET:"
+reason = "rp2's reset_cause() answers 1 or 3 only (ports/rp2/modmachine.c:81-88, v1.29.0)"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "record_loop_end"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "done = phase[0] == _BP_MAGIC and phase[1] == BOOT_DONE and phase[2] == BOOT_DONE ^ _RR_CHECK"
+mutated = "done = phase[0] <= _BP_MAGIC and phase[1] == BOOT_DONE and phase[2] == BOOT_DONE ^ _RR_CHECK"
+reason = "at a loop end both regions are as their last synchronous store left them: region 1 consistent with a phase of 1 to 6, region 0 all zero or a valid record"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "record_loop_end"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "done = phase[0] == _BP_MAGIC and phase[1] == BOOT_DONE and phase[2] == BOOT_DONE ^ _RR_CHECK"
+mutated = "done = phase[0] == _BP_MAGIC and phase[1] <= BOOT_DONE and phase[2] == BOOT_DONE ^ _RR_CHECK"
+reason = "at a loop end both regions are as their last synchronous store left them: region 1 consistent with a phase of 1 to 6, region 0 all zero or a valid record"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "record_loop_end"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "done = phase[0] == _BP_MAGIC and phase[1] == BOOT_DONE and phase[2] == BOOT_DONE ^ _RR_CHECK"
+mutated = "done = phase[0] == _BP_MAGIC and phase[1] == BOOT_DONE and phase[2] <= BOOT_DONE ^ _RR_CHECK"
+reason = "at a loop end both regions are as their last synchronous store left them: region 1 consistent with a phase of 1 to 6, region 0 all zero or a valid record"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "record_loop_end"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if done and not (record[0] == _RR_MAGIC and record[2] == record[1] ^ _RR_CHECK):"
+mutated = "if done and not (record[0] <= _RR_MAGIC and record[2] == record[1] ^ _RR_CHECK):"
+reason = "at a loop end both regions are as their last synchronous store left them: region 1 consistent with a phase of 1 to 6, region 0 all zero or a valid record"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService._shutdown_sequence"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if purpose == _RR_REBOOT:"
+mutated = "if purpose <= _RR_REBOOT:"
+reason = "purposes are 3, 7, 8 and 9, 3 the smallest"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService._shutdown_sequence"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "elif purpose == _RR_CONFIG_RESET:"
+mutated = "elif purpose <= _RR_CONFIG_RESET:"
+reason = "purposes are 3, 7, 8 and 9, and only 7 and 8 reach this test"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService.pause_permanent_storage"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if duration == 0:"
+mutated = "if duration <= 0:"
+reason = "duration is clamped by max(duration, 0) just before"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "_purpose_name"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "if purpose == _BOOTLOADER:"
+mutated = "if purpose >= _BOOTLOADER:"
+reason = "purposes are 3, 7, 8 and 9, 9 the largest"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "begin_boot"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "if record[0] == _RR_MAGIC and record[2] == record[1] ^ _RR_CHECK:"
+mutated = "if record[0] >= _RR_MAGIC and record[2] == record[1] ^ _RR_CHECK:"
+reason = "region 0's first word is only ever 0 or _RR_MAGIC"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "begin_boot"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "elif phase[0] == _BP_MAGIC and phase[2] == phase[1] ^ _RR_CHECK and BOOT_CONSTRUCTION <= phase[1] < BOOT_DONE:"
+mutated = "elif phase[0] >= _BP_MAGIC and phase[2] == phase[1] ^ _RR_CHECK and BOOT_CONSTRUCTION <= phase[1] < BOOT_DONE:"
+reason = "region 1's first word is only ever 0 or _BP_MAGIC"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "record_loop_end"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "done = phase[0] == _BP_MAGIC and phase[1] == BOOT_DONE and phase[2] == BOOT_DONE ^ _RR_CHECK"
+mutated = "done = phase[0] >= _BP_MAGIC and phase[1] == BOOT_DONE and phase[2] == BOOT_DONE ^ _RR_CHECK"
+reason = "at a loop end both regions are as their last synchronous store left them: region 1 consistent with a phase of 1 to 6, region 0 all zero or a valid record"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "record_loop_end"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "done = phase[0] == _BP_MAGIC and phase[1] == BOOT_DONE and phase[2] == BOOT_DONE ^ _RR_CHECK"
+mutated = "done = phase[0] == _BP_MAGIC and phase[1] >= BOOT_DONE and phase[2] == BOOT_DONE ^ _RR_CHECK"
+reason = "at a loop end both regions are as their last synchronous store left them: region 1 consistent with a phase of 1 to 6, region 0 all zero or a valid record"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "record_loop_end"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "done = phase[0] == _BP_MAGIC and phase[1] == BOOT_DONE and phase[2] == BOOT_DONE ^ _RR_CHECK"
+mutated = "done = phase[0] == _BP_MAGIC and phase[1] == BOOT_DONE and phase[2] >= BOOT_DONE ^ _RR_CHECK"
+reason = "at a loop end both regions are as their last synchronous store left them: region 1 consistent with a phase of 1 to 6, region 0 all zero or a valid record"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "record_loop_end"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "if done and not (record[0] == _RR_MAGIC and record[2] == record[1] ^ _RR_CHECK):"
+mutated = "if done and not (record[0] >= _RR_MAGIC and record[2] == record[1] ^ _RR_CHECK):"
+reason = "at a loop end both regions are as their last synchronous store left them: region 1 consistent with a phase of 1 to 6, region 0 all zero or a valid record"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "record_loop_end"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "if done and not (record[0] == _RR_MAGIC and record[2] == record[1] ^ _RR_CHECK):"
+mutated = "if done and not (record[0] == _RR_MAGIC and record[2] >= record[1] ^ _RR_CHECK):"
+reason = "at a loop end both regions are as their last synchronous store left them: region 1 consistent with a phase of 1 to 6, region 0 all zero or a valid record"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService._shutdown_sequence"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "elif purpose == _BOOTLOADER:"
+mutated = "elif purpose >= _BOOTLOADER:"
+reason = "purposes are 3, 7, 8 and 9, 9 the largest"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService._shutdown_sequence"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "await self._reboot(code, message, system_bootloader if purpose == _BOOTLOADER else system_reset, fed=True)"
+mutated = "await self._reboot(code, message, system_bootloader if purpose >= _BOOTLOADER else system_reset, fed=True)"
+reason = "purposes are 3, 7, 8 and 9, 9 the largest"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService._supervise"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "stack = escalate == _RR_STACK_EXHAUSTED"
+mutated = "stack = escalate >= _RR_STACK_EXHAUSTED"
+reason = "escalate is 5 or 20 here, so >= 20 matches == 20"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "_purpose_name"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if purpose == _RR_REBOOT:"
+mutated = "if purpose is _RR_REBOOT:"
+reason = "small ints are one object on every port, so is matches == here"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "_purpose_name"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if purpose == _BOOTLOADER:"
+mutated = "if purpose is _BOOTLOADER:"
+reason = "small ints are one object on every port, so is matches == here"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "_purpose_name"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if purpose == _RR_CONFIG_RESET:"
+mutated = "if purpose is _RR_CONFIG_RESET:"
+reason = "small ints are one object on every port, so is matches == here"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "begin_boot"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if record[0] == _RR_MAGIC and record[2] == record[1] ^ _RR_CHECK:"
+mutated = "if record[0] is _RR_MAGIC and record[2] == record[1] ^ _RR_CHECK:"
+reason = "every backup-region word is stored by _write_region, all below 2**30 (pinned by a test), so small ints on rp2 and is matches =="
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "begin_boot"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if record[0] == _RR_MAGIC and record[2] == record[1] ^ _RR_CHECK:"
+mutated = "if record[0] == _RR_MAGIC and record[2] is record[1] ^ _RR_CHECK:"
+reason = "every backup-region word is stored by _write_region, all below 2**30 (pinned by a test), so small ints on rp2 and is matches =="
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "begin_boot"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "elif phase[0] == _BP_MAGIC and phase[2] == phase[1] ^ _RR_CHECK and BOOT_CONSTRUCTION <= phase[1] < BOOT_DONE:"
+mutated = "elif phase[0] is _BP_MAGIC and phase[2] == phase[1] ^ _RR_CHECK and BOOT_CONSTRUCTION <= phase[1] < BOOT_DONE:"
+reason = "every backup-region word is stored by _write_region, all below 2**30 (pinned by a test), so small ints on rp2 and is matches =="
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "record_loop_end"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "done = phase[0] == _BP_MAGIC and phase[1] == BOOT_DONE and phase[2] == BOOT_DONE ^ _RR_CHECK"
+mutated = "done = phase[0] is _BP_MAGIC and phase[1] == BOOT_DONE and phase[2] == BOOT_DONE ^ _RR_CHECK"
+reason = "every backup-region word is stored by _write_region, all below 2**30 (pinned by a test), so small ints on rp2 and is matches =="
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "record_loop_end"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "done = phase[0] == _BP_MAGIC and phase[1] == BOOT_DONE and phase[2] == BOOT_DONE ^ _RR_CHECK"
+mutated = "done = phase[0] == _BP_MAGIC and phase[1] is BOOT_DONE and phase[2] == BOOT_DONE ^ _RR_CHECK"
+reason = "every backup-region word is stored by _write_region, all below 2**30 (pinned by a test), so small ints on rp2 and is matches =="
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "record_loop_end"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "done = phase[0] == _BP_MAGIC and phase[1] == BOOT_DONE and phase[2] == BOOT_DONE ^ _RR_CHECK"
+mutated = "done = phase[0] == _BP_MAGIC and phase[1] == BOOT_DONE and phase[2] is BOOT_DONE ^ _RR_CHECK"
+reason = "every backup-region word is stored by _write_region, all below 2**30 (pinned by a test), so small ints on rp2 and is matches =="
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "record_loop_end"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if done and not (record[0] == _RR_MAGIC and record[2] == record[1] ^ _RR_CHECK):"
+mutated = "if done and not (record[0] is _RR_MAGIC and record[2] == record[1] ^ _RR_CHECK):"
+reason = "every backup-region word is stored by _write_region, all below 2**30 (pinned by a test), so small ints on rp2 and is matches =="
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "record_loop_end"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if done and not (record[0] == _RR_MAGIC and record[2] == record[1] ^ _RR_CHECK):"
+mutated = "if done and not (record[0] == _RR_MAGIC and record[2] is record[1] ^ _RR_CHECK):"
+reason = "every backup-region word is stored by _write_region, all below 2**30 (pinned by a test), so small ints on rp2 and is matches =="
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService._request_shutdown"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "return self._shutdown == purpose"
+mutated = "return self._shutdown is purpose"
+reason = "small ints are one object on every port, so is matches == here"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService._request_shutdown"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "elif purpose == _RR_CONFIG_RESET and not self._config_stores:"
+mutated = "elif purpose is _RR_CONFIG_RESET and not self._config_stores:"
+reason = "small ints are one object on every port, so is matches == here"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService._request_shutdown"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "elif purpose == _RR_FRAM_ERASED and (self._storage is None or not await self._storage.erase_ready()):"
+mutated = "elif purpose is _RR_FRAM_ERASED and (self._storage is None or not await self._storage.erase_ready()):"
+reason = "small ints are one object on every port, so is matches == here"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService._shutdown_sequence"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if purpose == _RR_CONFIG_RESET:"
+mutated = "if purpose is _RR_CONFIG_RESET:"
+reason = "small ints are one object on every port, so is matches == here"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService._shutdown_sequence"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "elif purpose == _RR_FRAM_ERASED:"
+mutated = "elif purpose is _RR_FRAM_ERASED:"
+reason = "small ints are one object on every port, so is matches == here"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService._shutdown_sequence"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "code = purpose if done and (flushed or purpose == _RR_CONFIG_RESET) else _RR_COMMAND_INCOMPLETE"
+mutated = "code = purpose if done and (flushed or purpose is _RR_CONFIG_RESET) else _RR_COMMAND_INCOMPLETE"
+reason = "small ints are one object on every port, so is matches == here"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService._shutdown_sequence"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if purpose == _RR_REBOOT:"
+mutated = "if purpose is _RR_REBOOT:"
+reason = "small ints are one object on every port, so is matches == here"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService._shutdown_sequence"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "elif purpose == _BOOTLOADER:"
+mutated = "elif purpose is _BOOTLOADER:"
+reason = "small ints are one object on every port, so is matches == here"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService._shutdown_sequence"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "elif purpose == _RR_CONFIG_RESET:"
+mutated = "elif purpose is _RR_CONFIG_RESET:"
+reason = "small ints are one object on every port, so is matches == here"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService._shutdown_sequence"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "await self._reboot(code, message, system_bootloader if purpose == _BOOTLOADER else system_reset, fed=True)"
+mutated = "await self._reboot(code, message, system_bootloader if purpose is _BOOTLOADER else system_reset, fed=True)"
+reason = "small ints are one object on every port, so is matches == here"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService._supervise"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if self._phase == _PHASE_OWNED:"
+mutated = "if self._phase is _PHASE_OWNED:"
+reason = "small ints are one object on every port, so is matches == here"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService._supervise"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if self._phase == _PHASE_OWNED:"
+mutated = "if self._phase is _PHASE_OWNED:"
+reason = "small ints are one object on every port, so is matches == here"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService._supervise"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "stack = escalate == _RR_STACK_EXHAUSTED"
+mutated = "stack = escalate is _RR_STACK_EXHAUSTED"
+reason = "small ints are one object on every port, so is matches == here"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "begin_boot"
+operator = "core/ReplaceComparisonOperator_NotEq_Gt"
+original = "elif record[0] != 0:"
+mutated = "elif record[0] > 0:"
+reason = "the region's words are uint32 ('I', ports/rp2/machine_mem_backup.c:38-41), never negative"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "begin_boot"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "elif phase[0] == _BP_MAGIC and phase[2] == phase[1] ^ _RR_CHECK and BOOT_CONSTRUCTION <= phase[1] < BOOT_DONE:"
+mutated = "elif phase[0] == _BP_MAGIC and phase[2] == phase[1] ^ _RR_CHECK and BOOT_CONSTRUCTION <= phase[1] != BOOT_DONE:"
+reason = "a phase with a matching check word is one boot_phase() stored, BOOT_CONSTRUCTION to BOOT_DONE"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService._own_feed"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "if self._watchdog is not None and self._phase < _PHASE_STARVED:"
+mutated = "if self._watchdog is not None and self._phase != _PHASE_STARVED:"
+reason = "phases are 0 to 4, so differing from STARVED matches being below it"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService._log_dead_task"
+operator = "core/ReplaceComparisonOperator_Lt_LtE"
+original = "if fatal_reported() and self._phase < _PHASE_ARMED:  # an overflow no handler recorded: its code ahead of the entry"
+mutated = "if fatal_reported() and self._phase <= _PHASE_ARMED:  # an overflow no handler recorded: its code ahead of the entry"
+reason = "ARMED is never seen at a pass: _reboot() leaves STARVED, or its exception ends the supervisor"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService._supervise"
+operator = "core/ReplaceComparisonOperator_Lt_LtE"
+original = "escalate = _RR_STACK_EXHAUSTED if fatal_reported() and self._phase < _PHASE_ARMED else 0"
+mutated = "escalate = _RR_STACK_EXHAUSTED if fatal_reported() and self._phase <= _PHASE_ARMED else 0"
+reason = "ARMED is never seen at a pass: _reboot() leaves STARVED, or its exception ends the supervisor"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService._supervise"
+operator = "core/ReplaceComparisonOperator_Lt_LtE"
+original = "if task_errors > _TASK_FAIL_MAX and self._phase < _PHASE_ARMED:"
+mutated = "if task_errors > _TASK_FAIL_MAX and self._phase <= _PHASE_ARMED:"
+reason = "ARMED is never seen at a pass: _reboot() leaves STARVED, or its exception ends the supervisor"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "begin_boot"
+operator = "core/ReplaceComparisonOperator_Lt_IsNot"
+original = "elif phase[0] == _BP_MAGIC and phase[2] == phase[1] ^ _RR_CHECK and BOOT_CONSTRUCTION <= phase[1] < BOOT_DONE:"
+mutated = "elif phase[0] == _BP_MAGIC and phase[2] == phase[1] ^ _RR_CHECK and BOOT_CONSTRUCTION <= phase[1] is not BOOT_DONE:"
+reason = "a phase with a matching check word is one boot_phase() stored, BOOT_CONSTRUCTION to BOOT_DONE"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService._own_feed"
+operator = "core/ReplaceComparisonOperator_Lt_IsNot"
+original = "if self._watchdog is not None and self._phase < _PHASE_STARVED:"
+mutated = "if self._watchdog is not None and self._phase is not _PHASE_STARVED:"
+reason = "phases are 0 to 4, so differing from STARVED matches being below it"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService._supervise"
+operator = "core/ReplaceComparisonOperator_Gt_NotEq"
+original = "if task_errors > 0:  # the decay, checked before the step"
+mutated = "if task_errors != 0:  # the decay, checked before the step"
+reason = "the counter starts at 0, rises by 100 and falls only while above 0, so it is never negative"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService._reboot"
+operator = "core/ReplaceComparisonOperator_GtE_Gt"
+original = "if self._phase >= _PHASE_ARMED:"
+mutated = "if self._phase > _PHASE_ARMED:"
+reason = "never entered at ARMED: its callers are the supervisor while below ARMED and the shutdown sequence after the supervisor stopped"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "record_loop_end"
+operator = "core/ReplaceAndWithOr"
+original = "done = phase[0] == _BP_MAGIC and phase[1] == BOOT_DONE and phase[2] == BOOT_DONE ^ _RR_CHECK"
+mutated = "done = phase[0] == _BP_MAGIC and phase[1] == BOOT_DONE or phase[2] == BOOT_DONE ^ _RR_CHECK"
+reason = "at a loop end both regions are as their last synchronous store left them: region 1 consistent with a phase of 1 to 6, region 0 all zero or a valid record"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService._supervise"
+operator = "core/ReplaceBreakWithContinue"
+original = "break  # a command passed the gate during this pass: the shutdown sequence stops every task"
+mutated = "continue  # a command passed the gate during this pass: the shutdown sequence stops every task"
+reason = "nothing in a pass yields (the starters, the logging and an await of a finished task run straight through), so the phase cannot turn OWNED mid-pass"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService.__init__"
+operator = "core/NumberReplacer"
+original = "self._last_end_uptime = 0"
+mutated = "self._last_end_uptime = 1"
+reason = "never read before _log_dead_task sets it: get_last_task_end() answers None until the name is set with it"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService.__init__"
+operator = "core/NumberReplacer"
+original = "self._last_end_uptime = 0"
+mutated = "self._last_end_uptime = -1"
+reason = "never read before _log_dead_task sets it: get_last_task_end() answers None until the name is set with it"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService._set_dict_cfg"
+operator = "core/NumberReplacer"
+original = "await self._apply_level(level[0])"
+mutated = "await self._apply_level(level[ -1])"
+reason = "the schema holds one value, so level[-1] is level[0]"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService._supervise"
+operator = "core/NumberReplacer"
+original = "for n in range(0 if escalate else len(self._tasks)):"
+mutated = "for n in range( -1 if escalate else len(self._tasks)):"
+reason = "range(-1) and range(0) are both empty"
+
+[[equivalent]]
+module = "src/asy_system_service.py"
+function = "SystemService.setup"
+operator = "core/NumberReplacer"
+original = "await self._apply_level(level[0])"
+mutated = "await self._apply_level(level[ -1])"
+reason = "the schema holds one value, so level[-1] is level[0]"
+
 # ---- network lane ----
 
 # ---- drivers lane ----

@@ -4200,7 +4200,7 @@ def test_the_raised_helper_lets_an_interrupt_through() -> None:
 
 
 def test_each_command_names_itself_in_its_accepted_shutdown_and_reboot_lines() -> None:
-    # The accepted line names the command; only a config reset and a FRAM erase report their own step done.
+    # The line that takes a command on names it; only a config reset and a FRAM erase report their own step done.
     expected = {
         "_RR_REBOOT": ("reboot", [], "Reboot triggered"),
         "_BOOTLOADER": ("bootloader", [], "Reboot into bootloader triggered"),
@@ -4247,11 +4247,13 @@ def test_a_phase_marker_torn_by_a_reset_names_no_phase() -> None:
     machine.mem_backup(1)[0] = 0
     _watchdog_reset()
     assert begin_boot() == _const("_RR_WATCHDOG")
-    machine.power_on()
-    begin_boot()  # marks phase 1
-    machine.mem_backup(1)[1] = BOOT_CONSTRUCTION + 1
-    _watchdog_reset()
-    assert begin_boot() == _const("_RR_WATCHDOG")
+    for phase in range(BOOT_CONSTRUCTION, BOOT_DONE):
+        machine.power_on()
+        begin_boot()
+        _make_service().boot_phase(phase)
+        machine.mem_backup(1)[1] = phase + 1  # the next marker's first store; its check word is still the old one
+        _watchdog_reset()
+        assert begin_boot() == _const("_RR_WATCHDOG"), phase
 
 
 def test_only_an_overflow_before_the_arm_writes_code_20() -> None:
