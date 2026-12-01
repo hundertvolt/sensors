@@ -21,7 +21,7 @@ from _unix_port_udp_addr_shim import patch_asy_udp_socket_for_unix_port
 
 import asy_dns_client
 import asy_udp_socket
-from asy_dns_client import _build_query, _parse_response, ipv4_to_int, resolve_ipv4
+from asy_dns_client import _build_query, _parse_response, host_label_ok, ipv4_to_int, resolve_ipv4
 from asy_print_log import PrintLogHistory
 
 # UDPSocket takes plain (host, port) tuples; on this Unix build the shim resolves them (once, class-wide).
@@ -694,6 +694,144 @@ def test_cancelling_a_resolve_at_each_await_leaves_no_socket_open() -> None:
     assert built[-1].result == "10.20.30.42"
     assert len(received) == counts
     assert (received[0], received[-1]) == (0, 1), received  # cancelled before the query left, and while its reply was awaited
+
+
+
+# ---------------------------------------------------------------------------
+# The wire format past the common case: the query's exact allocation, every 16-bit field's high byte, an A record at
+# every offset, the RCODE and QR bits beside a real answer, short rdata and headers, and the host-label charset.
+# ---------------------------------------------------------------------------
+
+_TTL = b"\x00\x00\x00\x3c"
+_MANY_ANSWERS = 0x0302  # an ANCOUNT whose high byte is neither 0 nor the QDCOUNT's 1
+
+
+def _record(rtype: int, rclass: int, rdata: bytes, rdlength: "int | None" = None) -> bytes:
+    # One answer named by a compression pointer; rdlength defaults to the rdata's own length.
+    return b"\xc0\x0c" + _be16(rtype) + _be16(rclass) + _TTL + _be16(len(rdata) if rdlength is None else rdlength) + rdata
+
+
+class _SizeRecordingBytearray:
+    # asy_dns_client's `bytearray` inside one test: records each size asked for, hands back the real one.
+    def __init__(self) -> None:
+        self.sizes: list[int] = []
+
+    def __call__(self, size: int) -> bytearray:
+        self.sizes.append(size)
+        return bytearray(size)
+
+
+def test_build_query_allocates_its_exact_length_up_front() -> None:
+    # Slice assignment would grow a short bytearray to the same final bytes, so the length asked for is checked itself.
+    recorder = _SizeRecordingBytearray()
+    hosts = (b"a", b"a.b", b"ab.c", b"localhost", b"pool.ntp.org", b"a.b.c.d.e.f", b"x" * 63)
+    asy_dns_client.bytearray = recorder  # type: ignore[attr-defined]  # a module global shadowing the builtin
+    try:
+        lengths = [len(_build_query(host, b"\x00\x00")) for host in hosts]
+    finally:
+        del asy_dns_client.bytearray  # type: ignore[attr-defined]
+    assert recorder.sizes == lengths == [12 + len(host) + 2 + 4 for host in hosts], (recorder.sizes, lengths)
+
+
+def test_parse_response_counts_answers_by_both_bytes_of_ancount() -> None:
+    query = _build_query(b"pool.ntp.org", b"\x21\x22")
+    filler = _record(5, 1, b"")
+    last = _make_response(query, filler * (_MANY_ANSWERS - 1) + _a_answer("192.0.2.9"), ancount=_MANY_ANSWERS)
+    past = _make_response(query, filler * _MANY_ANSWERS + _a_answer("192.0.2.9"), ancount=_MANY_ANSWERS)
+    assert _parse_response(last, query) == "192.0.2.9"
+    assert _parse_response(past, query) is None
+
+
+def test_parse_response_reads_both_bytes_of_rtype_rclass_and_rdlength() -> None:
+    query = _build_query(b"pool.ntp.org", b"\x23\x24")
+    ip = bytes([192, 0, 2, 10])
+    assert _parse_response(_make_response(query, _record(0x0101, 1, ip), ancount=1), query) is None
+    assert _parse_response(_make_response(query, _record(1, 0x0101, ip), ancount=1), query) is None
+    skipped = _record(5, 1, bytes(0x0100)) + _a_answer("192.0.2.10")  # a 256-byte rdata to step over
+    assert _parse_response(_make_response(query, skipped, ancount=2), query) == "192.0.2.10"
+
+
+def test_parse_response_takes_only_type_a_class_in_with_four_bytes_of_rdata() -> None:
+    query = _build_query(b"pool.ntp.org", b"\x25\x26")
+    ip = bytes([192, 0, 2, 11])
+    for rtype, rclass in ((0, 1), (5, 1), (1, 0), (1, 3)):
+        assert _parse_response(_make_response(query, _record(rtype, rclass, ip), ancount=1), query) is None, (rtype, rclass)
+    for rdata in (ip[:2], ip + b"\x00\x00"):  # 2 and 6 bytes, with 4 more bytes after the short one
+        answers = _record(1, 1, rdata) + b"\x0a\x0b\x0c\x0d"
+        assert _parse_response(_make_response(query, answers, ancount=1), query) is None, rdata
+
+
+def test_parse_response_takes_an_a_answer_that_more_bytes_follow() -> None:
+    query = _build_query(b"pool.ntp.org", b"\x27\x28")
+    aaaa = _record(28, 1, bytes(range(16)))
+    assert _parse_response(_make_response(query, _a_answer("192.0.2.12") + aaaa, ancount=2), query) == "192.0.2.12"
+
+
+def test_parse_response_finds_an_a_answer_at_every_offset() -> None:
+    # Hosts of 1 to 8 octets put the answers at every offset modulo 8, first and after a 4-byte CNAME rdata.
+    for n in range(1, 9):
+        query = _build_query(b"h" * n, b"\x29\x2a")
+        first = _make_response(query, _a_answer("192.0.2.13"), ancount=1)
+        second = _make_response(query, _cname_answer(b"\x01a\xc0\x0c") + _a_answer("192.0.2.14"), ancount=2)
+        assert (_parse_response(first, query), _parse_response(second, query)) == ("192.0.2.13", "192.0.2.14"), n
+
+
+def test_parse_response_rejects_an_a_answer_cut_short_at_every_offset() -> None:
+    # Three of four rdata bytes, or a record header one byte short: nothing is read past the end, never a raise.
+    for n in range(1, 9):
+        query = _build_query(b"h" * n, b"\x2b\x2c")
+        short_rdata = _record(1, 1, b"\x01\x02\x03", rdlength=4)
+        short_header = _a_answer("192.0.2.15")[:11]
+        assert _parse_response(_make_response(query, short_rdata, ancount=1), query) is None, n
+        assert _parse_response(_make_response(query, short_header, ancount=1), query) is None, n
+
+
+def test_parse_response_never_reads_a_literal_name_as_a_pointer() -> None:
+    # The bytes after a one-label literal name would read as a whole A record if the name were taken for a pointer.
+    query = _build_query(b"pool.ntp.org", b"\x2d\x2e")
+    literal = b"\x01X" + b"\x00\x01\x00\x01" + _TTL + _be16(4) + bytes([192, 0, 2, 16])
+    assert _parse_response(_make_response(query, literal, ancount=1), query) is None
+
+
+def test_parse_response_honours_rcode_and_qr_beside_a_real_answer() -> None:
+    query = _build_query(b"pool.ntp.org", b"\x2f\x30")
+    answer = _a_answer("192.0.2.17")
+    for flags in (b"\x81\x81", b"\x81\x83", b"\x01\x80"):  # FORMERR, NXDOMAIN, then QR=0 with RA set
+        assert _parse_response(_make_response(query, answer, ancount=1, flags=flags), query) is None, flags
+    assert _parse_response(_make_response(query, answer, ancount=1, flags=b"\x81\x00"), query) == "192.0.2.17"  # RA clear
+
+
+def test_parse_response_rejects_a_lower_transaction_id_too() -> None:
+    query = _build_query(b"pool.ntp.org", b"\xaa\xbb")
+    rsp = _make_response(query, _a_answer("192.0.2.18"), ancount=1)
+    assert _parse_response(b"\x00\x01" + rsp[2:], query) is None
+
+
+def test_host_label_ok_takes_each_end_of_every_character_range() -> None:
+    for label in ("0", "9", "A", "Z", "a", "z", "0-9", "a-Z"):
+        assert host_label_ok(label) is True, label
+    for label in ("", "-", "-a", "a-", "/", ":", "@", "[", "`", "{", "a_b"):
+        assert host_label_ok(label) is False, label
+
+
+class _RecordingOsModule:
+    def __init__(self) -> None:
+        self.asked: list[int] = []
+
+    def urandom(self, n: int) -> bytes:
+        self.asked.append(n)
+        return bytes(n)
+
+
+def test_resolve_ipv4_draws_a_two_byte_transaction_id() -> None:
+    recorder = _RecordingOsModule()
+    original_os = asy_dns_client.os
+    asy_dns_client.os = recorder  # type: ignore[assignment]
+    try:
+        assert run(resolve_ipv4("pool.ntp.org", dns_servers=())) is None
+    finally:
+        asy_dns_client.os = original_os
+    assert recorder.asked == [2], recorder.asked
 
 
 if __name__ == "__main__":

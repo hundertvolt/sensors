@@ -1211,4 +1211,412 @@ original = "*timeout_ms: int = -1*"
 mutated = "*timeout_ms: int = not 1*"
 reason = "only timeout_ms > 0 sets a deadline or the transaction rate (ready()'s two compares), so every value up to 0 waits as -1 does"
 
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_build_query"
+operator = "core/NumberReplacer"
+original = "query[0:2] = txn_id"
+mutated = "query[0: 3] = txn_id"
+reason = "slice assignment resizes the bytearray, and the later fixed-position writes overwrite every shifted byte and end at the exact length: the same bytes (the third id byte is overwritten by the flags)"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_build_query"
+operator = "core/NumberReplacer"
+original = "query[2:4] = b\"\\x01\\x00\"  # QR=0 (query), Opcode=0 (standard), RD=1 (recursion desired)"
+mutated = "query[2: 5] = b\"\\x01\\x00\"*"
+reason = "slice assignment resizes the bytearray, and the later fixed-position writes overwrite every shifted byte and end at the exact length: the same bytes"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_build_query"
+operator = "core/NumberReplacer"
+original = "query[4:6] = b\"\\x00\\x01\"  # QDCOUNT=1 (ANCOUNT/NSCOUNT/ARCOUNT stay 0 - already zero-initialized)"
+mutated = "query[4: 7] = b\"\\x00\\x01\"*"
+reason = "slice assignment resizes the bytearray, and the later fixed-position writes overwrite every shifted byte and end at the exact length: the same bytes"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_build_query"
+operator = "core/ReplaceBinaryOperator_Add_Mul"
+original = "query[pos : pos + 2] = DNS_QTYPE_A"
+mutated = "query[pos : pos * 2] = DNS_QTYPE_A"
+reason = "slice assignment resizes the bytearray, and the later fixed-position writes overwrite every shifted byte and end at the exact length: the same bytes"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_build_query"
+operator = "core/ReplaceBinaryOperator_Add_Pow"
+original = "query[pos : pos + 2] = DNS_QTYPE_A"
+mutated = "query[pos : pos ** 2] = DNS_QTYPE_A"
+reason = "slice assignment resizes the bytearray, and the later fixed-position writes overwrite every shifted byte and end at the exact length: the same bytes"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_build_query"
+operator = "core/ReplaceBinaryOperator_Add_LShift"
+original = "query[pos : pos + 2] = DNS_QTYPE_A"
+mutated = "query[pos : pos << 2] = DNS_QTYPE_A"
+reason = "slice assignment resizes the bytearray, and the later fixed-position writes overwrite every shifted byte and end at the exact length: the same bytes"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_build_query"
+operator = "core/NumberReplacer"
+original = "query[pos : pos + 2] = DNS_QTYPE_A"
+mutated = "query[pos : pos + 3] = DNS_QTYPE_A"
+reason = "slice assignment resizes the bytearray, and the later fixed-position writes overwrite every shifted byte and end at the exact length: the same bytes"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_build_query"
+operator = "core/ReplaceBinaryOperator_Add_Mul"
+original = "query[pos + 2 : pos + 4] = _QCLASS_IN"
+mutated = "query[pos + 2 : pos * 4] = _QCLASS_IN"
+reason = "slice assignment resizes the bytearray, and the later fixed-position writes overwrite every shifted byte and end at the exact length: the same bytes"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_build_query"
+operator = "core/ReplaceBinaryOperator_Add_Pow"
+original = "query[pos + 2 : pos + 4] = _QCLASS_IN"
+mutated = "query[pos + 2 : pos ** 4] = _QCLASS_IN"
+reason = "slice assignment resizes the bytearray, and the later fixed-position writes overwrite every shifted byte and end at the exact length: the same bytes"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_build_query"
+operator = "core/ReplaceBinaryOperator_Add_LShift"
+original = "query[pos + 2 : pos + 4] = _QCLASS_IN"
+mutated = "query[pos + 2 : pos << 4] = _QCLASS_IN"
+reason = "slice assignment resizes the bytearray, and the later fixed-position writes overwrite every shifted byte and end at the exact length: the same bytes"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_build_query"
+operator = "core/NumberReplacer"
+original = "query[pos + 2 : pos + 4] = _QCLASS_IN"
+mutated = "query[pos + 2 : pos + 5] = _QCLASS_IN"
+reason = "slice assignment resizes the bytearray, and the later fixed-position writes overwrite every shifted byte and end at the exact length: the same bytes"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/ReplaceBinaryOperator_Add_Mul"
+original = "ip = rsp[data_start : data_start + _IPV4_OCTETS]"
+mutated = "ip = rsp[data_start : data_start * _IPV4_OCTETS]"
+reason = "the slice start is unchanged and only ip[0] to ip[3] are read, which the check above keeps inside rsp"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/ReplaceBinaryOperator_Add_Pow"
+original = "ip = rsp[data_start : data_start + _IPV4_OCTETS]"
+mutated = "ip = rsp[data_start : data_start ** _IPV4_OCTETS]"
+reason = "the slice start is unchanged and only ip[0] to ip[3] are read, which the check above keeps inside rsp"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/ReplaceBinaryOperator_Add_LShift"
+original = "ip = rsp[data_start : data_start + _IPV4_OCTETS]"
+mutated = "ip = rsp[data_start : data_start << _IPV4_OCTETS]"
+reason = "the slice start is unchanged and only ip[0] to ip[3] are read, which the check above keeps inside rsp"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "answer_count = (rsp[6] << 8) | rsp[7]"
+mutated = "answer_count = (rsp[6] << 8) + rsp[7]"
+reason = "a byte below 256 and a byte shifted left by 8 share no bit, so + and ^ give what | gives"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "answer_count = (rsp[6] << 8) | rsp[7]"
+mutated = "answer_count = (rsp[6] << 8) ^ rsp[7]"
+reason = "a byte below 256 and a byte shifted left by 8 share no bit, so + and ^ give what | gives"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "rtype = (rsp[pos + 2] << 8) | rsp[pos + 3]"
+mutated = "rtype = (rsp[pos + 2] << 8) + rsp[pos + 3]"
+reason = "a byte below 256 and a byte shifted left by 8 share no bit, so + and ^ give what | gives"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "rtype = (rsp[pos + 2] << 8) | rsp[pos + 3]"
+mutated = "rtype = (rsp[pos + 2] << 8) ^ rsp[pos + 3]"
+reason = "a byte below 256 and a byte shifted left by 8 share no bit, so + and ^ give what | gives"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "rclass = (rsp[pos + 4] << 8) | rsp[pos + 5]"
+mutated = "rclass = (rsp[pos + 4] << 8) + rsp[pos + 5]"
+reason = "a byte below 256 and a byte shifted left by 8 share no bit, so + and ^ give what | gives"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "rclass = (rsp[pos + 4] << 8) | rsp[pos + 5]"
+mutated = "rclass = (rsp[pos + 4] << 8) ^ rsp[pos + 5]"
+reason = "a byte below 256 and a byte shifted left by 8 share no bit, so + and ^ give what | gives"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "rdlength = (rsp[pos + 10] << 8) | rsp[pos + 11]"
+mutated = "rdlength = (rsp[pos + 10] << 8) + rsp[pos + 11]"
+reason = "a byte below 256 and a byte shifted left by 8 share no bit, so + and ^ give what | gives"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "rdlength = (rsp[pos + 10] << 8) | rsp[pos + 11]"
+mutated = "rdlength = (rsp[pos + 10] << 8) ^ rsp[pos + 11]"
+reason = "a byte below 256 and a byte shifted left by 8 share no bit, so + and ^ give what | gives"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/ReplaceBinaryOperator_LShift_Mul"
+original = "rtype = (rsp[pos + 2] << 8) | rsp[pos + 3]"
+mutated = "rtype = (rsp[pos + 2] * 8) | rsp[pos + 3]"
+reason = "rtype is only compared with 1, and (high * 8, << 7 or << 9) | low is 1 only for high 0 and low 1, as with << 8"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/NumberReplacer"
+original = "rtype = (rsp[pos + 2] << 8) | rsp[pos + 3]"
+mutated = "rtype = (rsp[pos + 2] << 9) | rsp[pos + 3]"
+reason = "rtype is only compared with 1, and (high * 8, << 7 or << 9) | low is 1 only for high 0 and low 1, as with << 8"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/NumberReplacer"
+original = "rtype = (rsp[pos + 2] << 8) | rsp[pos + 3]"
+mutated = "rtype = (rsp[pos + 2] << 7) | rsp[pos + 3]"
+reason = "rtype is only compared with 1, and (high * 8, << 7 or << 9) | low is 1 only for high 0 and low 1, as with << 8"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/ReplaceBinaryOperator_LShift_Mul"
+original = "rclass = (rsp[pos + 4] << 8) | rsp[pos + 5]"
+mutated = "rclass = (rsp[pos + 4] * 8) | rsp[pos + 5]"
+reason = "rclass is only compared with 1, and (high * 8, << 7 or << 9) | low is 1 only for high 0 and low 1, as with << 8"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/NumberReplacer"
+original = "rclass = (rsp[pos + 4] << 8) | rsp[pos + 5]"
+mutated = "rclass = (rsp[pos + 4] << 9) | rsp[pos + 5]"
+reason = "rclass is only compared with 1, and (high * 8, << 7 or << 9) | low is 1 only for high 0 and low 1, as with << 8"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/NumberReplacer"
+original = "rclass = (rsp[pos + 4] << 8) | rsp[pos + 5]"
+mutated = "rclass = (rsp[pos + 4] << 7) | rsp[pos + 5]"
+reason = "rclass is only compared with 1, and (high * 8, << 7 or << 9) | low is 1 only for high 0 and low 1, as with << 8"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/ReplaceBinaryOperator_BitAnd_FloorDiv"
+original = "if not (rsp[2] & 0x80):"
+mutated = "if not (rsp[2] // 0x80):"
+reason = "a byte below 256 // 0x80 is 1 exactly when its 0x80 bit is set, else 0"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/ReplaceComparisonOperator_Lt_LtE"
+original = "if len(rsp) < _HEADER_LEN or rsp[0:2] != query[0:2]:"
+mutated = "if len(rsp) <= _HEADER_LEN or rsp[0:2] != query[0:2]:"
+reason = "a 12-byte reply holds no answer: the loop starts at len(query) > 12 and breaks at once, so None either way"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "if pos + 12 > len(rsp) or (rsp[pos] & _PTR_MASK) != _PTR_MASK:"
+mutated = "if pos + 12 > len(rsp) or (rsp[pos] & _PTR_MASK) < _PTR_MASK:"
+reason = "the masked byte is 0x00, 0x40, 0x80 or 0xC0, so below 0xC0 is not 0xC0"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if pos + 12 > len(rsp) or (rsp[pos] & _PTR_MASK) != _PTR_MASK:"
+mutated = "if pos + 12 > len(rsp) or (rsp[pos] & _PTR_MASK) is not _PTR_MASK:"
+reason = "a masked byte and 0xC0 are small ints, one object each on MicroPython, so != and is not agree"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/ReplaceComparisonOperator_Gt_GtE"
+original = "if pos + 12 > len(rsp) or (rsp[pos] & _PTR_MASK) != _PTR_MASK:"
+mutated = "if pos + 12 >= len(rsp) or (rsp[pos] & _PTR_MASK) != _PTR_MASK:"
+reason = "a record whose header ends exactly at the end has no rdata, so it is no A answer and nothing follows it"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/NumberReplacer"
+original = "if pos + 12 > len(rsp) or (rsp[pos] & _PTR_MASK) != _PTR_MASK:"
+mutated = "if pos + 13 > len(rsp) or (rsp[pos] & _PTR_MASK) != _PTR_MASK:"
+reason = "it also breaks on a record whose header ends exactly at the end, which has no rdata, so is no A answer and nothing follows it"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/ReplaceBreakWithContinue"
+original = "break  # truncated, or a name that isn't a bare compression pointer"
+mutated = "continue  # truncated, or a name that isn't a bare compression pointer"
+reason = "pos is not advanced, so every later round meets the same condition and the loop ends with None either way"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if rtype == 1 and rclass == 1 and rdlength == _IPV4_OCTETS and data_start + _IPV4_OCTETS <= len(rsp):"
+mutated = "if rtype == 1 and rclass == 1 and rdlength is _IPV4_OCTETS and data_start + _IPV4_OCTETS <= len(rsp):"
+reason = "rdlength and 4 are small ints, one object each on MicroPython, so == and is agree"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "host_label_ok"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if not label or label[0] == \"-\" or label[-1] == \"-\":"
+mutated = "if not label or label[0] <= \"-\" or label[-1] == \"-\":"
+reason = "every character below '-' also fails the all() charset below, so the label is refused either way"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "host_label_ok"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if not label or label[0] == \"-\" or label[-1] == \"-\":"
+mutated = "if not label or label[0] == \"-\" or label[-1] <= \"-\":"
+reason = "every character below '-' also fails the all() charset below, so the label is refused either way"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "host_label_ok"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if not label or label[0] == \"-\" or label[-1] == \"-\":"
+mutated = "if not label or label[0] is \"-\" or label[-1] == \"-\":"
+reason = "a one-character str MicroPython builds is the existing qstr when one matches (py/objstr.c:319, 2470, v1.29.0), so is agrees with =="
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "host_label_ok"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if not label or label[0] == \"-\" or label[-1] == \"-\":"
+mutated = "if not label or label[0] == \"-\" or label[-1] is \"-\":"
+reason = "a one-character str MicroPython builds is the existing qstr when one matches (py/objstr.c:319, 2470, v1.29.0), so is agrees with =="
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "host_label_ok"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "return all(\"0\" <= ch <= \"9\" or \"A\" <= ch <= \"Z\" or \"a\" <= ch <= \"z\" or ch == \"-\" for ch in label)"
+mutated = "return all(\"0\" <= ch <= \"9\" or \"A\" <= ch <= \"Z\" or \"a\" <= ch <= \"z\" or ch is \"-\" for ch in label)"
+reason = "a one-character str MicroPython builds is the existing qstr when one matches (py/objstr.c:319, 2470, v1.29.0), so is agrees with =="
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "ipv4_to_int"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if len(parts) != _IPV4_OCTETS:"
+mutated = "if len(parts) is not _IPV4_OCTETS:"
+reason = "len() and 4 are small ints, one object each on MicroPython, so != and is not agree"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "ipv4_to_int"
+operator = "core/NumberReplacer"
+original = "if not part.isdigit() or not (0 <= int(part) <= _IPV4_OCTET_MAX):"
+mutated = "if not part.isdigit() or not ( -1 <= int(part) <= _IPV4_OCTET_MAX):"
+reason = "isdigit() holds first, so int(part) is never below 0"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "ipv4_to_int"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "return (a << 24) | (b << 16) | (c << 8) | d"
+mutated = "return (a << 24) + (b << 16) | (c << 8) | d"
+reason = "octets are 0-255, so the shifted terms share no bit and + gives what | gives"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "ipv4_to_int"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "return (a << 24) | (b << 16) | (c << 8) | d"
+mutated = "return (a << 24) | (b << 16) + (c << 8) | d"
+reason = "octets are 0-255, so the shifted terms share no bit and + gives what | gives"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "ipv4_to_int"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "return (a << 24) | (b << 16) | (c << 8) | d"
+mutated = "return (a << 24) ^ (b << 16) | (c << 8) | d"
+reason = "octets are 0-255, so the shifted terms share no bit and ^ gives what | gives"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "ipv4_to_int"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "return (a << 24) | (b << 16) | (c << 8) | d"
+mutated = "return (a << 24) | (b << 16) ^ (c << 8) | d"
+reason = "octets are 0-255, so the shifted terms share no bit and ^ gives what | gives"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "resolve_ipv4"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if server == \"0.0.0.0\" or ipv4_to_int(server) is None:"
+mutated = "if server <= \"0.0.0.0\" or ipv4_to_int(server) is None:"
+reason = "every str below '0.0.0.0' fails ipv4_to_int() (a digit after '0.0.0.' or a '.' where a digit is due), so it is skipped either way"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "resolve_ipv4"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if server == \"0.0.0.0\" or ipv4_to_int(server) is None:"
+mutated = "if server is \"0.0.0.0\" or ipv4_to_int(server) is None:"
+reason = "a str MicroPython builds whose text is an existing qstr is that qstr (py/objstr.c:2415, 2470, v1.29.0), so is agrees with =="
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "<module>"
+operator = "core/AddNot"
+original = "if TYPE_CHECKING:"
+mutated = "if not TYPE_CHECKING:"
+reason = "it only imports PrintLog from asy_print_log, a module every build carries and imports anyway"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "<module>"
+operator = "core/ReplaceFalseWithTrue"
+original = "TYPE_CHECKING = False"
+mutated = "TYPE_CHECKING = True"
+reason = "it only imports PrintLog from asy_print_log, a module every build carries and imports anyway"
+
 # ---- drivers lane ----
