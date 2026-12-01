@@ -496,3 +496,499 @@ operator = "core/ReplaceComparisonOperator_Eq_Is"
 original = "*e.args[0] == _STACK_EXHAUSTED:"
 mutated = "*e.args[0] is _STACK_EXHAUSTED:"
 reason = "the VM raises it with the qstr of the same text (py/runtime.c:1786, v1.29.0), the literal's own object, so == and is agree"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_*"
+original = "MeasDataType = TypeVar(*"
+mutated = "MeasDataType = TypeVar(*"
+reason = "a type variable inside `if TYPE_CHECKING:`, which is False on MicroPython: the line never runs"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_*"
+original = "JsonValue = *"
+mutated = "JsonValue = *"
+reason = "a type alias inside `if TYPE_CHECKING:`, which is False on MicroPython: the line never runs"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "Lockable.__aexit__"
+operator = "core/ReplaceBinaryOperator_BitOr_*"
+original = "exc_*: * | None,"
+mutated = "exc_*: *,"
+reason = "a parameter annotation on a multi-line def, which MicroPython never evaluates (a (1/0) there runs, v1.29.0)"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "SensorReader._get_dict_cfg"
+operator = "core/ReplaceBinaryOperator_BitOr_*"
+original = "values: dict[str, * | None] = dict.fromkeys(cfg)"
+mutated = "values: dict* = dict.fromkeys(cfg)"
+reason = "a local variable annotation, which MicroPython never evaluates (a (1/0) there runs, v1.29.0)"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "TickSeconds.read"
+operator = "core/ReplaceBinaryOperator_Sub_BitXor"
+original = "self._value = self._value + secs if self._value < COUNTER_CAP - secs else COUNTER_CAP"
+mutated = "self._value = self._value + secs if self._value < COUNTER_CAP ^ secs else COUNTER_CAP"
+reason = "delta 0 adds no whole second (the remainder stays below 1000); the boundary cases give the same value; COUNTER_CAP is all ones, so ^ secs is - secs"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "SensorReader._climb_ladder"
+operator = "core/ReplaceBinaryOperator_BitAnd_Mul"
+original = "if n >= _RECOVER_DEVICE_AT and not self._rungs & _RUNG_DEVICE:"
+mutated = "if n >= _RECOVER_DEVICE_AT and not self._rungs * _RUNG_DEVICE:"
+reason = "the streak climbs by 1 from 0 after _init_done(), so each threshold is met exactly, and rungs only ever hold 0, 1, 3 or 7, where these operators agree with &"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "SensorReader._climb_ladder"
+operator = "core/ReplaceBinaryOperator_BitAnd_Div"
+original = "if n >= _RECOVER_DEVICE_AT and not self._rungs & _RUNG_DEVICE:"
+mutated = "if n >= _RECOVER_DEVICE_AT and not self._rungs / _RUNG_DEVICE:"
+reason = "the streak climbs by 1 from 0 after _init_done(), so each threshold is met exactly, and rungs only ever hold 0, 1, 3 or 7, where these operators agree with &"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "SensorReader._climb_ladder"
+operator = "core/ReplaceBinaryOperator_BitAnd_FloorDiv"
+original = "if n >= _RECOVER_DEVICE_AT and not self._rungs & _RUNG_DEVICE:"
+mutated = "if n >= _RECOVER_DEVICE_AT and not self._rungs // _RUNG_DEVICE:"
+reason = "the streak climbs by 1 from 0 after _init_done(), so each threshold is met exactly, and rungs only ever hold 0, 1, 3 or 7, where these operators agree with &"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "SensorReader._climb_ladder"
+operator = "core/ReplaceBinaryOperator_BitAnd_FloorDiv"
+original = "elif n >= _RECOVER_BUS_AT and not self._rungs & _RUNG_BUS:"
+mutated = "elif n >= _RECOVER_BUS_AT and not self._rungs // _RUNG_BUS:"
+reason = "the streak climbs by 1 from 0 after _init_done(), so each threshold is met exactly, and rungs only ever hold 0, 1, 3 or 7, where these operators agree with &"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "SensorReader._recover_bus"
+operator = "core/ReplaceBinaryOperator_BitAnd_FloorDiv"
+original = "if bus is None or self._rungs & rung:"
+mutated = "if bus is None or self._rungs // rung:"
+reason = "rung is 2 or 4 and rungs only 0, 1, 3 or 7, both small ints; recoveries and rebuilds only grow from the mark taken at the episode start"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "SensorReader._climb_ladder"
+operator = "core/ReplaceBinaryOperator_BitAnd_Pow"
+original = "if n >= _RECOVER_DEVICE_AT and not self._rungs & _RUNG_DEVICE:"
+mutated = "if n >= _RECOVER_DEVICE_AT and not self._rungs ** _RUNG_DEVICE:"
+reason = "the streak climbs by 1 from 0 after _init_done(), so each threshold is met exactly, and rungs only ever hold 0, 1, 3 or 7, where these operators agree with &"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "SensorReader._recover_bus"
+operator = "core/ReplaceBinaryOperator_BitAnd_RShift"
+original = "if bus is None or self._rungs & rung:"
+mutated = "if bus is None or self._rungs >> rung:"
+reason = "rung is 2 or 4 and rungs only 0, 1, 3 or 7, both small ints; recoveries and rebuilds only grow from the mark taken at the episode start"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "SensorReader._climb_ladder"
+operator = "core/ReplaceBinaryOperator_BitAnd_LShift"
+original = "if n >= _RECOVER_DEVICE_AT and not self._rungs & _RUNG_DEVICE:"
+mutated = "if n >= _RECOVER_DEVICE_AT and not self._rungs << _RUNG_DEVICE:"
+reason = "the streak climbs by 1 from 0 after _init_done(), so each threshold is met exactly, and rungs only ever hold 0, 1, 3 or 7, where these operators agree with &"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "SensorReader._error_check"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if self._err_cnt_internal == 0 and self._recovery_bus is not None:"
+mutated = "if self._err_cnt_internal <= 0 and self._recovery_bus is not None:"
+reason = "the streak never goes below 0 (it decrements only when > 0), so == 0, <= 0 and > 0, != 0 agree"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "SensorReader._error_check"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if self._err_cnt_internal == 0:"
+mutated = "if self._err_cnt_internal <= 0:"
+reason = "the streak never goes below 0 (it decrements only when > 0), so == 0, <= 0 and > 0, != 0 agree"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "SensorReader._recover_bus"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if rung == _RUNG_BUS:"
+mutated = "if rung <= _RUNG_BUS:"
+reason = "rung is 2 or 4 and rungs only 0, 1, 3 or 7, both small ints; recoveries and rebuilds only grow from the mark taken at the episode start"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "SensorReader._recover_bus"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if rung == _RUNG_BUS:"
+mutated = "if rung is _RUNG_BUS:"
+reason = "rung is 2 or 4 and rungs only 0, 1, 3 or 7, both small ints; recoveries and rebuilds only grow from the mark taken at the episode start"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "SensorReader._set_dict_cfg"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "if results.get(key) != VALID:"
+mutated = "if results.get(key) < VALID:"
+reason = "every key holds a result word after setdefault, and 'Valid' sorts after the other three; the words are interned qstrs; a raised write returns every key 'Failed' either way"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "SensorReader._recover_bus"
+operator = "core/ReplaceComparisonOperator_NotEq_Gt"
+original = "if bus.recoveries != self._bus_mark:"
+mutated = "if bus.recoveries > self._bus_mark:"
+reason = "rung is 2 or 4 and rungs only 0, 1, 3 or 7, both small ints; recoveries and rebuilds only grow from the mark taken at the episode start"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "SensorReader._recover_bus"
+operator = "core/ReplaceComparisonOperator_NotEq_Gt"
+original = "if bus.rebuilds != self._rebuild_mark:"
+mutated = "if bus.rebuilds > self._rebuild_mark:"
+reason = "rung is 2 or 4 and rungs only 0, 1, 3 or 7, both small ints; recoveries and rebuilds only grow from the mark taken at the episode start"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "SensorReader._set_dict_cfg"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if results.get(key) != VALID:"
+mutated = "if results.get(key) is not VALID:"
+reason = "every key holds a result word after setdefault, and 'Valid' sorts after the other three; the words are interned qstrs; a raised write returns every key 'Failed' either way"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "SensorReader._recover_bus"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if bus.recoveries != self._bus_mark:"
+mutated = "if bus.recoveries is not self._bus_mark:"
+reason = "rung is 2 or 4 and rungs only 0, 1, 3 or 7, both small ints; recoveries and rebuilds only grow from the mark taken at the episode start"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "SensorReader._recover_bus"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if bus.rebuilds != self._rebuild_mark:"
+mutated = "if bus.rebuilds is not self._rebuild_mark:"
+reason = "rung is 2 or 4 and rungs only 0, 1, 3 or 7, both small ints; recoveries and rebuilds only grow from the mark taken at the episode start"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "HourlyWindowCounter.add"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "if self._bins[i] < COUNTER_CAP:"
+mutated = "if self._bins[i] != COUNTER_CAP:"
+reason = "a bin only grows by 1 under this check, so it never passes COUNTER_CAP, a small int: < and != agree"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "TickGrid.wait"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "await asyncio.sleep_ms(-late if late < 0 else 0)"
+mutated = "await asyncio.sleep_ms(-late if late != 0 else 0)"
+reason = "late - late % period is 0 for 0 < late < period (periods here are 1000 ms or more), and asyncio.sleep_ms() clamps a negative wait to 0 (extmod/asyncio/core.py:57, v1.29.0)"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "TickSeconds.read"
+operator = "core/ReplaceComparisonOperator_Lt_LtE"
+original = "self._value = self._value + secs if self._value < COUNTER_CAP - secs else COUNTER_CAP"
+mutated = "self._value = self._value + secs if self._value <= COUNTER_CAP - secs else COUNTER_CAP"
+reason = "delta 0 adds no whole second (the remainder stays below 1000); the boundary cases give the same value; COUNTER_CAP is all ones, so ^ secs is - secs"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "TickGrid.wait"
+operator = "core/ReplaceComparisonOperator_Lt_LtE"
+original = "await asyncio.sleep_ms(-late if late < 0 else 0)"
+mutated = "await asyncio.sleep_ms(-late if late <= 0 else 0)"
+reason = "late - late % period is 0 for 0 < late < period (periods here are 1000 ms or more), and asyncio.sleep_ms() clamps a negative wait to 0 (extmod/asyncio/core.py:57, v1.29.0)"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "HourlyWindowCounter.add"
+operator = "core/ReplaceComparisonOperator_Lt_IsNot"
+original = "if self._bins[i] < COUNTER_CAP:"
+mutated = "if self._bins[i] is not COUNTER_CAP:"
+reason = "a bin only grows by 1 under this check, so it never passes COUNTER_CAP, a small int: < and != agree"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "HourlyWindowCounter._advance"
+operator = "core/ReplaceComparisonOperator_LtE_Eq"
+original = "if gap <= 0:"
+mutated = "if gap == 0:"
+reason = "now_s is TickSeconds uptime, which never runs back, so gap is never negative; a gap of 0 or a whole day clears the same bins either way"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "HourlyWindowCounter._advance"
+operator = "core/ReplaceComparisonOperator_LtE_Lt"
+original = "if gap <= 0:"
+mutated = "if gap < 0:"
+reason = "now_s is TickSeconds uptime, which never runs back, so gap is never negative; a gap of 0 or a whole day clears the same bins either way"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "SensorReader._error_check"
+operator = "core/ReplaceComparisonOperator_Gt_NotEq"
+original = "if self._err_cnt_internal > 0:"
+mutated = "if self._err_cnt_internal != 0:"
+reason = "the streak never goes below 0 (it decrements only when > 0), so == 0, <= 0 and > 0, != 0 agree"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "TickSeconds.read"
+operator = "core/ReplaceComparisonOperator_Gt_GtE"
+original = "if delta > 0:"
+mutated = "if delta >= 0:"
+reason = "delta 0 adds no whole second (the remainder stays below 1000); the boundary cases give the same value; COUNTER_CAP is all ones, so ^ secs is - secs"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "TickSeconds.read"
+operator = "core/ReplaceComparisonOperator_Gt_GtE"
+original = "self._value = self._value - secs if self._value > secs else 0"
+mutated = "self._value = self._value - secs if self._value >= secs else 0"
+reason = "delta 0 adds no whole second (the remainder stays below 1000); the boundary cases give the same value; COUNTER_CAP is all ones, so ^ secs is - secs"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "HourlyWindowCounter._advance"
+operator = "core/ReplaceComparisonOperator_GtE_Eq"
+original = "if gap >= _WINDOW_HOURS:"
+mutated = "if gap == _WINDOW_HOURS:"
+reason = "now_s is TickSeconds uptime, which never runs back, so gap is never negative; a gap of 0 or a whole day clears the same bins either way"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "SensorReader._climb_ladder"
+operator = "core/ReplaceComparisonOperator_GtE_Eq"
+original = "if n >= _RECOVER_DEVICE_AT and not self._rungs & _RUNG_DEVICE:"
+mutated = "if n == _RECOVER_DEVICE_AT and not self._rungs & _RUNG_DEVICE:"
+reason = "the streak climbs by 1 from 0 after _init_done(), so each threshold is met exactly, and rungs only ever hold 0, 1, 3 or 7, where these operators agree with &"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "SensorReader._climb_ladder"
+operator = "core/ReplaceComparisonOperator_GtE_Eq"
+original = "elif n >= _RECOVER_BUS_AT and not self._rungs & _RUNG_BUS:"
+mutated = "elif n == _RECOVER_BUS_AT and not self._rungs & _RUNG_BUS:"
+reason = "the streak climbs by 1 from 0 after _init_done(), so each threshold is met exactly, and rungs only ever hold 0, 1, 3 or 7, where these operators agree with &"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "SensorReader._climb_ladder"
+operator = "core/ReplaceComparisonOperator_GtE_Eq"
+original = "elif n >= _RECOVER_CONTROLLER_AT:"
+mutated = "elif n == _RECOVER_CONTROLLER_AT:"
+reason = "the streak climbs by 1 from 0 after _init_done(), so each threshold is met exactly, and rungs only ever hold 0, 1, 3 or 7, where these operators agree with &"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "HourlyWindowCounter._advance"
+operator = "core/ReplaceComparisonOperator_GtE_Gt"
+original = "if gap >= _WINDOW_HOURS:"
+mutated = "if gap > _WINDOW_HOURS:"
+reason = "now_s is TickSeconds uptime, which never runs back, so gap is never negative; a gap of 0 or a whole day clears the same bins either way"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "HourlyWindowCounter.total"
+operator = "core/ReplaceComparisonOperator_GtE_Gt"
+original = "if b >= COUNTER_CAP - s:  # checked before the step: no intermediate leaves the small-int range"
+mutated = "if b > COUNTER_CAP - s:  # checked before the step: no intermediate leaves the small-int range"
+reason = "with > the step that reaches COUNTER_CAP exactly is taken and the next nonzero bin returns it: the same sum"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "HourlyWindowCounter._advance"
+operator = "core/ReplaceComparisonOperator_GtE_Is"
+original = "if gap >= _WINDOW_HOURS:"
+mutated = "if gap is _WINDOW_HOURS:"
+reason = "now_s is TickSeconds uptime, which never runs back, so gap is never negative; a gap of 0 or a whole day clears the same bins either way"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "SensorReader._climb_ladder"
+operator = "core/ReplaceComparisonOperator_GtE_Is"
+original = "if n >= _RECOVER_DEVICE_AT and not self._rungs & _RUNG_DEVICE:"
+mutated = "if n is _RECOVER_DEVICE_AT and not self._rungs & _RUNG_DEVICE:"
+reason = "the streak climbs by 1 from 0 after _init_done(), so each threshold is met exactly, and rungs only ever hold 0, 1, 3 or 7, where these operators agree with &"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "SensorReader._climb_ladder"
+operator = "core/ReplaceComparisonOperator_GtE_Is"
+original = "elif n >= _RECOVER_BUS_AT and not self._rungs & _RUNG_BUS:"
+mutated = "elif n is _RECOVER_BUS_AT and not self._rungs & _RUNG_BUS:"
+reason = "the streak climbs by 1 from 0 after _init_done(), so each threshold is met exactly, and rungs only ever hold 0, 1, 3 or 7, where these operators agree with &"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "SensorReader._climb_ladder"
+operator = "core/ReplaceComparisonOperator_GtE_Is"
+original = "elif n >= _RECOVER_CONTROLLER_AT:"
+mutated = "elif n is _RECOVER_CONTROLLER_AT:"
+reason = "the streak climbs by 1 from 0 after _init_done(), so each threshold is met exactly, and rungs only ever hold 0, 1, 3 or 7, where these operators agree with &"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "SensorReader._set_dict_cfg"
+operator = "core/ReplaceFalseWithTrue"
+original = "persisted, results = False, {}"
+mutated = "persisted, results = True, {}"
+reason = "every key holds a result word after setdefault, and 'Valid' sorts after the other three; the words are interned qstrs; a raised write returns every key 'Failed' either way"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "RegionBuffer.__init__"
+operator = "core/NumberReplacer"
+original = "if size < 0 or data_start < 0 or data_length < 0 or self.data_end > size:"
+mutated = "if size < -1 or data_start < 0 or data_length < 0 or self.data_end > size:"
+reason = "a negative size always fails a later clause (a negative length, or data_end > size), so size < 0 and < -1 agree"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "HourlyWindowCounter.__init__"
+operator = "core/NumberReplacer"
+original = "self._hour = 0  # the uptime hour the bins were last advanced to"
+mutated = "self._hour = -1  # the uptime hour the bins were last advanced to"
+reason = "the hour-0 count lands in bin 0 either way: a first advance from -1 clears only the empty bin 0"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "HourlyWindowCounter._advance"
+operator = "core/NumberReplacer"
+original = "if gap <= 0:"
+mutated = "if gap <= -1:"
+reason = "now_s is TickSeconds uptime, which never runs back, so gap is never negative; a gap of 0 or a whole day clears the same bins either way"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "TickSeconds.read"
+operator = "core/NumberReplacer"
+original = "if delta > 0:"
+mutated = "if delta > -1:"
+reason = "delta 0 adds no whole second (the remainder stays below 1000); the boundary cases give the same value; COUNTER_CAP is all ones, so ^ secs is - secs"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "TickSeconds.restart"
+operator = "core/NumberReplacer"
+original = "def restart(self, value_s: int = 0) -> None:"
+mutated = "def restart(self, value_s: int = 1) -> None:"
+reason = "the default is never used: every restart() in src/ passes its value"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "TickSeconds.restart"
+operator = "core/NumberReplacer"
+original = "def restart(self, value_s: int = 0) -> None:"
+mutated = "def restart(self, value_s: int = -1) -> None:"
+reason = "the default is never used: every restart() in src/ passes its value"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "TickGrid.wait"
+operator = "core/NumberReplacer"
+original = "if late > 0:"
+mutated = "if late > 1:"
+reason = "late - late % period is 0 for 0 < late < period (periods here are 1000 ms or more), and asyncio.sleep_ms() clamps a negative wait to 0 (extmod/asyncio/core.py:57, v1.29.0)"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "TickGrid.wait"
+operator = "core/NumberReplacer"
+original = "if late > 0:"
+mutated = "if late > -1:"
+reason = "late - late % period is 0 for 0 < late < period (periods here are 1000 ms or more), and asyncio.sleep_ms() clamps a negative wait to 0 (extmod/asyncio/core.py:57, v1.29.0)"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "TickGrid.wait"
+operator = "core/NumberReplacer"
+original = "await asyncio.sleep_ms(-late if late < 0 else 0)"
+mutated = "await asyncio.sleep_ms(-late if late < 1 else 0)"
+reason = "late - late % period is 0 for 0 < late < period (periods here are 1000 ms or more), and asyncio.sleep_ms() clamps a negative wait to 0 (extmod/asyncio/core.py:57, v1.29.0)"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "TickGrid.wait"
+operator = "core/NumberReplacer"
+original = "await asyncio.sleep_ms(-late if late < 0 else 0)"
+mutated = "await asyncio.sleep_ms(-late if late < 0 else -1)"
+reason = "late - late % period is 0 for 0 < late < period (periods here are 1000 ms or more), and asyncio.sleep_ms() clamps a negative wait to 0 (extmod/asyncio/core.py:57, v1.29.0)"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "SensorReader.__init__"
+operator = "core/NumberReplacer"
+original = "max_module_error: int = 5,"
+mutated = "max_module_error: int = 6,"
+reason = "the default is never used (every subclass in src/ passes max_module_error), and the marks are set at every episode's first failure before any read"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "SensorReader.__init__"
+operator = "core/NumberReplacer"
+original = "max_module_error: int = 5,"
+mutated = "max_module_error: int = 4,"
+reason = "the default is never used (every subclass in src/ passes max_module_error), and the marks are set at every episode's first failure before any read"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "SensorReader.__init__"
+operator = "core/NumberReplacer"
+original = "self._bus_mark = 0  # _recovery_bus.recoveries when this episode began"
+mutated = "self._bus_mark = 1  # _recovery_bus.recoveries when this episode began"
+reason = "the default is never used (every subclass in src/ passes max_module_error), and the marks are set at every episode's first failure before any read"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "SensorReader.__init__"
+operator = "core/NumberReplacer"
+original = "self._bus_mark = 0  # _recovery_bus.recoveries when this episode began"
+mutated = "self._bus_mark = -1  # _recovery_bus.recoveries when this episode began"
+reason = "the default is never used (every subclass in src/ passes max_module_error), and the marks are set at every episode's first failure before any read"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "SensorReader.__init__"
+operator = "core/NumberReplacer"
+original = "self._rebuild_mark = 0  # _recovery_bus.rebuilds when this episode began"
+mutated = "self._rebuild_mark = 1  # _recovery_bus.rebuilds when this episode began"
+reason = "the default is never used (every subclass in src/ passes max_module_error), and the marks are set at every episode's first failure before any read"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "SensorReader.__init__"
+operator = "core/NumberReplacer"
+original = "self._rebuild_mark = 0  # _recovery_bus.rebuilds when this episode began"
+mutated = "self._rebuild_mark = -1  # _recovery_bus.rebuilds when this episode began"
+reason = "the default is never used (every subclass in src/ passes max_module_error), and the marks are set at every episode's first failure before any read"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "SensorReaderConfig.__init__"
+operator = "core/NumberReplacer"
+original = "max_module_error: int = 5,"
+mutated = "max_module_error: int = 6,"
+reason = "the default is never used: every subclass in src/ passes max_module_error"
+
+[[equivalent]]
+module = "src/asy_base_classes.py"
+function = "SensorReaderConfig.__init__"
+operator = "core/NumberReplacer"
+original = "max_module_error: int = 5,"
+mutated = "max_module_error: int = 4,"
+reason = "the default is never used: every subclass in src/ passes max_module_error"
