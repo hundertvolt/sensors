@@ -220,7 +220,8 @@ def test_a_warning_number_beyond_its_sub_range_is_not_recorded() -> None:
     # wrnno=200 lands past _MAX_WRN (0xFF) once _NO_WRN is added: counted, no slot, never folded into the error range.
     hist = PrintLogHistory(history_length=2)
     hist.wrn_s("w", wrnno=200)
-    assert (hist._err_count, list(hist.history)) == (1, [0, 0])
+    assert hist._err_count == 1
+    assert list(hist.history) == [0, 0]
 
 
 def test_get_log_reports_the_top_code_of_each_sub_range() -> None:

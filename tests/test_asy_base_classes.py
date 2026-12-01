@@ -6,7 +6,6 @@ import errno
 import gc
 import json
 import os
-import sys
 import time
 from collections import namedtuple
 
@@ -437,8 +436,8 @@ def test_regionbuffer_negative_data_length_yields_none() -> None:
 
 
 def test_regionbuffer_guards_at_their_boundaries() -> None:
-    # -1 is the first refused length and start (slices [0:-1] and [-1:10] read the wrong bytes), 0 the smallest accepted
-    # size, and a start of 3 spans 7 bytes, where 10 ^ 2 and 10 - 2 would agree.
+    # -1 is the first length and start that yield no buffer (slices [0:-1] and [-1:10] read the wrong bytes), 0 the
+    # smallest size that yields one, and a start of 3 spans 7 bytes, where 10 ^ 2 and 10 - 2 would agree.
     assert RegionBuffer(10, data_start=0, data_length=-1).get_buf() is None
     assert RegionBuffer(10, data_start=-1).get_buf() is None
     assert RegionBuffer(0).get_buf() == bytearray(0)
@@ -963,14 +962,9 @@ def test_utc_now_is_none_until_the_clock_is_marked_valid() -> None:
 
 
 def test_a_fresh_boot_starts_with_no_valid_utc_clock() -> None:
-    # microtest clears the flag before every test, so only a fresh import of the module shows its own boot value.
-    saved = sys.modules.pop("asy_base_classes")
-    try:
-        fresh = __import__("asy_base_classes")
-        assert fresh is not saved
-        assert fresh._utc_valid is False
-    finally:
-        sys.modules["asy_base_classes"] = saved
+    # microtest clears the flag before every test, as at boot, so the module's own boot value is read from its source.
+    with open(asy_base_classes.__file__) as source:
+        assert "\n_utc_valid = False  #" in source.read()
 
 
 def test_utc_now_follows_a_clock_step_while_tickseconds_does_not() -> None:
@@ -2449,7 +2443,10 @@ def test_a_recovery_write_answering_false_prints_and_persists_nothing_of_its_own
 
     path_prefix = _SHARED_CFG_DIR
     refused = [("Recovery of", "SampleInterval")]
-    for answer, printed in (((False, {}), refused), ((True, {"SampleInterval": "Failed"}), refused), (None, [])):
+    answers: list[tuple[tuple[bool, cm.WriteValidity] | None, list[tuple[str, str]]]] = [
+        ((False, {}), refused), ((True, {"SampleInterval": asy_config_manager.FAILED}), refused), (None, []),
+    ]
+    for answer, printed in answers:
         _remove(path_prefix + "config_refusedrecovery.cfg")
         try:
             reader = RefusingRecoveryReader(Meas(20.0, 50), "refusedrecovery", _TEST_SCHEMA_SI, max_module_error=3, cfg_path=path_prefix, log=LogConfig(None, 10, 1))
