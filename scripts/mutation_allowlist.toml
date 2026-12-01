@@ -1412,3 +1412,20 @@ original = "if raw == bytes([raw[0]]) * len(raw) and raw[0] in (0x00, 0xFF):"
 mutated = "if raw == bytes([raw[ 1]]) * len(raw) and raw[0] in (0x00, 0xFF):"
 before = "if raw == bytes([raw["
 reason = "a block equals one byte repeated only if it is uniform, and then raw[1] is raw[0]"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_I2C._read"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "adc_p = data[3] << 16 | data[2] << 8 | data[1]"
+mutated = "adc_p = data[3] << 16 ^ data[2] << 8 | data[1]"
+before = "adc_p = data[3] << 16"
+reason = "data[3] << 16 and data[2] << 8 share no set bit (one byte each), so ^ and | agree"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "<module>"
+operator = "core/NumberReplacer"
+original = "_COMP_FALLBACK = const((0.0, 0.0, 0.0, 15.0))"
+mutated = "_COMP_FALLBACK = const((0.0, 0.0, 0.0, 14.0))"
+reason = "the mean temperature reaches only pressure_at_height(), whose height is the fallback's -0.0 here: exp(0) leaves p unchanged"

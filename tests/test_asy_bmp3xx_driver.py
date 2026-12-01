@@ -786,6 +786,20 @@ def test_read_accepts_1245_hpa_and_rejects_85_5_degc() -> None:
         assert accepted is inside, (adc_p, adc_t)
 
 
+def test_read_rejects_a_fraction_of_a_hpa_past_1250() -> None:
+    # adc_p 5719538 gives 1250.4999505 hPa (DS001 9.3, worked in CPython): past Table 2's maximum, not rounded into it.
+    i2c, bmp = ready_bmp()
+    seed_calibration(i2c)
+    seed_data(i2c, _adc_to_data6(5719538, _ADC_T))
+    run(bmp._read_coefficients())
+    try:
+        run(bmp._read())
+        accepted = True
+    except ValueError:
+        accepted = False
+    assert accepted is False
+
+
 def test_read_names_the_status_byte_it_read_when_no_data_is_ready() -> None:
     i2c, bmp = ready_bmp()
     seed_status(i2c, 0x00)
@@ -1012,6 +1026,14 @@ def test_read_and_snapshot_refuse_each_reserved_encoding_in_each_field() -> None
             except IndexError:
                 message = "IndexError"
             assert "OSR register read back" in message or "reserved encoding" in message, (hex(osr), message)
+
+
+def test_set_filter_coefficient_writes_only_config_bits_3_to_1() -> None:
+    # DS001 Table 44: iir_filter is CONFIG bits 3..1; the bits above it read back as they were (coef_3 is encoding 010).
+    i2c, bmp = ready_bmp()
+    fake(i2c).registers[(_ADDR, _REGISTER_CONFIG)] = bytearray([0xF0])
+    run(bmp.set_filter_coefficient(3))
+    assert fake(i2c).registers[(_ADDR, _REGISTER_CONFIG)][0] == 0xF0 | 0b010 << 1
 
 
 def test_get_filter_coefficient_decodes_only_config_bits_3_to_1() -> None:
