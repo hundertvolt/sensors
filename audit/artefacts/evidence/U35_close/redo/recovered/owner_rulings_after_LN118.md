@@ -1903,3 +1903,7 @@ Not to forget - don't drop real features and don't introduce or reintroduce gaps
 ## 2026-12-01 05:20:59 UTC - mutation pilot: asy_base_classes continuation
 "Do as you recommended"
 (Answers how asy_base_classes continues after its session stopped at the 2 h background-run limit with 691 mutants pending: the recommendation was to resume it in runs under 2 hours each, about 4 more, then triage all its survivors together.)
+
+## 2026-12-01 14:42:54 UTC - mutation pilot: rest of the shared base
+"Push the already achieved results to be sure, then go on with the rest of the shared base"
+(Answers whether step 1 continues after the first block, asy_print_log and asy_base_classes triaged: the recommendation was the rest of the shared base in the agreed order, asy_api_response first, same triage depth, report at the UART-pair checkpoint.)
