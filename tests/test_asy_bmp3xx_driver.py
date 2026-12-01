@@ -406,6 +406,15 @@ def test_read_coefficients_accepts_plausible_non_uniform_data() -> None:
 # ---------------------------------------------------------------------------
 
 
+def test_read_coefficients_accepts_a_varied_block_that_starts_with_0x00_or_0xff() -> None:
+    # Only a block of one repeated 0x00 or 0xFF is implausible; a real trim block may start with either byte.
+    for first in (0x00, 0xFF):
+        i2c, bmp = _make_bmp()
+        seed_calibration(i2c, raw=bytes([first]) + _CAL_RAW[1:])
+        run(bmp._read_coefficients())  # must not raise
+        assert bmp._pressure_calib[4] == 30462 * 8
+
+
 def test_reset_writes_softreset_at_once_reading_no_status() -> None:
     # No cmd_rdy wait before 0xB6 (legacy wrote it unchecked; DS001 bounds none): a STATUS that never reports cmd_rdy
     # is not read at all, and the reset still writes, settles and checks ERR_REG.
@@ -682,6 +691,41 @@ def test_get_pressure_altitude_computes_a_plausible_value_at_default_sea_level_p
     assert altitude > 1000.0
 
 
+def test_get_pressure_altitude_is_the_noaa_formula_over_1013_25_hpa() -> None:
+    # 44307.7 * (1 - (713.765147356092 / 1013.25) ** 0.190284), worked in CPython from the NOAA sheet's formula.
+    i2c, bmp = ready_bmp()
+    seed_calibration(i2c)
+    seed_data(i2c, _adc_to_data6(_ADC_P, _ADC_T))
+    run(bmp._read_coefficients())
+    assert abs(run(bmp.get_pressure_altitude()) - 2857.6221516976384) < 1e-6
+
+
+def test_read_applies_p4_and_p8_as_the_datasheet_scales_them() -> None:
+    # _CAL_RAW with NVM_PAR_P4 = 100 and NVM_PAR_P8 = 50 (DS001 9.1: / 2**37, / 2**15), its 9.3 formula worked in CPython.
+    i2c, bmp = ready_bmp()
+    seed_calibration(i2c, raw=struct.pack("<HHbhhbbHHbbhbb", 28617, 26074, -10, -3944, -10416, 26, 100, 30462, 120, 4, 50, 4285, 22, -60))
+    seed_data(i2c, _adc_to_data6(_ADC_P, _ADC_T))
+    run(bmp._read_coefficients())
+    pressure, temperature = run(bmp._read())
+    assert abs(temperature - _EXPECTED_TEMPERATURE) < 1e-6
+    assert abs(pressure / 100 - 715.5091440048395) < 1e-6
+
+
+def test_read_checks_the_operating_range_in_hpa_at_both_edges() -> None:
+    # adc_p 10274910 gives 301.0000354 hPa, 5717129 gives 1251.0001098 hPa (DS001 9.3, worked in CPython): in, then out.
+    for adc_p, inside in ((10274910, True), (5717129, False)):
+        i2c, bmp = ready_bmp()
+        seed_calibration(i2c)
+        seed_data(i2c, _adc_to_data6(adc_p, _ADC_T))
+        run(bmp._read_coefficients())
+        try:
+            run(bmp._read())
+            accepted = True
+        except ValueError:
+            accepted = False
+        assert accepted is inside, adc_p
+
+
 # ---------------------------------------------------------------------------
 # Oversampling / filter coefficient get/set - value validation, round trips,
 # and the shared-OSR-register read-modify-write race fix
@@ -846,6 +890,37 @@ def test_get_filter_coefficient_propagates_bus_busy_fault() -> None:
         raised = False
     except OSError as e:
         raised = e.errno == errno_mod.ETIMEDOUT
+    assert raised
+
+
+def test_read_refuses_a_reserved_encoding_in_either_osr_field_with_oserror() -> None:
+    # DS001 4.3.17: osr_p (bits 0-2) and osr_t (bits 3-5) document encodings 0-5 only; 6 and 7 are reserved.
+    for osr in (0x06, 0x30, 0x38):
+        i2c, bmp = ready_bmp()
+        seed_calibration(i2c)
+        seed_data(i2c, _adc_to_data6(_ADC_P, _ADC_T))
+        run(bmp._read_coefficients())
+        fake(i2c).registers[(_ADDR, _REGISTER_OSR)] = bytearray([osr])
+        try:
+            run(bmp._read())
+            raised = False
+        except OSError as e:
+            raised = "OSR register read back" in str(e)
+        except IndexError:
+            raised = False
+        assert raised, hex(osr)
+
+
+def test_get_config_snapshot_refuses_a_reserved_temperature_osr_encoding() -> None:
+    i2c, bmp = ready_bmp()
+    fake(i2c).registers[(_ADDR, _REGISTER_OSR)] = bytearray([0x38])  # osr_t = 7, reserved (DS001 4.3.17)
+    try:
+        run(bmp.get_config_snapshot())
+        raised = False
+    except OSError as e:
+        raised = "reserved encoding" in str(e)
+    except IndexError:
+        raised = False
     assert raised
 
 
@@ -1208,6 +1283,14 @@ def test_mean_atm_temp_below_minus_40_is_refused_and_minus_40_yields_a_sea_level
     slp = run(reader.get_data()).SLPres
     assert isinstance(slp, float)
     assert slp > _EXPECTED_PRESSURE_HPA  # reduced to sea level from 100 m above it
+
+
+def test_each_float_fields_upper_bound_is_legacys() -> None:
+    # Legacy sensortask's PUT bounds (PresOffset 500, TempOffset 10, SeaLevelOffset 5000, MeanAtmTemp 50), as literals.
+    _i2c, reader = _make_clean_reader("float_upper_bounds")
+    for name, hi in (("PresOffset", 500.0), ("TempOffset", 10.0), ("SeaLevelOffset", 5000.0), ("MeanAtmTemp", 50.0)):
+        assert run(reader.cfgmgr.write_config({name: hi}))[1] == {name: "Valid"}, name
+        assert run(reader.cfgmgr.write_config({name: hi + 0.5}))[1] == {name: "Invalid"}, name
 
 
 # ---------------------------------------------------------------------------

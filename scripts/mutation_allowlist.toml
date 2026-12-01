@@ -1076,3 +1076,76 @@ reason = "rh is a product and quotient of non-negative terms (abs_hum >= 0 is ch
 # ---- network lane ----
 
 # ---- drivers lane ----
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_*"
+original = "BMPResults = tuple[float | None, float | None, int | None]  # pressure, temperature, timestamp"
+mutated = "BMPResults = *"
+reason = "a type alias inside `if TYPE_CHECKING:`, which is False on MicroPython: the line never runs"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_Reader.__init__"
+operator = "core/NumberReplacer"
+original = "trigger_s: int = 1,"
+mutated = "trigger_s: int = 0,"
+reason = "_trigger_loop() compares the counter after its increment, so it is >= 1 and periods 0 and 1 fire on every tick"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_Reader.__init__"
+operator = "core/NumberReplacer"
+original = "max_module_error: int = 5,"
+mutated = "max_module_error: int = 6,"
+reason = "the generated modules always pass max_module_error=_MAX_MODULE_ERROR (buildgen/codegen.py), so the default never applies"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_Reader._apply_stored_config"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "if cfg_values is None or len(cfg_values) != _N_INT_CFG:"
+mutated = "if cfg_values is None or len(cfg_values) < _N_INT_CFG:"
+reason = "get_int_values() returns None or one value per key asked, always 4 here, so != 4 and < 4 are both False"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_Reader._apply_stored_config"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if cfg_values is None or len(cfg_values) != _N_INT_CFG:"
+mutated = "if cfg_values is None or len(cfg_values) is not _N_INT_CFG:"
+reason = "a length and 4 are small ints, one object on MicroPython, so != and is not agree"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_I2C._read"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if data[0] & _STATUS_DATA_READY != _STATUS_DATA_READY:  # a bus or chip fault: the conversion outran its maximum"
+mutated = "if data[0] & _STATUS_DATA_READY is not _STATUS_DATA_READY:  # a bus or chip fault: the conversion outran its maximum"
+reason = "both sides are small ints below 0x100, one object on MicroPython, so != and is not agree"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_I2C._read"
+operator = "core/NumberReplacer"
+original = "if not isinstance(osr, int) or osr & 0x07 >= len(_OSR_SETTINGS) or osr >> 3 & 0x07 >= len(_OSR_SETTINGS):"
+mutated = "if not isinstance(osr, int) or osr & 6 >= len(_OSR_SETTINGS) or osr >> 3 & 0x07 >= len(_OSR_SETTINGS):"
+reason = "osr & 6 >= 6 needs bits 1 and 2 set, exactly when osr & 7 is 6 or 7, so both reject the same encodings"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_I2C._read"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "adc_t = data[6] << 16 | data[5] << 8 | data[4]"
+mutated = "adc_t = data[6] << 16 | data[5] << 8 ^ data[4]"
+before = "adc_t = data[6] << 16 | data[5] << 8"
+reason = "data[5] << 8 has its low byte clear and data[4] is a byte, so the bits never overlap and ^ is |"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_I2C._read_coefficients"
+operator = "core/NumberReplacer"
+original = "if raw == bytes([raw[0]]) * len(raw) and raw[0] in (0x00, 0xFF):"
+mutated = "if raw == bytes([raw[0]]) * len(raw) and raw[ -1] in (0x00, 0xFF):"
+reason = "the right operand runs only when every byte equals raw[0], so raw[-1] is raw[0] there"
