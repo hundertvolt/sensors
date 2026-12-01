@@ -1163,7 +1163,7 @@ module = "src/asy_bmp3xx_driver.py"
 function = "_conversion_wait_ms"
 operator = "core/NumberReplacer"
 original = "return ((234 + 392 + 163 + 2020 * (osr_p + osr_t)) * 6 // 5 + 999) // 1000 + 1"
-mutated = "return ((235 + 392 + 163 + 2020 * (osr_p + osr_t)) * 6 // 5 + 999) // 1000 + 1"
+mutated = "return (( 235 + 392 + 163 + 2020 * (osr_p + osr_t)) * 6 // 5 + 999) // 1000 + 1"
 reason = "a 1 us change moves no result: all 36 oversampling pairs, the only arguments _read() passes, give the same whole ms"
 
 [[equivalent]]
@@ -1253,3 +1253,127 @@ operator = "core/ReplaceBinaryOperator_Div_FloorDiv"
 original = "coeff[0] / 2**-8.0,  # T1"
 mutated = "coeff[0] // 2**-8.0,  # T1"
 reason = "an unsigned 16-bit int times 256 is a whole number below 2**24, exact even in single precision, so its floor is itself"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_I2C._read_coefficients"
+operator = "core/ReplaceBinaryOperator_Div_FloorDiv"
+original = "coeff[7] / 2**-3.0,  # P5"
+mutated = "coeff[7] // 2**-3.0,  # P5"
+reason = "an unsigned 16-bit int times 8 is a whole number below 2**24, exact even in single precision, so its floor is itself"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_I2C._read"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "adc_p = data[3] << 16 | data[2] << 8 | data[1]"
+mutated = "adc_p = data[3] << 16 | data[2] << 8 ^ data[1]"
+before = "adc_p = data[3] << 16 | data[2] << 8"
+reason = "data[2] << 8 has its low 8 bits clear and data[1] is one byte, so ^ and | agree"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_I2C._read"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "adc_t = data[6] << 16 | data[5] << 8 | data[4]"
+mutated = "adc_t = data[6] << 16 ^ data[5] << 8 | data[4]"
+before = "adc_t = data[6] << 16"
+reason = "data[6] << 16 and data[5] << 8 share no set bit (one byte each), so ^ and | agree"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_Reader._read_bmp"
+operator = "core/ReplaceComparisonOperator_NotEq_Gt"
+original = "if values is None or len(values) != _N_FLOAT_CFG:"
+mutated = "if values is None or len(values) > _N_FLOAT_CFG:"
+reason = "get_float_values() returns None or one value per key asked, always 4 here, so the length test is never True"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_Reader._read_bmp"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "if values is None or len(values) != _N_FLOAT_CFG:"
+mutated = "if values is None or len(values) < _N_FLOAT_CFG:"
+reason = "get_float_values() returns None or one value per key asked, always 4 here, so the length test is never True"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_Reader._read_bmp"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if values is None or len(values) != _N_FLOAT_CFG:"
+mutated = "if values is None or len(values) is not _N_FLOAT_CFG:"
+reason = "get_float_values() returns None or one value per key asked, always 4 here, so the length test is never True"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_Reader._apply_stored_config"
+operator = "core/ReplaceComparisonOperator_NotEq_Gt"
+original = "if cfg_values is None or len(cfg_values) != _N_INT_CFG:"
+mutated = "if cfg_values is None or len(cfg_values) > _N_INT_CFG:"
+reason = "get_int_values() returns None or one value per key asked, always 4 here, so != 4 and > 4 are both False"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_Reader._store_bmp"
+operator = "core/ReplaceOrWithAnd"
+original = "if results[0] is None or results[1] is None:"
+mutated = "if results[0] is None and results[1] is None:"
+before = "if results[0] is None"
+reason = "its one caller passes _read_bmp()'s result, whose pressure and temperature are both set or both None"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_Reader._read_loop"
+operator = "core/NumberReplacer"
+original = "if not await self._error_check(results, condition=results[0] is None):"
+mutated = "if not await self._error_check(results, condition=results[ 1] is None):"
+reason = "_read_bmp() sets pressure and temperature together from one unpack, or both None, so either one tells a failed read"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "<module>"
+operator = "core/NumberReplacer"
+original = "_COMP_FALLBACK = const((0.0, 0.0, 0.0, 15.0))"
+mutated = "_COMP_FALLBACK = const((0.0, 0.0, 0.0, 16.0))"
+reason = "the mean temperature reaches only pressure_at_height(), whose height is the fallback's -0.0 here: exp(0) leaves p unchanged"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_Reader.__init__"
+operator = "core/NumberReplacer"
+original = "self._trigger_counter = 0"
+mutated = "self._trigger_counter = -1"
+reason = "_trigger_loop() sets the counter to 0 before its first tick, and nothing else reads it"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_Reader.__init__"
+operator = "core/NumberReplacer"
+original = "self._trigger_counter = 0"
+mutated = "self._trigger_counter = 1"
+reason = "_trigger_loop() sets the counter to 0 before its first tick, and nothing else reads it"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_Reader.set_trigger_s"
+operator = "core/NumberReplacer"
+original = "secs = checked_int(value, _VAL_SAMPLE_INTERVAL[0])  # a whole number of seconds in range; bool, NaN, +-inf refused"
+mutated = "secs = checked_int(value, _VAL_SAMPLE_INTERVAL[ -1])  # a whole number of seconds in range; bool, NaN, +-inf refused"
+reason = "_VAL_SAMPLE_INTERVAL holds one schema row, so [-1] is [0]"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_I2C.__init__"
+operator = "core/NumberReplacer"
+original = "def __init__(self, i2c: I2C, address: int = 0x77) -> None:"
+mutated = "def __init__(self, i2c: I2C, address: int = 118) -> None:"
+reason = "its one constructor call (BMP3XX_Reader.__init__) always passes address=, so the default never applies"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_I2C._read_coefficients"
+operator = "core/NumberReplacer"
+original = "if raw == bytes([raw[0]]) * len(raw) and raw[0] in (0x00, 0xFF):"
+mutated = "if raw == bytes([raw[ -1]]) * len(raw) and raw[0] in (0x00, 0xFF):"
+before = "if raw == bytes([raw["
+reason = "a block equals one byte repeated only if it is uniform, and then raw[-1] is raw[0]"

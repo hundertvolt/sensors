@@ -448,6 +448,13 @@ def test_reset_succeeds_when_err_reg_clear() -> None:
     assert ("writeto", _ADDR, bytes([_REGISTER_CMD, 0xB6]), True) in fake(i2c).log
 
 
+def test_reset_fails_only_on_cmd_err_not_on_the_other_err_reg_bits() -> None:
+    # DS001 4.3.2: ERR_REG bit 1 is cmd_err; bit 2 (conf_err) says nothing about the reset command.
+    i2c, bmp = ready_bmp()
+    seed_err(i2c, 0x04)
+    run(bmp.reset())  # must not raise
+
+
 def test_reset_settles_the_reference_settle() -> None:
     # The one settle after 0xB6 is Bosch's reference 2 ms, in whole milliseconds.
     _, bmp = ready_bmp()
@@ -714,6 +721,15 @@ def test_get_pressure_altitude_is_the_noaa_formula_over_1013_25_hpa() -> None:
     assert abs(run(bmp.get_pressure_altitude()) - 2857.6221516976384) < 1e-6
 
 
+def test_get_pressure_altitude_is_negative_above_1013_25_hpa() -> None:
+    # adc_p 6444121 gives 1099.9999519 hPa; 44307.7 * (1 - (p / 1013.25) ** 0.190284), worked in CPython.
+    i2c, bmp = ready_bmp()
+    seed_calibration(i2c)
+    seed_data(i2c, _adc_to_data6(6444121, _ADC_T))
+    run(bmp._read_coefficients())
+    assert abs(run(bmp.get_pressure_altitude()) - -698.0277518586494) < 1e-3
+
+
 def test_read_applies_p4_and_p8_as_the_datasheet_scales_them() -> None:
     # _CAL_RAW with NVM_PAR_P4 = 100 and NVM_PAR_P8 = 50 (DS001 9.1: / 2**37, / 2**15), its 9.3 formula worked in CPython.
     i2c, bmp = ready_bmp()
@@ -753,6 +769,21 @@ def test_read_checks_the_temperature_floor_on_both_sides() -> None:
         except ValueError:
             accepted = False
         assert accepted is inside, adc_t
+
+
+def test_read_accepts_1245_hpa_and_rejects_85_5_degc() -> None:
+    # adc_p 5746028 gives 1244.9999869 hPa; adc_t 10865217 gives 85.5000238 degC at 485.9 hPa (DS001 9.2-9.3, CPython).
+    for adc_p, adc_t, inside in ((5746028, _ADC_T, True), (8300000, 10865217, False)):
+        i2c, bmp = ready_bmp()
+        seed_calibration(i2c)
+        seed_data(i2c, _adc_to_data6(adc_p, adc_t))
+        run(bmp._read_coefficients())
+        try:
+            run(bmp._read())
+            accepted = True
+        except ValueError:
+            accepted = False
+        assert accepted is inside, (adc_p, adc_t)
 
 
 def test_read_names_the_status_byte_it_read_when_no_data_is_ready() -> None:
@@ -962,6 +993,32 @@ def test_read_refuses_a_reserved_encoding_in_either_osr_field_with_oserror() -> 
         except IndexError:
             raised = False
         assert raised, hex(osr)
+
+
+def test_read_and_snapshot_refuse_each_reserved_encoding_in_each_field() -> None:
+    # DS001 4.3.17: encodings 6 and 7 of osr_p (bits 2..0) and osr_t (bits 5..3) are reserved.
+    for osr in (0x06, 0x07, 0x30, 0x38):
+        i2c, bmp = ready_bmp()
+        seed_calibration(i2c)
+        seed_data(i2c, _adc_to_data6(_ADC_P, _ADC_T))
+        run(bmp._read_coefficients())
+        fake(i2c).registers[(_ADDR, _REGISTER_OSR)] = bytearray([osr])
+        for call in (bmp._read, bmp.get_config_snapshot):
+            try:
+                run(call())
+                message = ""
+            except OSError as e:
+                message = str(e)
+            except IndexError:
+                message = "IndexError"
+            assert "OSR register read back" in message or "reserved encoding" in message, (hex(osr), message)
+
+
+def test_get_filter_coefficient_decodes_only_config_bits_3_to_1() -> None:
+    # DS001 Table 44 defines CONFIG bits 3..1 as iir_filter; bits 7..4 set beside coef_0 do not change it.
+    i2c, bmp = ready_bmp()
+    fake(i2c).registers[(_ADDR, _REGISTER_CONFIG)] = bytearray([0xF0])
+    assert run(bmp.get_filter_coefficient()) == 0
 
 
 def test_get_config_snapshot_refuses_a_reserved_temperature_osr_encoding() -> None:
@@ -1349,6 +1406,35 @@ def test_reader_addresses_0x77_when_the_toml_names_none() -> None:
 def test_mean_atm_temp_defaults_to_the_standard_atmospheres_15_degc() -> None:
     _i2c, reader = _make_clean_reader("mean_atm_temp_default")
     assert run(reader.get_dict_cfg())["BMP3XX"]["MeanAtmTemp"] == 15.0
+
+
+def test_each_offsets_lower_bound_is_legacys_and_mean_atm_temps_is_minus_40() -> None:
+    # Legacy sensortask's PUT floors (PresOffset -500, TempOffset -10, SeaLevelOffset -1000); MeanAtmTemp's is -40 degC.
+    _i2c, reader = _make_clean_reader("float_lower_bounds")
+    for name, lo in (("PresOffset", -500.0), ("TempOffset", -10.0), ("SeaLevelOffset", -1000.0), ("MeanAtmTemp", -40.0)):
+        assert run(reader.cfgmgr.write_config({name: lo}))[1] == {name: "Valid"}, name
+        assert run(reader.cfgmgr.write_config({name: lo - 0.5}))[1] == {name: "Invalid"}, name
+
+
+def test_the_three_offsets_default_to_zero() -> None:
+    _i2c, reader = _make_clean_reader("offset_defaults")
+    cfg = run(reader.get_dict_cfg())["BMP3XX"]
+    assert (cfg["PresOffset"], cfg["TempOffset"], cfg["SeaLevelOffset"]) == (0.0, 0.0, 0.0), cfg
+
+
+def test_store_bmp_reduces_to_sea_level_from_300_to_1250_hpa_inclusive() -> None:
+    # The barometric helper's domain (DS001 Table 2's range): both edges inside, half a hPa past either outside.
+    _i2c, reader = _make_clean_reader("slp_domain_edges")
+    for pressure, inside in ((300.0, True), (1250.0, True), (299.5, False), (1250.5, False)):
+        run(reader._store_bmp((pressure, 20.0, None)))
+        slp = run(reader.get_data()).SLPres
+        assert (slp == pressure) if inside else (slp is None), (pressure, slp)
+
+
+def test_a_compensated_pressure_above_1250_hpa_warns_like_one_below_300() -> None:
+    _i2c, reader = _make_clean_reader("slp_domain_warns_high")
+    run(reader._store_bmp((1250.5, 20.0, None)))
+    assert _count(reader, "W", "DERIVED_DOMAIN") == 1
 
 
 def test_each_float_fields_upper_bound_is_legacys() -> None:
