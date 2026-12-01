@@ -1048,3 +1048,27 @@ operator = "core/RemoveDecorator"
 original = "@property"
 mutated = "*"
 reason = "a Protocol inside `if TYPE_CHECKING:`, which is False on MicroPython: the line never runs"
+
+[[equivalent]]
+module = "src/math_helpers.py"
+function = "abs_humidity"
+operator = "core/ReplaceComparisonOperator_GtE_Gt"
+original = "if temperature >= 0.0:"
+mutated = "if temperature > 0.0:"
+reason = "at exactly 0 degC both coefficient pairs give 10 ** (a * 0 / b) = 1, so the branch taken there does not matter"
+
+[[equivalent]]
+module = "src/math_helpers.py"
+function = "rel_humidity"
+operator = "core/ReplaceComparisonOperator_GtE_Gt"
+original = "if temperature >= 0.0:"
+mutated = "if temperature > 0.0:"
+reason = "at exactly 0 degC both coefficient pairs give 10 ** (a * 0 / b) = 1, so the branch taken there does not matter"
+
+[[equivalent]]
+module = "src/math_helpers.py"
+function = "rel_humidity"
+operator = "core/NumberReplacer"
+original = "return max(0.0, min(100.0, rh))"
+mutated = "return max( -1.0, min(100.0, rh))"
+reason = "rh is a product and quotient of non-negative terms (abs_hum >= 0 is checked, T + 273.15 > 0), so it is never below 0"

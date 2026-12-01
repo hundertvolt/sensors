@@ -106,6 +106,13 @@ def test_dew_point_valid_water_branch() -> None:
     assert 12.0 < result < 15.0
 
 
+def test_dew_point_matches_hand_worked_values_on_both_branches() -> None:
+    # Td = c ((a T)/(c + T) + ln(RH/100)) / (a c/(c + T) - ln(RH/100)): water a 17.625, c 243.04 from 0 degC up, ice
+    # a 22.46, c 272.62 below. 25 degC, 50 %: 13.8576 (published 13.9); the branches differ by about 1 degC at the switch.
+    for temperature, humidity, expected in ((25.0, 50.0, 13.8576), (0.0, 50.0, -9.1965), (0.5, 50.0, -8.7336), (-0.5, 50.0, -8.6321), (-10.0, 80.0, -12.4896)):
+        assert approx(present(mh.dew_point(temperature, humidity)), expected, tol=1e-3), (temperature, humidity)
+
+
 def test_dew_point_valid_ice_branch() -> None:
     result = mh.dew_point(-10.0, 80.0)
     assert result is not None
@@ -253,6 +260,13 @@ def test_abs_humidity_matches_hand_worked_values() -> None:
     assert approx(present(mh.abs_humidity(-0.1, 100.0)), 4.8118, tol=1e-4)
 
 
+def test_abs_humidity_switches_its_coefficient_pair_at_0_degc() -> None:
+    # Near the switch the two pairs differ by about 3e-4 g/m3 at 0.9 degC: 0.9 degC, 100 % is 5.15486 on the water
+    # pair (5.15454 on the other), -0.9 degC is 4.55216 on the below-zero pair (4.55185 on the other).
+    assert approx(present(mh.abs_humidity(0.9, 100.0)), 5.15486, tol=1e-4)
+    assert approx(present(mh.abs_humidity(-0.9, 100.0)), 4.55216, tol=1e-4)
+
+
 def test_abs_humidity_zero_humidity_is_zero() -> None:
     result = mh.abs_humidity(20.0, 0.0)
     assert result is not None
@@ -301,6 +315,13 @@ def test_rel_humidity_round_trips_each_hand_worked_vector() -> None:
         rh = mh.rel_humidity(temperature, mh.abs_humidity(temperature, humidity))
         assert rh is not None
         assert approx(rh, humidity, tol=0.01)
+
+
+def test_rel_humidity_matches_hand_worked_values_below_saturation() -> None:
+    # The inverse with the same pairs, at values the 100 % clamp cannot hide: 0.9 degC, 5.0 g/m3 is 96.9959 % (97.0018
+    # on the other pair), -0.9 degC, 4.5 g/m3 98.8542 % (98.8610), -10 degC, 2.0 g/m3 84.9096 % (85.0129).
+    for temperature, abs_hum, expected in ((0.9, 5.0, 96.9959), (-0.9, 4.5, 98.8542), (-10.0, 2.0, 84.9096)):
+        assert approx(present(mh.rel_humidity(temperature, abs_hum)), expected, tol=1e-3), (temperature, abs_hum)
 
 
 def test_rel_humidity_clamps_to_0_100() -> None:
