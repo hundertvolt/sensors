@@ -1073,6 +1073,126 @@ original = "return max(0.0, min(100.0, rh))"
 mutated = "return max( -1.0, min(100.0, rh))"
 reason = "rh is a product and quotient of non-negative terms (abs_hum >= 0 is checked, T + 273.15 > 0), so it is never below 0"
 
+[[equivalent]]
+module = "src/crc_checks.py"
+function = "CRCBase.__init__"
+operator = "core/ReplaceComparisonOperator_LtE_Lt"
+original = "self._num_bytes = 0 if poly is None or not 0 <= num_bytes <= _MAX_BYTES else num_bytes"
+mutated = "self._num_bytes = 0 if poly is None or not 0 < num_bytes <= _MAX_BYTES else num_bytes"
+reason = "num_bytes 0 yields 0 on both branches, so excluding it from the range changes nothing"
+
+[[equivalent]]
+module = "src/crc_checks.py"
+function = "CRCBase.__init__"
+operator = "core/NumberReplacer"
+original = "self._all_set = 0 if self._num_bytes <= 0 else (1 << (self._num_bytes * 8)) - 1"
+mutated = "self._all_set = -1 if self._num_bytes <= 0 else (1 << (self._num_bytes * 8)) - 1"
+reason = "_num_bytes is 0 or 1..4, and (1 << 0) - 1 is already 0; _all_set is read only once a poly is set, which needs _num_bytes > 0"
+
+[[equivalent]]
+module = "src/crc_checks.py"
+function = "CRCBase.__init__"
+operator = "core/NumberReplacer"
+original = "self._all_set = 0 if self._num_bytes <= 0 else (1 << (self._num_bytes * 8)) - 1"
+mutated = "self._all_set = 1 if self._num_bytes <= 0 else (1 << (self._num_bytes * 8)) - 1"
+reason = "_num_bytes is 0 or 1..4, and (1 << 0) - 1 is already 0; _all_set is read only once a poly is set, which needs _num_bytes > 0"
+
+[[equivalent]]
+module = "src/crc_checks.py"
+function = "CRCBase.__init__"
+operator = "core/NumberReplacer"
+original = "self._all_set = 0 if self._num_bytes <= 0 else (1 << (self._num_bytes * 8)) - 1"
+mutated = "self._all_set = 0 if self._num_bytes <= -1 else (1 << (self._num_bytes * 8)) - 1"
+reason = "_num_bytes is 0 or 1..4, and (1 << 0) - 1 is already 0; _all_set is read only once a poly is set, which needs _num_bytes > 0"
+
+[[equivalent]]
+module = "src/crc_checks.py"
+function = "CRCBase.__init__"
+operator = "core/ReplaceComparisonOperator_LtE_Eq"
+original = "self._all_set = 0 if self._num_bytes <= 0 else (1 << (self._num_bytes * 8)) - 1"
+mutated = "self._all_set = 0 if self._num_bytes == 0 else (1 << (self._num_bytes * 8)) - 1"
+reason = "_num_bytes is 0 or 1..4, and (1 << 0) - 1 is already 0; _all_set is read only once a poly is set, which needs _num_bytes > 0"
+
+[[equivalent]]
+module = "src/crc_checks.py"
+function = "CRCBase.__init__"
+operator = "core/ReplaceComparisonOperator_LtE_Lt"
+original = "self._all_set = 0 if self._num_bytes <= 0 else (1 << (self._num_bytes * 8)) - 1"
+mutated = "self._all_set = 0 if self._num_bytes < 0 else (1 << (self._num_bytes * 8)) - 1"
+reason = "_num_bytes is 0 or 1..4, and (1 << 0) - 1 is already 0; _all_set is read only once a poly is set, which needs _num_bytes > 0"
+
+[[equivalent]]
+module = "src/crc_checks.py"
+function = "CRCBase.__init__"
+operator = "core/NumberReplacer"
+original = "self._crc_shift = 0 if self._num_bytes <= 0 else 8 * (self._num_bytes - 1)"
+mutated = "self._crc_shift = 1 if self._num_bytes <= 0 else 8 * (self._num_bytes - 1)"
+reason = "_crc_shift is read only by _crc, which runs only once a poly is set (_num_bytes > 0); at _num_bytes 1 both branches give 0"
+
+[[equivalent]]
+module = "src/crc_checks.py"
+function = "CRCBase.__init__"
+operator = "core/NumberReplacer"
+original = "self._crc_shift = 0 if self._num_bytes <= 0 else 8 * (self._num_bytes - 1)"
+mutated = "self._crc_shift = 0 if self._num_bytes <= -1 else 8 * (self._num_bytes - 1)"
+reason = "_crc_shift is read only by _crc, which runs only once a poly is set (_num_bytes > 0); at _num_bytes 1 both branches give 0"
+
+[[equivalent]]
+module = "src/crc_checks.py"
+function = "CRCBase.__init__"
+operator = "core/NumberReplacer"
+original = "self._crc_shift = 0 if self._num_bytes <= 0 else 8 * (self._num_bytes - 1)"
+mutated = "self._crc_shift = 0 if self._num_bytes <= 1 else 8 * (self._num_bytes - 1)"
+reason = "_crc_shift is read only by _crc, which runs only once a poly is set (_num_bytes > 0); at _num_bytes 1 both branches give 0"
+
+[[equivalent]]
+module = "src/crc_checks.py"
+function = "CRCBase.__init__"
+operator = "core/ReplaceComparisonOperator_LtE_Eq"
+original = "self._crc_shift = 0 if self._num_bytes <= 0 else 8 * (self._num_bytes - 1)"
+mutated = "self._crc_shift = 0 if self._num_bytes == 0 else 8 * (self._num_bytes - 1)"
+reason = "_crc_shift is read only by _crc, which runs only once a poly is set (_num_bytes > 0); at _num_bytes 1 both branches give 0"
+
+[[equivalent]]
+module = "src/crc_checks.py"
+function = "CRCBase.__init__"
+operator = "core/ReplaceComparisonOperator_LtE_Lt"
+original = "self._crc_shift = 0 if self._num_bytes <= 0 else 8 * (self._num_bytes - 1)"
+mutated = "self._crc_shift = 0 if self._num_bytes < 0 else 8 * (self._num_bytes - 1)"
+reason = "_crc_shift is read only by _crc, which runs only once a poly is set (_num_bytes > 0); at _num_bytes 1 both branches give 0"
+
+[[equivalent]]
+module = "src/crc_checks.py"
+function = "CRCBase.__init__"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "self._poly = None if poly is None or self._num_bytes == 0 or not (0 <= poly <= self._all_set) else poly"
+mutated = "self._poly = None if poly is None or self._num_bytes <= 0 or not (0 <= poly <= self._all_set) else poly"
+reason = "_num_bytes is never negative (clamped to 0..4 on the line above)"
+
+[[equivalent]]
+module = "src/crc_checks.py"
+function = "CRCBase.check"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if _crc(bytearr, 0, len(bytearr), init, self._poly, self._crc_shift) == 0:"
+mutated = "if _crc(bytearr, 0, len(bytearr), init, self._poly, self._crc_shift) <= 0:"
+reason = "the viper uint return arrives as a non-negative int, so <= 0 holds exactly when == 0 does"
+
+[[equivalent]]
+module = "src/crc_checks.py"
+function = "CRCBase.check_from"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if _crc(buffer, start, start + size, init, self._poly, self._crc_shift) == 0:"
+mutated = "if _crc(buffer, start, start + size, init, self._poly, self._crc_shift) <= 0:"
+reason = "the viper uint return arrives as a non-negative int, so <= 0 holds exactly when == 0 does"
+
+[[equivalent]]
+module = "src/crc_checks.py"
+function = "CRCPass.__init__"
+operator = "core/NumberReplacer"
+original = "super().__init__(0, poly, \"x\")"
+mutated = "super().__init__( -1, poly, \"x\")"
+reason = "a width of -1 falls outside 0..4 and is clamped to 0, the original value"
+
 # ---- network lane ----
 
 # ---- drivers lane ----
