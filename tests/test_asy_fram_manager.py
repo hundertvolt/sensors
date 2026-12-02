@@ -3021,6 +3021,177 @@ def test_an_unexpected_raise_in_the_chip_write_fails_the_clear_and_the_write_and
             asy_print_log._fatal = False  # microtest fails a test that leaves it set
 
 
+def test_a_payload_shorter_than_its_chunk_is_accepted_and_reads_back_zero_padded() -> None:
+    # Only a payload longer than the chunk is refused; a shorter one fills the front and the rest stays zero.
+    manager, _chip = _make_manager()
+    run(_setup_manager(manager))
+    chunk = manager.get_chunk(4, crc=CRCPass(), owner="T1")
+    stamped = manager.get_timestamped_chunk(4, _not_synced, crc=CRCPass(), owner="T2")
+    assert chunk is not None and stamped is not None
+    assert chunk.write(b"ab") is True
+    assert chunk.read() == bytearray(b"ab\x00\x00")
+    assert run(stamped.write(b"ab"))[0] is True
+    assert run(stamped.read())[2] == bytearray(b"ab\x00\x00")
+
+
+def test_a_timestamped_chunk_with_a_crc16_round_trips_a_two_byte_payload() -> None:
+    manager, _chip = _make_manager()
+    run(_setup_manager(manager))
+    chunk = manager.get_timestamped_chunk(2, _not_synced, crc=CRC16(), owner="T1")
+    assert chunk is not None
+    assert run(chunk.write(b"ok"))[0] is True
+    assert run(chunk.read())[2] == bytearray(b"ok")
+
+
+def test_a_timestamped_chunk_takes_its_timestamp_payload_crc_and_status_bytes_twice() -> None:
+    manager, _chip = _make_manager()
+    run(_setup_manager(manager))
+    assert manager.get_timestamped_chunk(4, _not_synced, crc=CRC16(), owner="T1") is not None
+    following = manager.get_chunk(1, owner="T2")
+    assert following is not None
+    assert following._block_addr[0] == 2 * (8 + 4 + 2 + 2)
+
+
+def test_a_manager_built_without_a_size_takes_the_8_kib_part() -> None:
+    manager = FRAMManager(_make_bus(), 1)
+    assert manager.size == 0x2000
+    run(_setup_manager(manager))
+    assert manager.initialized is True
+
+
+def test_a_raising_ntp_callback_with_the_clock_set_stores_no_timestamp_and_reports_no_age() -> None:
+    manager, _chip = _make_manager()
+    run(_setup_manager(manager))
+    unsynced = manager.get_timestamped_chunk(4, _raising_callback, crc=CRCPass(), owner="T1")
+    stamped = manager.get_timestamped_chunk(4, _synced, crc=CRCPass(), owner="T2")
+    assert unsynced is not None and stamped is not None
+    with UTCValid():
+        written = run(unsynced.write(b"data"))
+        assert run(stamped.write(b"data"))[1] is True
+        stamped._ntp_sync_callback = _raising_callback
+        ts, age, data = run(stamped.read())
+    assert written == (True, False, 0)
+    assert ts is not None and age is None and data == bytearray(b"data")
+
+
+def test_clear_zeroes_a_chunks_payload_and_crc_bytes_in_both_blocks() -> None:
+    manager, chip = _make_manager()
+    run(_setup_manager(manager))
+    chunk = manager.get_chunk(2, crc=CRC16(), owner="T1")
+    assert chunk is not None
+    assert chunk.write(b"\xff\xff") is True
+    assert chunk.clear() is True
+    for addr in chunk._block_addr:
+        assert bytes(chip.memory[addr : addr + 4]) == bytes(4), addr
+
+
+def test_an_idle_first_status_byte_beside_a_blank_second_one_disagrees() -> None:
+    # The mirror of the blank-then-idle pair: either order of a blank and an idle byte is a disagreement.
+    manager, chip = _make_manager()
+    run(_setup_manager(manager))
+    chunk = manager.get_chunk(4, crc=CRCPass(), owner="T1")
+    assert chunk is not None
+    assert chunk.write(b"good") is True
+    chip.memory[_status_byte_addrs(chunk)[1]] = _STATUS_UNINIT
+    assert chunk.read() == bytearray(b"good")
+    assert code("E", "FRAM_STATUS_DISAGREE") in run(manager.get_error_counter())["FRAM"]["ErrNum"]
+
+
+def test_a_buffer_shorter_than_the_chunk_is_refused_for_a_read_and_a_write() -> None:
+    manager, chip = _make_manager()
+    run(_setup_manager(manager))
+    chunk = manager.get_chunk(4, crc=CRCPass(), owner="T1")
+    assert chunk is not None
+    assert chunk.write(b"good") is True
+    before = bytes(chip.memory)
+    short = FRAMChunkBuffer(3, 0)
+    assert chunk.write_into(short) is False
+    assert _entries(run(manager.get_error_counter())) == [(code("E", "BAD_ARG"), "E")]  # the size check, not the CRC's
+    assert chunk.read_into(short) is None
+    assert bytes(chip.memory) == before
+
+
+def test_a_payload_read_fault_in_block_0_beside_an_invalid_block_1_is_not_a_read() -> None:
+    # A fault on either side means the bytes were never judged: None, never False (read, and nothing usable).
+    manager, chip = _make_manager()
+    run(_setup_manager(manager))
+    chunk = manager.get_chunk(4, crc=CRC8(), owner="T1")
+    assert chunk is not None
+    assert chunk.write(b"good") is True
+    chip.memory[chunk._block_addr[1]] ^= 0xFF
+    warnings = _recorded_warnings(manager)
+    _fail_get_values_at(chunk, chunk._block_addr[0])
+    assert chunk.read_into(chunk.get_buffer()) is None
+    assert warnings == ["Read fault in block 0, reading block 1", "Invalid data in block 1"], warnings
+
+
+def test_a_failed_closing_status_write_on_block_0_reads_block_1_and_repairs_block_0() -> None:
+    manager, chip = _make_manager()
+    run(_setup_manager(manager))
+    chunk = manager.get_chunk(4, crc=CRC8(), owner="T1")
+    assert chunk is not None
+    assert chunk.write(b"good") is True
+    _fail_set_values_at(chunk, _status_byte_addrs(chunk)[0], on_call=2)
+    warnings = _recorded_warnings(manager)
+    assert chunk.read() == bytearray(b"good")
+    assert warnings == ["Read fault in block 0, reading block 1"], warnings
+    assert _block_statuses(chip, chunk) == [(_STATUS_IDLE, _STATUS_IDLE)] * 2
+
+
+def test_an_unallocatable_compare_buffer_warns_of_a_read_fault_in_block_1() -> None:
+    real = bytearray
+
+    def failing(*args: int) -> bytearray:
+        if args == (4,):  # the compare's buffer, the one 4-byte allocation in this module here
+            raise MemoryError("injected for the compare buffer")
+        return real(*args)
+
+    manager, _chip = _make_manager()
+    run(_setup_manager(manager))
+    chunk = manager.get_chunk(4, crc=CRCPass(), owner="T1")
+    assert chunk is not None
+    assert chunk.write(b"data") is True
+    warnings = _recorded_warnings(manager)
+    asy_fram_manager.bytearray = failing  # type: ignore[attr-defined]
+    try:
+        with record_prints():
+            assert chunk.read() == bytearray(b"data")
+    finally:
+        del asy_fram_manager.bytearray  # type: ignore[attr-defined]
+    assert warnings == ["Read fault in block 1, overwriting with block 0 data"], warnings
+
+
+def test_a_write_takes_block_1_first_when_both_its_status_bytes_read_busy() -> None:
+    _manager, chip, chunk = _make_written_chunk()
+    status = chunk._block_addr[1] + chunk.size + chunk.crc.length()
+    chip.memory[status] = chip.memory[status + 1] = _STATUS_BUSY
+    payloads = _recorded_payload_writes(chunk)
+    assert chunk.write(b"next") is True
+    assert payloads == [chunk._block_addr[1], chunk._block_addr[0]]
+
+
+def test_set_verify_restarts_the_count_so_the_next_verify_comes_that_many_writes_later() -> None:
+    manager, _chip = _make_manager()
+    run(_setup_manager(manager))
+    chunk = manager.get_chunk(4, crc=CRCPass(), verify=3, owner="T1")
+    assert chunk is not None
+    compares: list[int] = []
+    original = chunk._compare_with
+
+    def counting(buf: bytearray, addr: int) -> tuple[bool, bool, bool, bool]:
+        compares.append(addr)
+        return original(buf, addr)
+
+    chunk._compare_with = counting  # type: ignore[method-assign]
+    assert chunk.write(b"one!") is True
+    run(chunk.set_verify(2))
+    seen = []
+    for payload in (b"two!", b"thr!", b"fou!"):
+        assert chunk.write(payload) is True
+        seen.append(len(compares))
+    assert seen == [0, 2, 2], seen
+
+
 if __name__ == "__main__":
     import microtest
 
