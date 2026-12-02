@@ -2829,3 +2829,315 @@ operator = "core/NumberReplacer"
 original = "if self.params.msraw > 0:"
 mutated = "if self.params.msraw > 1:"
 reason = "msraw is 0 or F16(sraw - 20000) with sraw >= 20001, a multiple of 65536: never 1"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_sqrt"
+operator = "core/ReplaceBinaryOperator_Add_Bit*r"
+original = "num = num - (result + bit) & 0xFFFFFFFF"
+mutated = "*"
+reason = "the digit-by-digit root keeps result's set bits above bit's, so result + bit, | and ^ are the same value"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_sqrt"
+operator = "core/ReplaceBinaryOperator_Add_Bit*r"
+original = "result = (result >> 1) + bit"
+mutated = "*"
+reason = "result >> 1 keeps its set bits above bit's (the digit-by-digit invariant), so + bit, | bit and ^ bit agree"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_sqrt"
+operator = "core/ReplaceBinaryOperator_Add_BitOr"
+original = "result = ((result << 16) + 0x8000) & 0xFFFFFFFF"
+mutated = "*"
+reason = "result << 16 has a clear low half, so + 0x8000 and | 0x8000 set the same bit"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_sqrt"
+operator = "core/ReplaceBinaryOperator_BitAnd_Mod"
+original = "num = (num - result) & 0xFFFFFFFF"
+mutated = "*"
+reason = "the branch has num > 0xFFFF >= result (the first-pass root): num - result is below 2**32 - 1, where % and & agree"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_sqrt"
+operator = "core/ReplaceBinaryOperator_BitAnd_Mod"
+original = "num = (num << 16) & 0xFFFFFFFF"
+mutated = "*"
+reason = "the branch has num <= 0xFFFF, so num << 16 is below 2**32 - 1, where % and & agree"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_sqrt"
+operator = "core/ReplaceBinaryOperator_BitAnd_Mod"
+original = "result = (result << 16) & 0xFFFFFFFF"
+mutated = "*"
+reason = "the first-pass root is at most 0xFFFF, so result << 16 is below 2**32 - 1, where % and & agree"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_sqrt"
+operator = "core/NumberReplacer"
+original = "result = (result << 16) & 0xFFFFFFFF"
+mutated = "result = (result << 16) & 4294967294"
+reason = "bit 0 of result << 16 is always clear"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_sqrt"
+operator = "core/NumberReplacer"
+original = "for n in range(2):"
+mutated = "for n in range( 3):"
+reason = "the second pass ends with bit 0 and only pass 0 resets it: a third pass does nothing"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_sqrt"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if n == 0:"
+mutated = "if n <= 0:"
+reason = "n is 0 or 1"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_sqrt"
+operator = "core/ReplaceComparisonOperator_Gt_Is"
+original = "while bit > num:"
+mutated = "while bit is num:"
+reason = "starting from 2**30 is correct for any num (leading zero digits leave result 0); the narrowing only saves iterations"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._vocalgorithm__mean_variance_estimator__process"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if self.params.m_mean_variance_estimator_initialized == 0:"
+mutated = "*"
+reason = "the flag is only ever 0, 1 or True: never negative"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._vocalgorithm__adaptive_lowpass__process"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if self.params.m_adaptive_lowpass_initialized == 0:"
+mutated = "*"
+reason = "the flag is only ever 0 or 1: never negative"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_div"
+operator = "core/ReplaceComparisonOperator_Eq_Gt"
+original = "if quotient == 0x80000000:"
+mutated = "if quotient > 0x80000000:"
+reason = "the overflow check bounds quotient by 2**31, and -2**31 wraps to the overflow value the early return gives"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_div"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if (a < 0) != (b < 0):"
+mutated = "*"
+reason = "both operands are bools, which are singletons"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_div"
+operator = "core/ReplaceComparisonOperator_Lt_LtE"
+original = "if (a < 0) != (b < 0):"
+mutated = "*"
+reason = "a == 0 gives quotient 0, whose sign does not matter, and b == 0 returned before"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_div"
+operator = "core/ReplaceComparisonOperator_Lt_LtE"
+original = "remainder = -a if a < 0 else a"
+mutated = "*"
+reason = "-0 is 0"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_div"
+operator = "core/ReplaceComparisonOperator_Lt_LtE"
+original = "divider = -b if b < 0 else b"
+mutated = "*"
+reason = "-0 is 0, and b == 0 returned before"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_div"
+operator = "core/ReplaceComparisonOperator_Lt_LtE"
+original = "if (divider << 15) < remainder:"
+mutated = "*"
+reason = "at equality the quotient is 2**31, which both sign paths turn into the same overflow value"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_mul"
+operator = "core/ReplaceComparisonOperator_Lt_LtE"
+original = "return (product + (0x7FFF if product < 0 else 0x8000)) >> 16"
+mutated = "*"
+reason = "at product 0 both biases shift to 0"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_mul"
+operator = "core/NumberReplacer"
+original = "return (product + (0x7FFF if product < 0 else 0x8000)) >> 16"
+mutated = "return (product + (0x7FFF if product < -1 else 0x8000)) >> 16"
+reason = "at product -1 both biases shift to 0"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._vocalgorithm__mean_variance_estimator__process"
+operator = "core/ReplaceComparisonOperator_Lt_LtE"
+original = "c = std - delta_sgp if delta_sgp < 0 else std + delta_sgp"
+mutated = "*"
+reason = "std - 0 is std + 0"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._vocalgorithm__*sigmoid*__process"
+operator = "*"
+original = "if x < -3276800:  # F16(-50.0)"
+mutated = "if x == -3276800:*"
+reason = "below F16(-11.7835) _fix16_exp() returns 0, so the formula returns exactly the early return's L (the scaled sigmoid's sample is positive there)"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._vocalgorithm__*sigmoid*__process"
+operator = "*"
+original = "if x < -3276800:  # F16(-50.0)"
+mutated = "if x <= -3276800:*"
+reason = "below F16(-11.7835) _fix16_exp() returns 0, so the formula returns exactly the early return's L (the scaled sigmoid's sample is positive there)"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._vocalgorithm__*sigmoid*__process"
+operator = "*"
+original = "if x < -3276800:  # F16(-50.0)"
+mutated = "if x is -3276800:*"
+reason = "below F16(-11.7835) _fix16_exp() returns 0, so the formula returns exactly the early return's L (the scaled sigmoid's sample is positive there)"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._vocalgorithm__*sigmoid*__process"
+operator = "*"
+original = "if x < -3276800:  # F16(-50.0)"
+mutated = "if x < ~3276800:*"
+reason = "below F16(-11.7835) _fix16_exp() returns 0, so the formula returns exactly the early return's L (the scaled sigmoid's sample is positive there)"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._vocalgorithm__*sigmoid*__process"
+operator = "*"
+original = "if x < -3276800:  # F16(-50.0)"
+mutated = "if x < - 3276801:*"
+reason = "below F16(-11.7835) _fix16_exp() returns 0, so the formula returns exactly the early return's L (the scaled sigmoid's sample is positive there)"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._vocalgorithm__mean_variance_estimator___calculate_gamma"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "if self.params.m_mean_variance_estimator_uptime_gamma < uptime_limit:"
+mutated = "*"
+reason = "uptime_gamma only holds multiples of F16(1) from 0 (set_states' F16(10800) too), and the limit is one: it stops on it"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._vocalgorithm__mean_variance_estimator___calculate_gamma"
+operator = "core/NumberReplacer"
+original = "uptime_limit = 2147352576  # F16(MEAN_VARIANCE_ESTIMATOR__FIX16_MAX - SAMPLING_INTERVAL)"
+mutated = "uptime_limit = 2147352575*"
+reason = "both uptimes step by F16(1) from 0: one below the limit they still step onto it and stop"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "_int32"
+operator = "core/ReplaceComparisonOperator_LtE_Eq"
+original = "if _FIX16_MINIMUM <= value <= _FIX16_MAXIMUM:"
+mutated = "if _FIX16_MINIMUM <= value == _FIX16_MAXIMUM:"
+reason = "the fast path only narrows to a value already in range; the masking path below returns every in-range value unchanged"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "_int32"
+operator = "core/ReplaceComparisonOperator_LtE_Lt"
+original = "if _FIX16_MINIMUM <= value <= _FIX16_MAXIMUM:"
+mutated = "if _FIX16_MINIMUM <= value < _FIX16_MAXIMUM:"
+reason = "the fast path only narrows to a value already in range; the masking path below returns every in-range value unchanged"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm.vocalgorithm_process"
+operator = "core/ReplaceComparisonOperator_Gt_NotEq"
+original = "if (sraw > 0) and (sraw < _SRAW_VALID_MAX):"
+mutated = "*"
+reason = "the one caller passes the SGP40's unsigned 16-bit raw word: never negative"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm.vocalgorithm_process"
+operator = "core/ReplaceComparisonOperator_Gt_GtE"
+original = "elif sraw > _SRAW_CLAMP_MAX:"
+mutated = "*"
+reason = "at the bound the clamp assigns the value sraw already has"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm.vocalgorithm_process"
+operator = "core/NumberReplacer"
+original = "if self.params.muptime <= 2949120:  # F16(INITIAL_BLACKOUT)"
+mutated = "*2949121:*"
+reason = "muptime steps by F16(1) from 0: never 2949121"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm.vocalgorithm_proc_ser_des"
+operator = "core/ReplaceFalseWithTrue"
+original = "deserialize: bool = False,"
+mutated = "deserialize: bool = True,"
+reason = "the one caller, asy_sgp40_driver, always passes deserialize"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "DFRobot_vocalgorithmParams.reset"
+operator = "*"
+original = "self.mtau_mean_variance_hours = 0"
+mutated = "*"
+reason = "every caller runs vocalgorithm_init() next, which sets mtau_mean_variance_hours"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "DFRobot_vocalgorithmParams.reset"
+operator = "*"
+original = "self.mgating_max_duration_minutes = 0"
+mutated = "*"
+reason = "every caller runs vocalgorithm_init() next, which sets mgating_max_duration_minutes"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._vocalgorithm__mox_model__init"
+operator = "*"
+original = "self._vocalgorithm__mox_model__set_parameters(65536, 0)"
+mutated = "*"
+reason = "_vocalgorithm__init_instances(), its one caller, sets both from the estimator right after"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._vocalgorithm__sigmoid_scaled__init"
+operator = "*"
+original = "self._vocalgorithm__sigmoid_scaled__set_parameters(0)"
+mutated = "*"
+reason = "_vocalgorithm__init_instances(), its one caller, sets the offset right after"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._vocalgorithm__adaptive_lowpass__process"
+operator = "core/NumberReplacer"
+original = "if abs_delta < 0:"
+mutated = "*"
+reason = "at 0, -0 is 0; at -1, F16(LP_ALPHA) times +-1 both round to 0"
