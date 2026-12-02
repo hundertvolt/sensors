@@ -23,7 +23,7 @@ from _devices import DEVICE_NAMES, device_toml, devices_with
 from _script_loader import load_script_module
 from _toml_fixtures import array_at, base_doc, instance_of, instances, table, table_at, write_doc
 
-from buildgen.codegen import _build_args_notification, _build_call, _Ctx, _identifier, _lit, _sgp40_status_vars, generate_boot_entry_source, generate_module_source
+from buildgen.codegen import _build_args_notification, _build_call, _Ctx, _identifier, _lit, _member_rank, _natural, _sgp40_status_vars, generate_boot_entry_source, generate_module_source
 from buildgen.definitions import definitions_for_toml
 from buildgen.errors import BuildError, BuildInternalError
 from buildgen.generate import GeneratedDevice, generate_device, main
@@ -52,6 +52,20 @@ def _body(source: str) -> "list[ast.stmt]":
     first = tree.body[0]
     assert isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant) and isinstance(first.value.value, str)
     return tree.body[1:]
+
+
+def test_import_members_rank_constants_then_classes_then_the_rest() -> None:
+    # isort's order-by-type: a constant is an all-caps name of two characters or more; one capital letter is a class.
+    assert [_member_rank(n) for n in ("AB", "A", "Ab", "ab", "a")] == [0, 1, 1, 2, 2]
+
+
+def test_import_members_sort_digit_runs_as_numbers_before_text() -> None:
+    assert sorted(["x10", "b", "x9", "10", "A", "9"], key=_natural) == ["9", "10", "A", "b", "x9", "x10"]
+
+
+@pytest.mark.parametrize(("value", "text"), [((1,), "(1,)"), ((1, 2), "(1, 2)"), ((), "()")])
+def test_an_emitted_tuple_keeps_a_one_element_tuple_a_tuple(value: "tuple[int, ...]", text: str) -> None:
+    assert _lit(value) == text
 
 
 @pytest.mark.parametrize("value", ["plain", "it's", 'say "hi"', "both ' and \"", "emoji \U0001f600", "tab\tnl\n", "\x7f", "\u00e9", "\\"])
@@ -615,6 +629,90 @@ def test_a_device_without_any_bus_generates(tmp_path: Path, src_dir: Path, ext_d
     result = generate_device(write_doc(tmp_path, "busless", doc), src_dir, ext_dir)
     compile(result.module_source, "sensortask_busless.py", "exec")
     assert not [n for n in ast.walk(ast.parse(result.module_source)) if isinstance(n, ast.Call) and ast.unparse(n.func).startswith("asy_") and ast.unparse(n.func).endswith(("I2C", "SPI", "UART"))]
+
+
+def test_a_device_with_neither_sgp40_nor_notification_imports_no_value_ref(tmp_path: Path, src_dir: Path, ext_dir: Path) -> None:
+    doc = base_doc()
+    del doc["bus"]
+    doc["instance"] = [{"driver": "neopixel", "pin": 15}]
+    del table_at(doc, "device", "wiring")["fram_target"]
+    source = generate_device(write_doc(tmp_path, "plain", doc), src_dir, ext_dir).module_source
+    runtime = [ast.unparse(n) for n in ast.parse(source).body if isinstance(n, ast.ImportFrom) and n.module == "asy_base_classes"]
+    assert runtime == ["from asy_base_classes import utc_now"]
+
+
+def test_a_single_sensor_is_passed_to_the_webserver_as_a_tuple(tmp_path: Path, src_dir: Path, ext_dir: Path) -> None:
+    doc = base_doc()
+    doc["instance"] = [inst for inst in instances(doc) if inst["driver"] != "sgp40"]
+    source = generate_device(write_doc(tmp_path, "one_sensor", doc), src_dir, ext_dir).module_source
+    assert "            sensors=(scd30,)," in source.splitlines()
+
+
+def test_an_attr_mode_wiring_passes_the_producer_s_target(tmp_path: Path, src_dir: Path, ext_dir: Path) -> None:
+    # signal_sink is attr mode: the notification gets the neopixel's bound request_signal, not the driver itself.
+    source = generate_device(write_doc(tmp_path, "attr_mode", base_doc()), src_dir, ext_dir).module_source
+    assert "notification = NotificationService(neopixel.request_signal, ntp.cettime, " in source
+
+
+def test_the_link_routes_are_the_initiator_s_when_the_responder_is_declared_first(tmp_path: Path, src_dir: Path, ext_dir: Path) -> None:
+    doc = base_doc()
+    instance_of(doc, "scd30")["irq_pin"] = 6
+    knobs = {"baudrate": 115200, "rxbuf": 512, "txbuf": 512, "poll_wait_ms": 2, "poll_idle_ms": 50}
+    table_at(doc, "bus")["uart0"] = {"tx_pin": 16, "rx_pin": 17, **knobs}
+    table_at(doc, "bus")["uart1"] = {"tx_pin": 8, "rx_pin": 9, **knobs}
+    array_at(doc, "instance").append({"driver": "uart_link", "name_ext": "resp", "bus": "uart1", "role": "responder"})
+    array_at(doc, "instance").append({"driver": "uart_link", "name_ext": "init", "bus": "uart0", "role": "initiator"})
+    source = generate_device(write_doc(tmp_path, "responder_first", doc), src_dir, ext_dir).module_source
+    assert [line.strip() for line in source.splitlines() if line.strip().endswith(".add_routes(app)")] == ["uart_link_init.add_routes(app)"]
+
+
+def test_a_default_provider_passes_every_key_beside_default(tmp_path: Path, src_dir: Path, ext_dir: Path) -> None:
+    # A key sorting before "default" (celsius here) is passed like any other.
+    src = tmp_path / "src"
+    shutil.copytree(src_dir, src)
+    driver = src / "asy_sgp40_driver.py"
+    text = driver.read_text(encoding="utf-8")
+    assert text.count("def __init__(self, temperature: float = 25) -> None:") == 1
+    driver.write_text(text.replace("def __init__(self, temperature: float = 25) -> None:", "def __init__(self, celsius: float = 25) -> None:"), encoding="utf-8")
+    doc = base_doc()
+    table_at(doc, "instance", 1, "wiring")["temperature_source"] = {"default": True, "celsius": 20}
+    source = generate_device(write_doc(tmp_path, "early_key", doc), src, ext_dir).module_source
+    assert "_DefaultTemperatureSource(celsius=20)" in source
+
+
+def test_each_uart_bus_takes_the_crc_of_its_own_link(tmp_path: Path, src_dir: Path, ext_dir: Path) -> None:
+    # The uart1 responder (no CRC) is declared ahead of the uart0 initiator (crc16): each bus still gets its own link's mode.
+    doc = base_doc()
+    instance_of(doc, "scd30")["irq_pin"] = 6
+    knobs = {"baudrate": 115200, "rxbuf": 512, "txbuf": 512, "poll_wait_ms": 2, "poll_idle_ms": 50}
+    table_at(doc, "bus")["uart0"] = {"tx_pin": 16, "rx_pin": 17, **knobs}
+    table_at(doc, "bus")["uart1"] = {"tx_pin": 8, "rx_pin": 9, **knobs}
+    array_at(doc, "instance").append({"driver": "uart_link", "name_ext": "resp", "bus": "uart1", "role": "responder"})
+    array_at(doc, "instance").append({"driver": "uart_link", "name_ext": "init", "bus": "uart0", "role": "initiator", "crc": "crc16"})
+    source = generate_device(write_doc(tmp_path, "mixed_crc", doc), src_dir, ext_dir).module_source
+    uarts = [line.strip() for line in source.splitlines() if "asy_uart_driver.UART(" in line]
+    assert [("crc=CRC16()" in line, "UART(0," in line) for line in uarts] == [(True, True), (False, False)]
+
+
+@pytest.mark.parametrize(("name_ext", "kwarg"), [("hall", 'name_ext="hall"'), ("", None)])
+def test_an_isl29125_passes_its_name_ext_only_when_it_has_one(tmp_path: Path, src_dir: Path, ext_dir: Path, name_ext: str, kwarg: "str | None") -> None:
+    doc = base_doc()
+    array_at(doc, "instance").append({"driver": "isl29125", "name_ext": name_ext, "bus": "i2c0", "irq_pin": 6})
+    instance_of(doc, "scd30")["irq_pin"] = 7
+    source = generate_device(write_doc(tmp_path, "light", doc), src_dir, ext_dir).module_source
+    (line,) = [line for line in source.splitlines() if "ISL29125_Reader(" in line]
+    assert (kwarg in line) if kwarg else ("name_ext=" not in line)
+
+
+def test_a_fram_no_module_logs_into_gets_no_log_config(tmp_path: Path, src_dir: Path, ext_dir: Path) -> None:
+    doc = base_doc()
+    del table_at(doc, "device", "wiring")["fram_target"]
+    for inst in instances(doc):
+        if isinstance(inst.get("wiring"), dict):
+            table(inst["wiring"]).pop("fram_target", None)
+    source = generate_device(write_doc(tmp_path, "unlogged_fram", doc), src_dir, ext_dir).module_source
+    assert "LogConfig(fram," not in source
+    assert "    fram = FRAMManager(" in source
 
 
 def _setup_names(source: str) -> "list[str]":

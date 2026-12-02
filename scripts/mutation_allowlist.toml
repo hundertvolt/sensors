@@ -6704,4 +6704,355 @@ mutated = "value = value.args[ -1]"
 before = "value = value.args["
 reason = "the line before checks len(value.args) == 1, so the last argument is the first"
 
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "generate_boot_entry_source"
+operator = "core/ReplaceBinaryOperator_Mul_Div"
+original = "def generate_boot_entry_source(device: str, *, autostart: bool = True) -> str:"
+mutated = "def generate_boot_entry_source(device: str, /, autostart: bool = True) -> str:"
+before = "def generate_boot_entry_source(device: str,"
+reason = "the keyword-only marker made positional-only: every caller passes autostart by keyword or not at all"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "generate_module_source"
+operator = "core/ReplaceBinaryOperator_Mul_Div"
+original = "def generate_module_source(model: DeviceModel, construction_order: \"list[str | tuple[str, str]]\", build_date: str, src_dir: Path, *, test_overrides: \"tuple[str, ...]\" = ()) -> str:"
+mutated = "def generate_module_source(model: DeviceModel, construction_order: \"list[str | tuple[str, str]]\", build_date: str, src_dir: Path, /, test_overrides: \"tuple[str, ...]\" = ()) -> str:"
+before = "def generate_module_source(model: DeviceModel, construction_order: \"list[str | tuple[str, str]]\", build_date: str, src_dir: Path,"
+reason = "the keyword-only marker made positional-only: every caller passes test_overrides by keyword or not at all"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_bus_crc_class"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "links = [s for s in model.instances.values() if s.driver == \"uart_link\" and s.fields.get(\"bus\") == bus_id]"
+mutated = "links = [s for s in model.instances.values() if s.driver <= \"uart_link\" and s.fields.get(\"bus\") == bus_id]"
+before = "links = [s for s in model.instances.values() if s.driver"
+reason = "no other driver may state a crc field, so another instance on the bus yields mode none and None, as no link does"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_emit_build_system"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if spec.driver == \"fram\" and var in ctx.log_vars:"
+mutated = "if spec.driver <= \"fram\" and var in ctx.log_vars:"
+before = "if spec.driver"
+reason = "ctx.log_vars holds only FRAM instance variables (fram_target resolves to a fram), so the var test alone selects fram"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_emit_build_system"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "(ctx.instance_var(n) for n in construction_order if isinstance(n, tuple) and instances[n].driver == \"uart_link\" and instances[n].fields.get(\"role\") == \"initiator\"),"
+mutated = "(ctx.instance_var(n) for n in construction_order if isinstance(n, tuple) and instances[n].driver <= \"uart_link\" and instances[n].fields.get(\"role\") == \"initiator\"),"
+before = "(ctx.instance_var(n) for n in construction_order if isinstance(n, tuple) and instances[n].driver"
+reason = "only uart_link may state a role field, so the role test alone selects a uart_link"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_emit_build_system"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "(ctx.instance_var(n) for n in construction_order if isinstance(n, tuple) and instances[n].driver == \"uart_link\" and instances[n].fields.get(\"role\") == \"initiator\"),"
+mutated = "(ctx.instance_var(n) for n in construction_order if isinstance(n, tuple) and instances[n].driver == \"uart_link\" and instances[n].fields.get(\"role\") <= \"initiator\"),"
+before = "(ctx.instance_var(n) for n in construction_order if isinstance(n, tuple) and instances[n].driver == \"uart_link\" and instances[n].fields.get(\"role\")"
+reason = "role is initiator or responder (validated), and responder sorts after initiator"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_emit_webserver"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "lines.append(f\"            reset_refusals=({', '.join(refusals)}{',' if len(refusals) == 1 else ''}),\")"
+mutated = "lines.append(f\"            reset_refusals=({', '.join(refusals)}{',' if len(refusals) <= 1 else ''}),\")"
+before = "lines.append(f\"            reset_refusals=({', '.join(refusals)}{',' if len(refusals)"
+reason = "refusals always holds sysfunct.is_reset_decided, so its length is never 0"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_settings_group_lines"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "keys = \"(\" + \", \".join(f'\"{name}\"' for name in fields) + (\",\" if len(fields) == 1 else \"\") + \")\""
+mutated = "keys = \"(\" + \", \".join(f'\"{name}\"' for name in fields) + (\",\" if len(fields) <= 1 else \"\") + \")\""
+before = "keys = \"(\" + \", \".join(f'\"{name}\"' for name in fields) + (\",\" if len(fields)"
+reason = "every SETTINGS_GROUPS row has at least one field, so its length is never 0"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_tuple"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "return \"(\" + \", \".join(items) + (\",\" if len(items) == 1 else \"\") + \")\""
+mutated = "return \"(\" + \", \".join(items) + (\",\" if len(items) <= 1 else \"\") + \")\""
+before = "return \"(\" + \", \".join(items) + (\",\" if len(items)"
+reason = "both callers pass non-empty lists (module names start with conn and ntp; the trigger order is guarded), so the length is never 0"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "generate_module_source"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "sensor_specs = sorted((s for s in instances.values() if s.driver_info and s.driver_info.kind == \"sensor\"), key=lambda s: order_position[s.key])"
+mutated = "sensor_specs = sorted((s for s in instances.values() if s.driver_info and s.driver_info.kind <= \"sensor\"), key=lambda s: order_position[s.key])"
+before = "sensor_specs = sorted((s for s in instances.values() if s.driver_info and s.driver_info.kind"
+reason = "a driver's kind is sensor or service, and service sorts after sensor"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_Ctx.wiring_expr"
+operator = "core/ReplaceComparisonOperator_Eq_Gt"
+original = "return provider_expr if wf.mode == \"kwarg\" else f\"{provider_expr}.{wf.target}\""
+mutated = "return provider_expr if wf.mode > \"kwarg\" else f\"{provider_expr}.{wf.target}\""
+before = "return provider_expr if wf.mode"
+reason = "no src driver defines a default provider for a kwarg-mode field (fram_target, led_target), so this default branch only sees attr mode"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_Ctx.wiring_expr"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "return provider_expr if wf.mode == \"kwarg\" else f\"{provider_expr}.{wf.target}\""
+mutated = "return provider_expr if wf.mode >= \"kwarg\" else f\"{provider_expr}.{wf.target}\""
+before = "return provider_expr if wf.mode"
+reason = "wiring's tag pattern admits only kwarg or attr, and attr sorts before kwarg"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_Ctx.wiring_expr"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "return var if wf.mode == \"kwarg\" else f\"{var}.{wf.target}\""
+mutated = "return var if wf.mode >= \"kwarg\" else f\"{var}.{wf.target}\""
+before = "return var if wf.mode"
+reason = "wiring's tag pattern admits only kwarg or attr, and attr sorts before kwarg"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_bus_crc_class"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "links = [s for s in model.instances.values() if s.driver == \"uart_link\" and s.fields.get(\"bus\") == bus_id]"
+mutated = "links = [s for s in model.instances.values() if s.driver >= \"uart_link\" and s.fields.get(\"bus\") == bus_id]"
+before = "links = [s for s in model.instances.values() if s.driver"
+reason = "uart_link sorts last of buildspec's eight drivers, the only ones that reach codegen"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_bus_crc_class"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "return None if mode == \"none\" else UART_CRC_MODES[mode][0]"
+mutated = "return None if mode >= \"none\" else UART_CRC_MODES[mode][0]"
+before = "return None if mode"
+reason = "mode is none or crc16 (validated against UART_CRC_MODES), and crc16 sorts before none"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_emit_build_system"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "if spec.driver == \"fram\" and var in ctx.log_vars:"
+mutated = "if spec.driver >= \"fram\" and var in ctx.log_vars:"
+before = "if spec.driver"
+reason = "ctx.log_vars holds only FRAM instance variables (fram_target resolves to a fram), so the var test alone selects fram"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_emit_build_system"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "(ctx.instance_var(n) for n in construction_order if isinstance(n, tuple) and instances[n].driver == \"uart_link\" and instances[n].fields.get(\"role\") == \"initiator\"),"
+mutated = "(ctx.instance_var(n) for n in construction_order if isinstance(n, tuple) and instances[n].driver >= \"uart_link\" and instances[n].fields.get(\"role\") == \"initiator\"),"
+before = "(ctx.instance_var(n) for n in construction_order if isinstance(n, tuple) and instances[n].driver"
+reason = "uart_link sorts last of buildspec's eight drivers, the only ones that reach codegen"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_emit_webserver"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "lines.append(f\"            sensors=({', '.join(sensor_vars)}{',' if len(sensor_vars) == 1 else ''}),\")"
+mutated = "lines.append(f\"            sensors=({', '.join(sensor_vars)}{',' if len(sensor_vars) >= 1 else ''}),\")"
+before = "lines.append(f\"            sensors=({', '.join(sensor_vars)}{',' if len(sensor_vars)"
+reason = "a trailing comma after two or more items is the same tuple, and none stays ()"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_emit_webserver"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "lines.append(f\"            reset_refusals=({', '.join(refusals)}{',' if len(refusals) == 1 else ''}),\")"
+mutated = "lines.append(f\"            reset_refusals=({', '.join(refusals)}{',' if len(refusals) >= 1 else ''}),\")"
+before = "lines.append(f\"            reset_refusals=({', '.join(refusals)}{',' if len(refusals)"
+reason = "a trailing comma after two or more items is the same tuple, and refusals always holds sysfunct.is_reset_decided"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_emit_webserver"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "comma = \",\" if len(maintenance_entries) == 1 else \"\""
+mutated = "comma = \",\" if len(maintenance_entries) >= 1 else \"\""
+before = "comma = \",\" if len(maintenance_entries)"
+reason = "a trailing comma after two or more items is the same tuple, and none stays ()"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_notification_signals"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "return \"(\" + \", \".join(signals) + (\",\" if len(signals) == 1 else \"\") + \")\""
+mutated = "return \"(\" + \", \".join(signals) + (\",\" if len(signals) >= 1 else \"\") + \")\""
+before = "return \"(\" + \", \".join(signals) + (\",\" if len(signals)"
+reason = "a trailing comma after two or more items is the same tuple, and none stays ()"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_settings_group_lines"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "keys = \"(\" + \", \".join(f'\"{name}\"' for name in fields) + (\",\" if len(fields) == 1 else \"\") + \")\""
+mutated = "keys = \"(\" + \", \".join(f'\"{name}\"' for name in fields) + (\",\" if len(fields) >= 1 else \"\") + \")\""
+before = "keys = \"(\" + \", \".join(f'\"{name}\"' for name in fields) + (\",\" if len(fields)"
+reason = "a trailing comma after two or more items is the same tuple; every SETTINGS_GROUPS row has fields"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_tuple"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "return \"(\" + \", \".join(items) + (\",\" if len(items) == 1 else \"\") + \")\""
+mutated = "return \"(\" + \", \".join(items) + (\",\" if len(items) >= 1 else \"\") + \")\""
+before = "return \"(\" + \", \".join(items) + (\",\" if len(items)"
+reason = "a trailing comma after two or more items is the same tuple, and none stays ()"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_settings_group_lines"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if row_section == section:"
+mutated = "if row_section is section:"
+before = "if row_section"
+reason = "section is drawn from these same rows' row[0] objects, so is agrees with =="
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_member_rank"
+operator = "core/ReplaceComparisonOperator_Gt_NotEq"
+original = "if len(name) > 1 and name.isupper():"
+mutated = "if len(name) != 1 and name.isupper():"
+before = "if len(name)"
+reason = "differs from > 1 only for an empty name, and an import member is never empty"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_Ctx.value_ref"
+operator = "core/ReplaceComparisonOperator_Is_Eq"
+original = "if reference.get(\"default\") is True:"
+mutated = "if reference.get(\"default\") == True:"
+before = "if reference.get(\"default\")"
+reason = "validate lets a value-wiring sub-table through only with default is True, so codegen sees no other default value"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_Ctx.wiring_expr"
+operator = "core/ReplaceComparisonOperator_Is_Eq"
+original = "if isinstance(value, dict) and value.get(\"default\") is True:"
+mutated = "if isinstance(value, dict) and value.get(\"default\") == True:"
+before = "if isinstance(value, dict) and value.get(\"default\")"
+reason = "validate lets a wiring sub-table through only with default is True, so codegen sees no other default value"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_defaulted_wiring_fields"
+operator = "core/ReplaceComparisonOperator_Is_Eq"
+original = "return [f for f, v in spec.wiring.items() if isinstance(v, dict) and v.get(\"default\") is True]"
+mutated = "return [f for f, v in spec.wiring.items() if isinstance(v, dict) and v.get(\"default\") == True]"
+before = "return [f for f, v in spec.wiring.items() if isinstance(v, dict) and v.get(\"default\")"
+reason = "validate lets a wiring sub-table through only with default is True, so codegen sees no other default value"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_Ctx.wiring_expr"
+operator = "core/ReplaceComparisonOperator_Is_LtE"
+original = "if isinstance(value, dict) and value.get(\"default\") is True:"
+mutated = "if isinstance(value, dict) and value.get(\"default\") <= True:"
+before = "if isinstance(value, dict) and value.get(\"default\")"
+reason = "validate lets a wiring sub-table through only with default is True, so codegen sees no other default value"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_Ctx.wiring_expr"
+operator = "core/ReplaceComparisonOperator_Is_GtE"
+original = "if isinstance(value, dict) and value.get(\"default\") is True:"
+mutated = "if isinstance(value, dict) and value.get(\"default\") >= True:"
+before = "if isinstance(value, dict) and value.get(\"default\")"
+reason = "validate lets a wiring sub-table through only with default is True, so codegen sees no other default value"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "<module>"
+operator = "core/AddNot"
+original = "if TYPE_CHECKING:"
+mutated = "if not TYPE_CHECKING:"
+before = "if"
+reason = "the block imports only collections.abc's Callable, which a run-time import also finds, and nothing reads it at run time"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_emit_build_system"
+operator = "core/AddNot"
+original = "if any(bus_id.startswith(\"i2c\") for bus_id in buses):"
+mutated = "if not any(bus_id.startswith(\"i2c\") for bus_id in buses):"
+before = "if"
+reason = "the branch emits one comment line only, so the generated module runs the same"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_Ctx.instance_var"
+operator = "core/NumberReplacer"
+original = "return _identifier(label, self.model.device, instance=label, field=\"driver\" if not key[1] else \"name_ext\")"
+mutated = "return _identifier(label, self.model.device, instance=label, field=\"driver\" if not key[ 0] else \"name_ext\")"
+before = "return _identifier(label, self.model.device, instance=label, field=\"driver\" if not key["
+reason = "an empty name_ext labels the instance by its driver, one of buildspec's eight identifier names, so _identifier never raises with field driver"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_bus_crc_class"
+operator = "core/NumberReplacer"
+original = "mode = _text(links[0].fields.get(\"crc\", \"none\"))"
+mutated = "mode = _text(links[ -1].fields.get(\"crc\", \"none\"))"
+before = "mode = _text(links["
+reason = "a bus carries at most one uart_link (two on one bus are a fixed-address collision), so the last link is the first"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_bus_crc_class"
+operator = "core/NumberReplacer"
+original = "raise BuildInternalError(f\"[{model.device}/{links[0].label}.crc] crc mode {mode!r} reached codegen unchecked\")"
+mutated = "raise BuildInternalError(f\"[{model.device}/{links[ -1].label}.crc] crc mode {mode!r} reached codegen unchecked\")"
+before = "raise BuildInternalError(f\"[{model.device}/{links["
+reason = "a bus carries at most one uart_link (two on one bus are a fixed-address collision), so the last link is the first"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_member_rank"
+operator = "core/NumberReplacer"
+original = "return 0"
+mutated = "return -1"
+before = "return"
+reason = "the ranks are sort keys only: -1, 1, 2 order as 0, 1, 2"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_member_rank"
+operator = "core/NumberReplacer"
+original = "return 1 if name[:1].isupper() else 2"
+mutated = "return 1 if name[:1].isupper() else 3"
+before = "return 1 if name[:1].isupper() else"
+reason = "the ranks are sort keys only: 0, 1, 3 order as 0, 1, 2"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_natural"
+operator = "core/NumberReplacer"
+original = "return tuple((0, int(part)) if part.isdigit() else (1, part.lower()) for part in re.findall(r\"\\d+|\\D+\", text))"
+mutated = "return tuple(( -1, int(part)) if part.isdigit() else (1, part.lower()) for part in re.findall(r\"\\d+|\\D+\", text))"
+before = "return tuple(("
+reason = "the run ranks are sort keys only: -1 still sorts before the text rank 1"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_natural"
+operator = "core/NumberReplacer"
+original = "return tuple((0, int(part)) if part.isdigit() else (1, part.lower()) for part in re.findall(r\"\\d+|\\D+\", text))"
+mutated = "return tuple((0, int(part)) if part.isdigit() else ( 2, part.lower()) for part in re.findall(r\"\\d+|\\D+\", text))"
+before = "return tuple((0, int(part)) if part.isdigit() else ("
+reason = "the run ranks are sort keys only: 2 still sorts after the digit rank 0"
+
 # ---- drivers lane ----
