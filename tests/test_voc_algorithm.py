@@ -804,6 +804,8 @@ def test_fix16_sqrt_of_a_large_value_keeps_its_first_remainder_exact() -> None:
     # Past 2**30 the first pass leaves a remainder above 0xFFFF; both results are the nearest root of x * 2**16.
     algo = VOCAlgorithm()
     assert (algo._fix16_sqrt(2069688576), algo._fix16_sqrt(1588725713)) == (11646421, 10203859)
+    assert (algo._fix16_sqrt(2014566267), algo._fix16_sqrt(1837065320)) == (11490283, 10972416)
+    assert algo._fix16_sqrt(1 << 30) == 1 << 23  # the first bit already equals the value: sqrt(16384) == 128
 
 
 def test_the_variance_gamma_follows_the_c_warm_up_sigmoids() -> None:
@@ -848,6 +850,33 @@ def test_the_estimator_sigmoid_keeps_its_formula_at_fifty() -> None:
     algo._vocalgorithm__mean_variance_estimator___sigmoid__set_parameters(_f16(1), 0, _f16(1))
     process = algo._vocalgorithm__mean_variance_estimator___sigmoid__process
     assert process(_f16(50)) == process(_f16(20)) != process(_f16(51)) == 0
+
+
+def test_fix16_mul_rounds_half_a_step_up() -> None:
+    # libfixmath adds 0x8000 to a positive product: 0x7FFF / 65536 rounds to 0, 0x8000 / 65536 to 1.
+    algo = VOCAlgorithm()
+    assert (algo._fix16_mul(0x7FFF, 1), algo._fix16_mul(0x8000, 1)) == (0, 1)
+
+
+def test_the_adaptive_lowpass_follows_the_c_formula() -> None:
+    # VocAlgorithm__adaptive_lowpass__process() with the header's LP_TAU_FAST 20, LP_TAU_SLOW 500 and LP_ALPHA -0.2.
+    algo = VOCAlgorithm()
+    algo.vocalgorithm_init()
+    mul, div = algo._fix16_mul, algo._fix16_div
+    samples, level, seed = [_f16(100)], _f16(100), 82  # a seeded walk of up to 8 index points a step
+    for _ in range(60):
+        seed = (seed * 1103515245 + 12345) & 0x7FFFFFFF
+        level = max(0, level + seed % _f16(16) - _f16(8))
+        samples.append(level)
+    x1 = x2 = x3 = samples[0]
+    for sample in samples:
+        x1 = mul(_f16(1) - _f16(1 / 21), x1) + mul(_f16(1 / 21), sample)
+        x2 = mul(_f16(1) - _f16(1 / 501), x2) + mul(_f16(1 / 501), sample)
+        tau = mul(_f16(480), algo._fix16_exp(mul(_f16(-0.2), abs(x1 - x2)))) + _f16(20)
+        a3 = div(_f16(1), _f16(1) + tau)
+        x3 = mul(_f16(1) - a3, x3) + mul(a3, sample)
+        assert algo._vocalgorithm__adaptive_lowpass__process(sample) == x3, sample
+    assert algo.params.m_adaptive_lowpass_initialized == 1  # C's true
 
 if __name__ == "__main__":
     import microtest
