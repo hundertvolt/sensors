@@ -14,7 +14,8 @@ mutant (except the confirmed false kills noted). No `src/` file changed.
   (the known environment red: browsers preinstalled). 1 was this lane's own:
   `test_code_conventions::test_every_python_scope_follows_d15`, the `_SetupSocket` fake in
   `tests/test_asy_udp_socket.py` out of D.15 member order; fixed by reordering its methods (no
-  meaning change), then the convention file passed 26/26 and the unit tier was rerun (below).
+  meaning change), then the convention file passed 26/26. Unit rerun: tests 5335 passed, 0 failed;
+  `tests_scripts/` 6593 passed, 16 failed, all 16 the known cross-browser red.
 
 ## Per module
 
