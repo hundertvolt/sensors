@@ -1912,3 +1912,7 @@ Not to forget - don't drop real features and don't introduce or reintroduce gaps
 "Would it work if you created two branches, spin off two separate sessions and prime them that they work on other, independent parts and report / merge back to you once they are done?"
 "I would like two sessions, most of the time it's just CPU work, that should be much more parallel than now"
 (asked after the agent explained the per-module stages; the agent recommended one extra session for the sensor drivers; the owner chose two: one for the network modules, one for the sensor drivers, each on its own branch, merged back into claude/mutation-testing by this session)
+
+## 2026-12-02 09:01 UTC - mutation pilot: network lane improvement candidates
+"the improvements sound good"
+(answer to the lead's list of the network lane's improvement candidates, code unchanged until then: the asy_dns_client test whose name claims what it cannot see; asy_ntp_client's never-read RTC weekday, the float form of cettime's 5 * year / 4, the never-read LastSyncAge stored at success; asy_notification_service's set_override_led clamp repeating TickSeconds.restart()'s)
