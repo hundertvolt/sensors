@@ -8674,4 +8674,49 @@ original = "@functools.lru_cache(maxsize=256)"
 mutated = "# closure step; an edited file is a new key, so never answered stale."
 reason = "a pure function of its text: without its cache every call computes the same result again"
 
+[[equivalent]]
+module = "buildgen/buildspec.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_Sub_BitOr"
+original = "FIXED_ADDRESS_DRIVERS = BUS_ATTACHED_DRIVERS - ADDRESS_CAPABLE_DRIVERS - {\"fram\"}"
+mutated = "FIXED_ADDRESS_DRIVERS = BUS_ATTACHED_DRIVERS - ADDRESS_CAPABLE_DRIVERS | {\"fram\"}"
+before = "FIXED_ADDRESS_DRIVERS = BUS_ATTACHED_DRIVERS - ADDRESS_CAPABLE_DRIVERS"
+reason = "fram is a singleton service: no bus carries two, so counting it fixed-address changes no collision check, and the twin plan places fram before reading this set"
+
+[[equivalent]]
+module = "buildgen/buildspec.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_Sub_BitXor"
+original = "BUS_ATTACHED_DRIVERS = frozenset(REQUIRED_TOML_FIELDS) - {\"neopixel\", \"notification\"}"
+mutated = "BUS_ATTACHED_DRIVERS = frozenset(REQUIRED_TOML_FIELDS) ^ {\"neopixel\", \"notification\"}"
+before = "BUS_ATTACHED_DRIVERS = frozenset(REQUIRED_TOML_FIELDS)"
+reason = "both are REQUIRED_TOML_FIELDS keys, so ^ removes them as - does"
+
+[[equivalent]]
+module = "buildgen/buildspec.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_Sub_BitXor"
+original = "FIXED_ADDRESS_DRIVERS = BUS_ATTACHED_DRIVERS - ADDRESS_CAPABLE_DRIVERS - {\"fram\"}"
+mutated = "FIXED_ADDRESS_DRIVERS = BUS_ATTACHED_DRIVERS ^ ADDRESS_CAPABLE_DRIVERS - {\"fram\"}"
+before = "FIXED_ADDRESS_DRIVERS = BUS_ATTACHED_DRIVERS"
+reason = "address-capable drivers are all bus-attached, so ^ is -; fram then stays, which is harmless: fram is a singleton service and the twin plan places it first"
+
+[[equivalent]]
+module = "buildgen/buildspec.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_Sub_BitXor"
+original = "FIXED_ADDRESS_DRIVERS = BUS_ATTACHED_DRIVERS - ADDRESS_CAPABLE_DRIVERS - {\"fram\"}"
+mutated = "FIXED_ADDRESS_DRIVERS = BUS_ATTACHED_DRIVERS - ADDRESS_CAPABLE_DRIVERS ^ {\"fram\"}"
+before = "FIXED_ADDRESS_DRIVERS = BUS_ATTACHED_DRIVERS - ADDRESS_CAPABLE_DRIVERS"
+reason = "fram is bus-attached and not address-capable, so ^ removes it as - does"
+
+[[equivalent]]
+module = "buildgen/buildspec.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "driver: frozenset(REQUIRED_TOML_FIELDS[driver]) | frozenset(OPTIONAL_TOML_FIELDS[driver]) for driver in REQUIRED_TOML_FIELDS"
+mutated = "driver: frozenset(REQUIRED_TOML_FIELDS[driver]) ^ frozenset(OPTIONAL_TOML_FIELDS[driver]) for driver in REQUIRED_TOML_FIELDS"
+before = "driver: frozenset(REQUIRED_TOML_FIELDS[driver])"
+reason = "each driver's required and optional fields are disjoint, so ^ is |"
+
 # ---- drivers lane ----
