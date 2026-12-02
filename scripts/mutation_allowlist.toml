@@ -8854,4 +8854,13 @@ mutated = "params += [DefaultParam(a.arg, d is not None) for a, d in zip(item.ar
 before = "params += [DefaultParam(a.arg, d is not None) for a, d in zip(item.args.kwonlyargs, item.args.kw_defaults, strict="
 reason = "the AST keeps one kw_defaults entry (None for none) per keyword-only argument, so the lengths always agree"
 
+[[equivalent]]
+module = "buildgen/signals.py"
+function = "WarnSignal"
+operator = "core/ReplaceTrueWithFalse"
+original = "@dataclass(frozen=True)"
+mutated = "@dataclass(frozen=False)"
+before = "@dataclass(frozen="
+reason = "nothing hashes a WarnSignal or assigns to one (dataclasses.replace builds a new one), so a mutable dataclass behaves the same"
+
 # ---- drivers lane ----

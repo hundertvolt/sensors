@@ -715,6 +715,14 @@ def test_a_fram_no_module_logs_into_gets_no_log_config(tmp_path: Path, src_dir: 
     assert "    fram = FRAMManager(" in source
 
 
+def test_the_co2_and_humidity_warnings_flash_red_and_blue(tmp_path: Path, src_dir: Path, ext_dir: Path) -> None:
+    doc = base_doc()
+    table_at(doc, "instance", 4, "wiring")["warn_hum"] = {"source": "scd30", "field": "Hum"}
+    source = generate_device(write_doc(tmp_path, "warnings", doc), src_dir, ext_dir).module_source
+    assert 'NotificationSignal("WarnCO2", ValueRef(scd30, "CO2"), _FIELD_WARN_CO2, (1, 0, 0))' in source
+    assert 'NotificationSignal("WarnHum", ValueRef(scd30, "Hum"), _FIELD_WARN_HUM, (0, 0, 1))' in source
+
+
 def _setup_names(source: str) -> "list[str]":
     # The bound setup methods _collect_setups() returns, in order.
     returned = next(n.value for n in ast.walk(_function(source, "_collect_setups")) if isinstance(n, ast.Return))
@@ -1428,6 +1436,24 @@ def test_cli_writes_module_and_boot_entry_to_out_dir(tmp_path: Path) -> None:
     assert exit_code == 0
     assert sorted(p.name for p in out_dir.iterdir()) == [f"sensortask_{device}.py", f"sensortask_{device}_main.py", f"sensortask_{device}_main_noautostart.py"]
     ast.parse((out_dir / f"sensortask_{device}.py").read_text(encoding="utf-8"))
+
+
+def test_cli_writes_into_an_existing_dir_and_creates_missing_parents(tmp_path: Path) -> None:
+    device = DEVICE_NAMES[0]
+    existing = tmp_path / "existing"
+    existing.mkdir()
+    nested = tmp_path / "a" / "b"
+    assert (main([str(device_toml(device)), "--out-dir", str(existing)]), main([str(device_toml(device)), "--out-dir", str(nested)])) == (0, 0)
+    assert (existing / f"sensortask_{device}.py").is_file()
+    assert (nested / f"sensortask_{device}.py").is_file()
+
+
+def test_cli_names_the_file_it_could_not_write(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    device = DEVICE_NAMES[0]
+    out_dir = tmp_path / "out"
+    (out_dir / f"sensortask_{device}_main.py.tmp").mkdir(parents=True)
+    assert main([str(device_toml(device)), "--out-dir", str(out_dir)]) == 1
+    assert f"cannot write {out_dir / f'sensortask_{device}_main.py.tmp'}:" in capsys.readouterr().err
 
 
 def test_cli_prints_module_source_without_out_dir(capsys: pytest.CaptureFixture[str]) -> None:
