@@ -1928,3 +1928,7 @@ Not to forget - don't drop real features and don't introduce or reintroduce gaps
 ## 2026-12-02 11:00 UTC - mutation pilot: buildgen lane
 "are there more independent work packages we could run? one more session would be ok"
 (asked after the UART lane was set up; every src/ module already sits in a lane, so the one free package is buildgen/, moved from the lead lane to its own session)
+
+## 2026-12-02 17:34 UTC - mutation pilot: lead takes asy_uart_comm
+"do as you recommended"
+(the recommendation: the lead lane, done with I2C and SPI, takes asy_uart_comm from the UART lane under the UART lane rules; the UART lane ends at asy_uart_link_driver)
