@@ -1429,3 +1429,187 @@ operator = "core/NumberReplacer"
 original = "_COMP_FALLBACK = const((0.0, 0.0, 0.0, 15.0))"
 mutated = "_COMP_FALLBACK = const((0.0, 0.0, 0.0, 14.0))"
 reason = "the mean temperature reaches only pressure_at_height(), whose height is the fallback's -0.0 here: exp(0) leaves p unchanged"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_*"
+original = "SCDResults = tuple[float | None, float | None, float | None, int | None]  # CO2, temperature, humidity, timestamp"
+mutated = "SCDResults = *"
+reason = "a type alias inside `if TYPE_CHECKING:`, which is False on MicroPython: the line never runs"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._irq_loop"
+operator = "core/ReplaceBinaryOperator_Add_BitOr"
+original = "if self._frc_idle_ticks < idle_limit + 2:"
+mutated = "if self._frc_idle_ticks < idle_limit | 2:"
+reason = "the interval is an int in 2..1800 (Interface Description 1.4.3), so 4 * interval has bits 1..0 clear and | 2, ^ 2 and + 2 agree"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._irq_loop"
+operator = "core/ReplaceBinaryOperator_Add_BitXor"
+original = "if self._frc_idle_ticks < idle_limit + 2:"
+mutated = "if self._frc_idle_ticks < idle_limit ^ 2:"
+reason = "the interval is an int in 2..1800 (Interface Description 1.4.3), so 4 * interval has bits 1..0 clear and | 2, ^ 2 and + 2 agree"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._frc_step"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if self._frc_count < target or self._frc_verdict == 0 or not self._frc_cfg_ok:"
+mutated = "if self._frc_count < target or self._frc_verdict <= 0 or not self._frc_cfg_ok:"
+reason = "the verdict is 0 or a code _frc_close() returns (2, 3 or 4), never negative, so <= 0 and == 0 agree"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._irq_loop"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "if self._irq_pin.value() == 1 and self._scd_timer_triggers < self._trigger_half_ticks:"
+mutated = "if self._irq_pin.value() >= 1 and self._scd_timer_triggers < self._trigger_half_ticks:"
+reason = "Pin.value() of an input reads 0 or 1, so >= 1 and == 1 agree"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_I2C.get_self_calibration_enabled"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "return await self._read_register(_CMD_AUTOMATIC_SELF_CALIBRATION) == 1"
+mutated = "return await self._read_register(_CMD_AUTOMATIC_SELF_CALIBRATION) >= 1"
+reason = "the ASC status word is 1 or 0 (Interface Description 1.4.6, p. 13) and the driver writes only those, so >= 1 and == 1 agree"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._frc_add"
+operator = "core/ReplaceComparisonOperator_Lt_IsNot"
+original = "if self._frc_n < _FRC_MAX_WINDOW:"
+mutated = "if self._frc_n is not _FRC_MAX_WINDOW:"
+reason = "the count starts at 0 and rises by 1 only below 1800, so it never passes it; small ints are one object, so is not is !="
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._frc_step"
+operator = "core/ReplaceComparisonOperator_GtE_Is"
+original = "if self._frc_count >= target:"
+mutated = "if self._frc_count is target:"
+reason = "the count rises only while below the target, so >= means ==; both are small ints, one object on MicroPython"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._irq_loop"
+operator = "core/ReplaceComparisonOperator_GtE_Is"
+original = "if self._scd_timer_triggers >= self._trigger_half_ticks:"
+mutated = "if self._scd_timer_triggers is self._trigger_half_ticks:"
+reason = "the count rises only while below the threshold, so >= means ==; both are small ints, one object on MicroPython"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._frc_step"
+operator = "core/ReplaceTrueWithFalse"
+original = "self._frc_measuring = True"
+mutated = "self._frc_measuring = False"
+reason = "no production code reads _frc_measuring: it is written in four places and read only by tests"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader.__init__"
+operator = "core/ReplaceFalseWithTrue"
+original = "self._frc_measuring = False"
+mutated = "self._frc_measuring = True"
+reason = "no production code reads _frc_measuring: it is written in four places and read only by tests"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._store_scd"
+operator = "core/ReplaceOrWithAnd"
+original = "if results[0] is None or results[1] is None or results[2] is None:"
+mutated = "if results[0] is None and results[1] is None or results[2] is None:"
+reason = "the three readings are None together or floats together: one assignment block in read_measurement(), all None on any failure in _read_scd()"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._store_scd"
+operator = "core/ReplaceOrWithAnd"
+original = "if results[0] is None or results[1] is None or results[2] is None:"
+mutated = "if results[0] is None or results[1] is None and results[2] is None:"
+reason = "the three readings are None together or floats together: one assignment block in read_measurement(), all None on any failure in _read_scd()"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._store_scd"
+operator = "core/NumberReplacer"
+original = "if results[0] is None or results[1] is None or results[2] is None:"
+mutated = "if results[0] is None or results[1] is None or results[ 1] is None:"
+reason = "the three readings are None together or floats together: one assignment block in read_measurement(), all None on any failure in _read_scd()"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader.__init__"
+operator = "core/NumberReplacer"
+original = "self._frc_rate: float = _VAL_FRC_RATE[0][2]"
+mutated = "self._frc_rate: float = _VAL_FRC_RATE[ -1][2]"
+reason = "a one-entry schema tuple: [-1] and [0] name the same entry"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader.__init__"
+operator = "core/NumberReplacer"
+original = "self._frc_window_s: int = _VAL_FRC_WINDOW[0][2]"
+mutated = "self._frc_window_s: int = _VAL_FRC_WINDOW[ -1][2]"
+reason = "a one-entry schema tuple: [-1] and [0] name the same entry"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader.__init__"
+operator = "core/NumberReplacer"
+original = "self._frc_co2_first = 0.0"
+mutated = "self._frc_co2_first = 1.0"
+reason = "_store_scd() runs only after _init_scd(), whose _frc_reset() clears the window sums; the first sample sets the first values, every sample the last"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader.__init__"
+operator = "core/NumberReplacer"
+original = "self._frc_co2_first = 0.0"
+mutated = "self._frc_co2_first = -1.0"
+reason = "_store_scd() runs only after _init_scd(), whose _frc_reset() clears the window sums; the first sample sets the first values, every sample the last"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader.__init__"
+operator = "core/NumberReplacer"
+original = "self._frc_sum_d = 0.0"
+mutated = "self._frc_sum_d = 1.0"
+reason = "_store_scd() runs only after _init_scd(), whose _frc_reset() clears the window sums; the first sample sets the first values, every sample the last"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader.__init__"
+operator = "core/NumberReplacer"
+original = "self._frc_sum_d2 = 0.0"
+mutated = "self._frc_sum_d2 = -1.0"
+reason = "_store_scd() runs only after _init_scd(), whose _frc_reset() clears the window sums; the first sample sets the first values, every sample the last"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader.__init__"
+operator = "core/NumberReplacer"
+original = "self._frc_sum_id = 0.0"
+mutated = "self._frc_sum_id = -1.0"
+reason = "_store_scd() runs only after _init_scd(), whose _frc_reset() clears the window sums; the first sample sets the first values, every sample the last"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader.__init__"
+operator = "core/NumberReplacer"
+original = "self._frc_t_last = 0.0"
+mutated = "self._frc_t_last = -1.0"
+reason = "_store_scd() runs only after _init_scd(), whose _frc_reset() clears the window sums; the first sample sets the first values, every sample the last"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_I2C.read_measurement"
+operator = "core/NumberReplacer"
+original = "temperature: float = unpack(\">f\", b[6:8] + b[9:11])[0]"
+mutated = "temperature: float = unpack(\">f\", b[6:8] + b[9:11])[ -1]"
+reason = "unpack(\">f\") returns a one-value tuple: [-1] and [0] name the same value"

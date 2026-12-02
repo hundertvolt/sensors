@@ -2308,6 +2308,7 @@ def test_a_temperature_offset_of_zero_is_a_valid_put_and_below_it_is_not() -> No
     i2c = _reader_fake_i2c(reader)
     _queue_snapshot(i2c, temp_offset=100)
     assert run(reader._set_dict_cfg({"TempOffset": 0.0}, reader.get_cfg_schema())) == {"TempOffset": "Valid"}
+    _queue_snapshot(i2c)
     assert run(reader._set_dict_cfg({"TempOffset": -0.01}, reader.get_cfg_schema())) == {"TempOffset": "Invalid"}
 
 
@@ -2384,6 +2385,22 @@ class _WrongLengthCRC:
 def test_send_dev_command_raises_when_crc_generation_produces_the_wrong_length() -> None:
     scd, _i2c = _make_scd()
     scd.crc = _WrongLengthCRC()  # type: ignore[assignment]
+    try:
+        run(scd.set_altitude(100))
+        raised = False
+    except RuntimeError as e:
+        raised = "CRC generation failed" in str(e)
+    assert raised
+
+
+class _OverLengthCRC(_WrongLengthCRC):
+    def add_into(self, _buffer: bytearray, _size: int, start: int = 0, _init: "int | None" = None) -> int:
+        return 4  # a two-byte CRC's total: longer than the word and its one CRC byte
+
+
+def test_send_dev_command_raises_when_crc_generation_produces_more_than_the_expected_length() -> None:
+    scd, _i2c = _make_scd()
+    scd.crc = _OverLengthCRC()  # type: ignore[assignment]
     try:
         run(scd.set_altitude(100))
         raised = False
