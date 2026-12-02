@@ -1659,4 +1659,260 @@ original = "self._question_end = 0  # set below once a full question is actually
 mutated = "self._question_end = -1  # set below once a full question is actually parsed"
 reason = "a successful parse overwrites it, and response() reads it only after a successful parse"
 
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient.__init__"
+operator = "core/NumberReplacer"
+original = "max_module_error=0,*"
+mutated = "max_module_error= -1,*"
+reason = "NTPClient never calls _error_check(), the only reader of _max_module_error"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient.__init__"
+operator = "core/NumberReplacer"
+original = "self._ntp_sec_count = 0"
+mutated = "self._ntp_sec_count = -1"
+reason = "_refresh_loop() sets it to 0 before its first read, and nothing else reads it"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._get_ntp_config"
+operator = "core/ReplaceComparisonOperator_NotEq_Gt"
+original = "if values is None or offs is None or len(values) != _NTP_STR_COUNT or len(offs) != 1:"
+mutated = "if values is None or offs is None or len(values) > _NTP_STR_COUNT or len(offs) != 1:"
+reason = "get_*_values() returns one value per schema entry or None (asy_config_manager.py _get_values, _get_typed_values), so the length is always 2"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._get_ntp_config"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if values is None or offs is None or len(values) != _NTP_STR_COUNT or len(offs) != 1:"
+mutated = "if values is None or offs is None or len(values) is not _NTP_STR_COUNT or len(offs) != 1:"
+reason = "len() and _NTP_STR_COUNT are small ints, which compare by identity"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._handle_ntp_sync_failure"
+operator = "core/ReplaceComparisonOperator_Lt_IsNot"
+original = "self._ntp_retries < _NTP_SYNC_RETRIES"
+mutated = "self._ntp_retries is not _NTP_SYNC_RETRIES"
+reason = "_ntp_retries stays in 0..3 (incremented only below 3, else reset to 0), so below 3 is not 3; small ints compare by identity"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._handle_ntp_sync_success"
+operator = "core/NumberReplacer"
+original = "await self._set_meas_data(NTP(Synced=True, LastSyncAge=0, TS=utc_now()))"
+mutated = "await self._set_meas_data(NTP(Synced=True, LastSyncAge= -1, TS=utc_now()))"
+reason = "stored with Synced=True; get_data(), the stored tuple's only reader, replaces LastSyncAge with the measured age while Synced"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._handle_ntp_sync_success"
+operator = "core/NumberReplacer"
+original = "await self._set_meas_data(NTP(Synced=True, LastSyncAge=0, TS=utc_now()))"
+mutated = "await self._set_meas_data(NTP(Synced=True, LastSyncAge= 1, TS=utc_now()))"
+reason = "stored with Synced=True; get_data(), the stored tuple's only reader, replaces LastSyncAge with the measured age while Synced"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._parse_ntp_reply"
+operator = "core/NumberReplacer"
+original = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] + 1, tm[3], tm[4], tm[5], 0))"
+mutated = "RTC().datetime((tm[0], tm[1], tm[2], tm[ 5] + 1, tm[3], tm[4], tm[5], 0))"
+reason = "the rp2 RTC.datetime() setter never reads the weekday field (ports/rp2/machine_rtc.c:86-94, v1.29.0)"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._parse_ntp_reply"
+operator = "core/NumberReplacer"
+original = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] + 1, tm[3], tm[4], tm[5], 0))"
+mutated = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] + 2, tm[3], tm[4], tm[5], 0))"
+reason = "the rp2 RTC.datetime() setter never reads the weekday field (ports/rp2/machine_rtc.c:86-94, v1.29.0)"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._parse_ntp_reply"
+operator = "core/ReplaceBinaryOperator_Add_BitAnd"
+original = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] + 1, tm[3], tm[4], tm[5], 0))"
+mutated = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] & 1, tm[3], tm[4], tm[5], 0))"
+reason = "the rp2 RTC.datetime() setter never reads the weekday field (ports/rp2/machine_rtc.c:86-94, v1.29.0)"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._parse_ntp_reply"
+operator = "core/ReplaceBinaryOperator_Add_LShift"
+original = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] + 1, tm[3], tm[4], tm[5], 0))"
+mutated = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] << 1, tm[3], tm[4], tm[5], 0))"
+reason = "the rp2 RTC.datetime() setter never reads the weekday field (ports/rp2/machine_rtc.c:86-94, v1.29.0)"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._parse_ntp_reply"
+operator = "core/ReplaceBinaryOperator_Add_Mod"
+original = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] + 1, tm[3], tm[4], tm[5], 0))"
+mutated = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] % 1, tm[3], tm[4], tm[5], 0))"
+reason = "the rp2 RTC.datetime() setter never reads the weekday field (ports/rp2/machine_rtc.c:86-94, v1.29.0)"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._parse_ntp_reply"
+operator = "core/ReplaceBinaryOperator_Add_Mul"
+original = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] + 1, tm[3], tm[4], tm[5], 0))"
+mutated = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] * 1, tm[3], tm[4], tm[5], 0))"
+reason = "the rp2 RTC.datetime() setter never reads the weekday field (ports/rp2/machine_rtc.c:86-94, v1.29.0)"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._parse_ntp_reply"
+operator = "core/ReplaceBinaryOperator_Add_Pow"
+original = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] + 1, tm[3], tm[4], tm[5], 0))"
+mutated = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] ** 1, tm[3], tm[4], tm[5], 0))"
+reason = "the rp2 RTC.datetime() setter never reads the weekday field (ports/rp2/machine_rtc.c:86-94, v1.29.0)"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._parse_ntp_reply"
+operator = "core/ReplaceBinaryOperator_Add_Sub"
+original = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] + 1, tm[3], tm[4], tm[5], 0))"
+mutated = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] - 1, tm[3], tm[4], tm[5], 0))"
+reason = "the rp2 RTC.datetime() setter never reads the weekday field (ports/rp2/machine_rtc.c:86-94, v1.29.0)"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._parse_ntp_reply"
+operator = "core/ReplaceBinaryOperator_Add_Div"
+original = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] + 1, tm[3], tm[4], tm[5], 0))"
+mutated = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] / 1, tm[3], tm[4], tm[5], 0))"
+reason = "the rp2 RTC.datetime() setter never reads the weekday field (ports/rp2/machine_rtc.c:86-94, v1.29.0)"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._parse_ntp_reply"
+operator = "core/ReplaceBinaryOperator_Add_FloorDiv"
+original = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] + 1, tm[3], tm[4], tm[5], 0))"
+mutated = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] // 1, tm[3], tm[4], tm[5], 0))"
+reason = "the rp2 RTC.datetime() setter never reads the weekday field (ports/rp2/machine_rtc.c:86-94, v1.29.0)"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._parse_ntp_reply"
+operator = "core/ReplaceBinaryOperator_Add_BitOr"
+original = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] + 1, tm[3], tm[4], tm[5], 0))"
+mutated = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] | 1, tm[3], tm[4], tm[5], 0))"
+reason = "the rp2 RTC.datetime() setter never reads the weekday field (ports/rp2/machine_rtc.c:86-94, v1.29.0)"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._parse_ntp_reply"
+operator = "core/ReplaceBinaryOperator_Add_BitXor"
+original = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] + 1, tm[3], tm[4], tm[5], 0))"
+mutated = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] ^ 1, tm[3], tm[4], tm[5], 0))"
+reason = "the rp2 RTC.datetime() setter never reads the weekday field (ports/rp2/machine_rtc.c:86-94, v1.29.0)"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._parse_ntp_reply"
+operator = "core/ReplaceBinaryOperator_Add_RShift"
+original = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] + 1, tm[3], tm[4], tm[5], 0))"
+mutated = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] >> 1, tm[3], tm[4], tm[5], 0))"
+reason = "the rp2 RTC.datetime() setter never reads the weekday field (ports/rp2/machine_rtc.c:86-94, v1.29.0)"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._parse_ntp_reply"
+operator = "core/NumberReplacer"
+original = "raw_s = struct.unpack(\"!I\", msg[40:44])[0]"
+mutated = "raw_s = struct.unpack(\"!I\", msg[40:44])[ -1]"
+reason = "unpack of one I returns a one-element tuple"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._parse_ntp_reply"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "if leap_indicator == _NTP_LI_UNSYNCHRONIZED or stratum == _NTP_STRATUM_INVALID:"
+mutated = "if leap_indicator >= _NTP_LI_UNSYNCHRONIZED or stratum == _NTP_STRATUM_INVALID:"
+reason = "the leap indicator is two bits (& 0x3), so at least 3 is exactly 3, and small ints compare by identity"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._parse_ntp_reply"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if leap_indicator == _NTP_LI_UNSYNCHRONIZED or stratum == _NTP_STRATUM_INVALID:"
+mutated = "if leap_indicator is _NTP_LI_UNSYNCHRONIZED or stratum == _NTP_STRATUM_INVALID:"
+reason = "the leap indicator is two bits (& 0x3), so at least 3 is exactly 3, and small ints compare by identity"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._refresh_loop"
+operator = "core/NumberReplacer"
+original = "if self._sync_age.read() >= _NTP_ASYNC_INTERV * ntp_interv[0] * 3600:"
+mutated = "if self._sync_age.read() >= _NTP_ASYNC_INTERV * ntp_interv[ -1] * 3600:"
+reason = "ntp_interv has exactly one element, checked just above"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._refresh_loop"
+operator = "core/NumberReplacer"
+original = "self._unsynced_wait_s = 0"
+mutated = "self._unsynced_wait_s = 1"
+reason = "the wait grows in steps of 10 s and is compared against 10 or 60 s, both multiples of 10, so a start at 1 reaches each on the same check as 0"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient.cettime"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if time_offs is None or len(time_offs) != _TIME_OFFSET_COUNT:"
+mutated = "if time_offs is None or len(time_offs) is not _TIME_OFFSET_COUNT:"
+reason = "len() and _TIME_OFFSET_COUNT are small ints, which compare by identity"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient.cettime"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "if time_offs is None or len(time_offs) != _TIME_OFFSET_COUNT:"
+mutated = "if time_offs is None or len(time_offs) < _TIME_OFFSET_COUNT:"
+reason = "get_*_values() returns one value per schema entry or None (asy_config_manager.py _get_values, _get_typed_values), so the length is always 2"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient.cettime"
+operator = "core/ReplaceBinaryOperator_Sub_BitXor"
+original = "(year, 3, (31 - (int(5 * year / 4 + 4)) % 7), 1, 0, 0, 0, 0, 0),"
+mutated = "(year, 3, (31 ^ (int(5 * year / 4 + 4)) % 7), 1, 0, 0, 0, 0, 0),"
+reason = "x % 7 is 0..6, whose bits all lie inside 31, so 31 ^ x equals 31 - x"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient.cettime"
+operator = "core/ReplaceBinaryOperator_Sub_BitXor"
+original = "(year, 10, (31 - (int(5 * year / 4 + 1)) % 7), 1, 0, 0, 0, 0, 0),"
+mutated = "(year, 10, (31 ^ (int(5 * year / 4 + 1)) % 7), 1, 0, 0, 0, 0, 0),"
+reason = "x % 7 is 0..6, whose bits all lie inside 31, so 31 ^ x equals 31 - x"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient.cettime"
+operator = "core/NumberReplacer"
+original = "(year, 3, (31 - (int(5 * year / 4 + 4)) % 7), 1, 0, 0, 0, 0, 0),"
+mutated = "(year, 3, (31 - (int(5 * year / 4 + 4)) % 7), 1, 0, 0, 0, 1, 0),"
+reason = "mktime reads only the first six fields on rp2 (extmod/modtime.c:83-96, v1.29.0); the Unix port reads the dst flag, which is moot under TZ=UTC"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient.cettime"
+operator = "core/NumberReplacer"
+original = "(year, 10, (31 - (int(5 * year / 4 + 1)) % 7), 1, 0, 0, 0, 0, 0),"
+mutated = "(year, 10, (31 - (int(5 * year / 4 + 1)) % 7), 1, 0, 0, 0, 0, -1),"
+reason = "mktime reads only the first six fields on rp2 (extmod/modtime.c:83-96, v1.29.0); the Unix port reads the dst flag, which is moot under TZ=UTC"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient.cettime"
+operator = "core/ReplaceBinaryOperator_Div_FloorDiv"
+original = "(year, 10, (31 - (int(5 * year / 4 + 1)) % 7), 1, 0, 0, 0, 0, 0),"
+mutated = "(year, 10, (31 - (int(5 * year // 4 + 1)) % 7), 1, 0, 0, 0, 0, 0),"
+reason = "5 * year is a positive int, so int() of the true quotient plus 1 equals the floor quotient plus 1"
+
 # ---- drivers lane ----
