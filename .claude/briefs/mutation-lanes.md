@@ -6,15 +6,16 @@ when the baseline closes. Owner's ruling (2026-12-01): two parallel lanes, "most
 just CPU work, that should be much more parallel than now"; a third lane for the UART pair (owner,
 2026-12-02: "yes, set up the UART lane"); a fourth for `buildgen/` (owner, 2026-12-02: "are there
 more independent work packages we could run? one more session would be ok"). The network lane is
-done and merged.
+done and merged. The lead lane, done with I2C and SPI, takes `asy_uart_comm` (owner, 2026-12-02:
+"do as you recommended").
 
 ## Lanes
 
 | Lane | Branch | Modules, in this order |
 |---|---|---|
-| lead | `claude/mutation-testing` | `asy_i2c_driver`, `asy_spi_driver` |
+| lead | `claude/mutation-testing` | `asy_i2c_driver`, `asy_spi_driver`, then `asy_uart_comm` under the UART lane rules |
 | network | `claude/mutation-network` | `asy_udp_socket`, `asy_dns_client`, `asy_captive_dns`, `asy_ntp_client`, `asy_webserver_service`, `asy_notification_service`, `asy_wifi_service` |
-| uart | `claude/mutation-uart` | `asy_framing_codecs`, `asy_uart_driver`, `asy_uart_link_driver`, `asy_uart_comm` |
+| uart | `claude/mutation-uart` | `asy_framing_codecs`, `asy_uart_driver`, `asy_uart_link_driver` |
 | buildgen | `claude/mutation-buildgen` | every `buildgen/*.py` but `schema_ast` (done), largest first |
 | drivers | `claude/mutation-drivers` | `asy_bmp3xx_driver`, `asy_scd30_driver`, `asy_sgp40_driver` with `voc_algorithm`, `asy_isl29125_driver`, `asy_neopixel_driver` |
 
