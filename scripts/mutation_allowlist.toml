@@ -2001,10 +2001,18 @@ reason = "a True return sets it again with storage, _check_storage() zeroes it f
 [[equivalent]]
 module = "src/asy_sgp40_driver.py"
 function = "SGP40_Reader._check_storage"
-operator = "core/ReplaceBinaryOperator_Mul_*"
+operator = "core/ReplaceBinaryOperator_Mul_BitAnd"
 original = "self.pr.all(\"Backup counter:\", self._backup_counter, \"Trigger:\", 60 * cfg_values?0])"
-mutated = "*"
-reason = "a value on a console-only trace line (PrintLog._line prints it, nothing persists)"
+mutated = "self.pr.all(\"Backup counter:\", self._backup_counter, \"Trigger:\", 60 & cfg_values?0])"
+reason = "a value on a console-only trace line (PrintLog._line prints it, nothing persists; / and % would raise at BackupPeriod 0)"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._check_storage"
+operator = "core/ReplaceBinaryOperator_Mul_RShift"
+original = "self.pr.all(\"Backup counter:\", self._backup_counter, \"Trigger:\", 60 * cfg_values?0])"
+mutated = "self.pr.all(\"Backup counter:\", self._backup_counter, \"Trigger:\", 60 >> cfg_values?0])"
+reason = "a value on a console-only trace line (PrintLog._line prints it, nothing persists; / and % would raise at BackupPeriod 0)"
 
 [[equivalent]]
 module = "src/asy_sgp40_driver.py"
