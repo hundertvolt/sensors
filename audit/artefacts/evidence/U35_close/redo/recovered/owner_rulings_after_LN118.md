@@ -1924,3 +1924,7 @@ Not to forget - don't drop real features and don't introduce or reintroduce gaps
 ## 2026-12-02 09:23 UTC - mutation pilot: a third lane for the UART pair
 "yes, set up the UART lane"
 (the lead's proposal: a new session takes asy_framing_codecs, asy_uart_driver, asy_uart_link_driver and asy_uart_comm on claude/mutation-uart under the lane brief; the lead keeps I2C, SPI and buildgen/; the UART checkpoint report comes once that lane is merged)
+
+## 2026-12-02 11:00 UTC - mutation pilot: buildgen lane
+"are there more independent work packages we could run? one more session would be ok"
+(asked after the UART lane was set up; every src/ module already sits in a lane, so the one free package is buildgen/, moved from the lead lane to its own session)
