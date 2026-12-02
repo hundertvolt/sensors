@@ -3643,6 +3643,57 @@ def test_a_one_millisecond_wait_polls_at_the_transaction_rate() -> None:
         assert run(scenario()) < _IDLE_POLL_MS
 
 
+
+def test_a_single_buffered_byte_is_read() -> None:
+    uart = _make_uart()
+    fake(uart).feed_rx(b"x")
+
+    async def scenario() -> "tuple[bytes | None, bytes | None]":
+        async with uart:
+            first = await uart.read(4, timeout_ms=_DATA_TIMEOUT_MS)
+            fake(uart).feed_rx(b"y")
+            return first, await uart.readline(timeout_ms=_DATA_TIMEOUT_MS)
+
+    assert run(scenario()) == (b"x", b"y")
+
+
+def test_a_readline_failed_by_an_overrun_logs_nothing() -> None:
+    uart = _logged(_make_uart())
+    fake(uart).feed_rx(b"ab\n")
+    plant_rx_errors(uart, _RSR_OE)
+
+    async def scenario() -> "bytes | None":
+        async with uart:
+            return await uart.readline(timeout_ms=_DATA_TIMEOUT_MS)
+
+    with record_prints() as rec:
+        assert run(scenario()) is None
+    assert (rec.lines, uart.rx_overruns) == ([], 1)
+
+
+def test_the_default_frame_has_one_stop_bit_and_no_inversion() -> None:
+    port = fake(_make_uart())
+    assert (port.stop, port.invert) == (1, 0)
+
+
+def test_a_trim_inside_a_later_piece_of_an_odd_width_shortens_it() -> None:
+    line = asy_uart_driver.PieceBuffer(6, 3)
+    assert line.trim(5) is True
+    assert [len(piece) for piece in line.pieces()] == [3, 2]
+
+
+def test_the_ring_reloads_its_count_again_after_the_first_reload() -> None:
+    # On silicon the reload channel's addresses carry on between triggers, so only a fixed source and target reload twice.
+    uart = _make_uart(rx_ring=16)
+    out = bytearray(2)
+    for skip, data in ((_RX_RELOAD - 1, b"ab"), (_RX_RELOAD - 2, b"cd")):
+        skip_ahead(uart, skip)
+        fake(uart).feed_rx(data)
+        assert uart._rx_level() == 2
+        assert uart._rx_copy(out, 0, 2) == 2
+        assert out == data
+
+
 if __name__ == "__main__":
     import microtest
 
