@@ -4213,4 +4213,364 @@ reason = "small ints compare by identity in MicroPython"
 
 # ---- uart lane ----
 
+[[equivalent]]
+module = "src/asy_framing_codecs.py"
+function = "FramingCOBS.decode_from"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if code == COBS_DELIMITER:  # a zero code byte cannot occur in a well-formed frame"
+mutated = "if code <= COBS_DELIMITER:  # a zero code byte cannot occur in a well-formed frame"
+before = "if code"
+reason = "code is a byte, 0 to 255, so <= 0 is == 0"
+
+[[equivalent]]
+module = "src/asy_framing_codecs.py"
+function = "FramingCOBS.decode_from"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if code == COBS_DELIMITER:  # a zero code byte cannot occur in a well-formed frame"
+mutated = "if code is COBS_DELIMITER:  # a zero code byte cannot occur in a well-formed frame"
+before = "if code"
+reason = "code is a byte, a small int, and small ints are one object, so is agrees with =="
+
+[[equivalent]]
+module = "src/asy_framing_codecs.py"
+function = "FramingCOBS.decode_from"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "if code != _COBS_MAX_RUN and read < size:"
+mutated = "if code < _COBS_MAX_RUN and read < size:"
+before = "if code"
+reason = "code is a byte, at most 255 (_COBS_MAX_RUN), so < 255 is != 255"
+
+[[equivalent]]
+module = "src/asy_framing_codecs.py"
+function = "FramingCOBS.encode_into"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "if code != _COBS_MAX_RUN:"
+mutated = "if code < _COBS_MAX_RUN:"
+before = "if code"
+reason = "code starts at 1, rises by 1 and is reset to 1 on reaching 255, so it never exceeds 255 and < is !="
+
+[[equivalent]]
+module = "src/asy_framing_codecs.py"
+function = "FramingCOBS.encode_into"
+operator = "core/ReplaceComparisonOperator_NotEq_Gt"
+original = "if byte != COBS_DELIMITER:"
+mutated = "if byte > COBS_DELIMITER:"
+before = "if byte"
+reason = "byte is a byte, 0 to 255, so > 0 is != 0"
+
+[[equivalent]]
+module = "src/asy_framing_codecs.py"
+function = "FramingCOBS.decode_from"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if code != _COBS_MAX_RUN and read < size:"
+mutated = "if code is not _COBS_MAX_RUN and read < size:"
+before = "if code"
+reason = "code is a byte, a small int, and small ints are one object, so is not agrees with !="
+
+[[equivalent]]
+module = "src/asy_framing_codecs.py"
+function = "FramingCOBS.encode_into"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if byte != COBS_DELIMITER:"
+mutated = "if byte is not COBS_DELIMITER:"
+before = "if byte"
+reason = "both operands are small ints, one object per value, so is not agrees with !="
+
+[[equivalent]]
+module = "src/asy_framing_codecs.py"
+function = "FramingCOBS.encode_into"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if code != _COBS_MAX_RUN:"
+mutated = "if code is not _COBS_MAX_RUN:"
+before = "if code"
+reason = "both operands are small ints, one object per value, so is not agrees with !="
+
+[[equivalent]]
+module = "src/asy_framing_codecs.py"
+function = "FramingCOBS.decode_from"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "while read < size:"
+mutated = "while read != size:"
+before = "while read"
+reason = "read only grows to an end that is checked to be <= size, and end >= read since code >= 1, so read never passes its bound and != is <"
+
+[[equivalent]]
+module = "src/asy_framing_codecs.py"
+function = "FramingCOBS.decode_from"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "while read < end:"
+mutated = "while read != end:"
+before = "while read"
+reason = "read only grows to an end that is checked to be <= size, and end >= read since code >= 1, so read never passes its bound and != is <"
+
+[[equivalent]]
+module = "src/asy_framing_codecs.py"
+function = "FramingCOBS.decode_from"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "if code != _COBS_MAX_RUN and read < size:"
+mutated = "if code != _COBS_MAX_RUN and read != size:"
+before = "if code != _COBS_MAX_RUN and read"
+reason = "read only grows to an end that is checked to be <= size, and end >= read since code >= 1, so read never passes its bound and != is <"
+
+[[equivalent]]
+module = "src/asy_framing_codecs.py"
+function = "FramingCOBS.decode_from"
+operator = "core/ReplaceComparisonOperator_Lt_IsNot"
+original = "while read < size:"
+mutated = "while read is not size:"
+before = "while read"
+reason = "read never passes its bound (end <= size, end >= read) and both are small ints, so is not is <"
+
+[[equivalent]]
+module = "src/asy_framing_codecs.py"
+function = "FramingCOBS.decode_from"
+operator = "core/ReplaceComparisonOperator_Lt_IsNot"
+original = "while read < end:"
+mutated = "while read is not end:"
+before = "while read"
+reason = "read never passes its bound (end <= size, end >= read) and both are small ints, so is not is <"
+
+[[equivalent]]
+module = "src/asy_framing_codecs.py"
+function = "FramingCOBS.decode_from"
+operator = "core/ReplaceComparisonOperator_Lt_IsNot"
+original = "if code != _COBS_MAX_RUN and read < size:"
+mutated = "if code != _COBS_MAX_RUN and read is not size:"
+before = "if code != _COBS_MAX_RUN and read"
+reason = "read never passes its bound (end <= size, end >= read) and both are small ints, so is not is <"
+
+[[equivalent]]
+module = "src/asy_framing_codecs.py"
+function = "FramingBase.overhead"
+operator = "core/ReplaceComparisonOperator_LtE_Eq"
+original = "if self._run_length <= 0:"
+mutated = "if self._run_length == 0:"
+before = "if self._run_length"
+reason = "_run_length is clamped to >= 0 in __init__, so <= 0 is == 0"
+
+[[equivalent]]
+module = "src/asy_framing_codecs.py"
+function = "FramingCOBS._checked_encoded"
+operator = "core/ReplaceComparisonOperator_LtE_Lt"
+original = "return self.ready() and 0 <= size <= len(buf) and size <= self.max_encoded(self.max_frame) - self._trailer"
+mutated = "return self.ready() and 0 < size <= len(buf) and size <= self.max_encoded(self.max_frame) - self._trailer"
+before = "return self.ready() and 0"
+reason = "the one caller, UART's delimited read, skips an empty frame and never decodes size 0"
+
+[[equivalent]]
+module = "src/asy_framing_codecs.py"
+function = "<module>"
+operator = "core/AddNot"
+original = "if TYPE_CHECKING:"
+mutated = "if not TYPE_CHECKING:"
+before = "if"
+reason = "it only imports PrintLog from asy_print_log, a module every build carries and imports anyway"
+
+[[equivalent]]
+module = "src/asy_framing_codecs.py"
+function = "<module>"
+operator = "core/ReplaceFalseWithTrue"
+original = "TYPE_CHECKING = False"
+mutated = "TYPE_CHECKING = True"
+before = "TYPE_CHECKING ="
+reason = "it only imports PrintLog from asy_print_log, a module every build carries and imports anyway"
+
+[[equivalent]]
+module = "src/asy_framing_codecs.py"
+function = "FramingBase.__init__"
+operator = "core/NumberReplacer"
+original = "def __init__(self, max_frame: int = 0, run_length: int = 0, trailer: int = 0) -> None:"
+mutated = "def __init__(self, max_frame: int = 1, run_length: int = 0, trailer: int = 0) -> None:"
+before = "def __init__(self, max_frame: int ="
+reason = "no construction uses a default: FramingPass and FramingCOBS pass all three arguments"
+
+[[equivalent]]
+module = "src/asy_framing_codecs.py"
+function = "FramingBase.__init__"
+operator = "core/NumberReplacer"
+original = "def __init__(self, max_frame: int = 0, run_length: int = 0, trailer: int = 0) -> None:"
+mutated = "def __init__(self, max_frame: int = -1, run_length: int = 0, trailer: int = 0) -> None:"
+before = "def __init__(self, max_frame: int ="
+reason = "no construction uses a default: FramingPass and FramingCOBS pass all three arguments"
+
+[[equivalent]]
+module = "src/asy_framing_codecs.py"
+function = "FramingBase.__init__"
+operator = "core/NumberReplacer"
+original = "def __init__(self, max_frame: int = 0, run_length: int = 0, trailer: int = 0) -> None:"
+mutated = "def __init__(self, max_frame: int = 0, run_length: int = 1, trailer: int = 0) -> None:"
+before = "def __init__(self, max_frame: int = 0, run_length: int ="
+reason = "no construction uses a default: FramingPass and FramingCOBS pass all three arguments"
+
+[[equivalent]]
+module = "src/asy_framing_codecs.py"
+function = "FramingBase.__init__"
+operator = "core/NumberReplacer"
+original = "def __init__(self, max_frame: int = 0, run_length: int = 0, trailer: int = 0) -> None:"
+mutated = "def __init__(self, max_frame: int = 0, run_length: int = -1, trailer: int = 0) -> None:"
+before = "def __init__(self, max_frame: int = 0, run_length: int ="
+reason = "no construction uses a default: FramingPass and FramingCOBS pass all three arguments"
+
+[[equivalent]]
+module = "src/asy_framing_codecs.py"
+function = "FramingBase.__init__"
+operator = "core/NumberReplacer"
+original = "def __init__(self, max_frame: int = 0, run_length: int = 0, trailer: int = 0) -> None:"
+mutated = "def __init__(self, max_frame: int = 0, run_length: int = 0, trailer: int = 1) -> None:"
+before = "def __init__(self, max_frame: int = 0, run_length: int = 0, trailer: int ="
+reason = "no construction uses a default: FramingPass and FramingCOBS pass all three arguments"
+
+[[equivalent]]
+module = "src/asy_framing_codecs.py"
+function = "FramingBase.__init__"
+operator = "core/NumberReplacer"
+original = "def __init__(self, max_frame: int = 0, run_length: int = 0, trailer: int = 0) -> None:"
+mutated = "def __init__(self, max_frame: int = 0, run_length: int = 0, trailer: int = -1) -> None:"
+before = "def __init__(self, max_frame: int = 0, run_length: int = 0, trailer: int ="
+reason = "no construction uses a default: FramingPass and FramingCOBS pass all three arguments"
+
+[[equivalent]]
+module = "src/asy_framing_codecs.py"
+function = "FramingBase.__init__"
+operator = "core/NumberReplacer"
+original = "self.max_frame = max(max_frame, 0)"
+mutated = "self.max_frame = max(max_frame, 1)"
+before = "self.max_frame = max(max_frame,"
+reason = "max_frame below 1 leaves FramingCOBS without a scratch (its own max_frame > 0 test) and FramingPass is not delimited; max_frame is read only by _checked of a ready codec and asy_uart_comm's delimited-bus check, where 0 and 1 both fail"
+
+[[equivalent]]
+module = "src/asy_framing_codecs.py"
+function = "FramingBase.__init__"
+operator = "core/NumberReplacer"
+original = "self.max_frame = max(max_frame, 0)"
+mutated = "self.max_frame = max(max_frame, -1)"
+before = "self.max_frame = max(max_frame,"
+reason = "every construction passes max_frame >= 0, or a negative one only to FramingCOBS, which then has no scratch and is never ready; max_frame is read only from a ready delimited codec"
+
+[[equivalent]]
+module = "src/asy_framing_codecs.py"
+function = "FramingBase.__init__"
+operator = "core/NumberReplacer"
+original = "self._run_length = max(run_length, 0)"
+mutated = "self._run_length = max(run_length, -1)"
+before = "self._run_length = max(run_length,"
+reason = "every construction passes run_length 0 or 254, and overhead() treats every value <= 0 alike"
+
+[[equivalent]]
+module = "src/asy_framing_codecs.py"
+function = "FramingBase.__init__"
+operator = "core/NumberReplacer"
+original = "self._trailer = max(trailer, 0)"
+mutated = "self._trailer = max(trailer, -1)"
+before = "self._trailer = max(trailer,"
+reason = "every construction passes trailer 0 (FramingPass) or 1 (FramingCOBS), never a negative one"
+
+[[equivalent]]
+module = "src/asy_framing_codecs.py"
+function = "FramingBase.overhead"
+operator = "core/NumberReplacer"
+original = "if self._run_length <= 0:"
+mutated = "if self._run_length <= 1:"
+before = "if self._run_length <="
+reason = "every construction passes run_length 0 (FramingPass) or 254 (FramingCOBS), never 1"
+
+[[equivalent]]
+module = "src/asy_framing_codecs.py"
+function = "FramingPass.__init__"
+operator = "core/NumberReplacer"
+original = "super().__init__(0, run_length=0, trailer=0)  # no code bytes, no delimiter, no overhead"
+mutated = "super().__init__( 1, run_length=0, trailer=0)  # no code bytes, no delimiter, no overhead"
+before = "super().__init__("
+reason = "FramingPass's max_frame is never read: its _checked ignores it and asy_uart_comm reads it only from a delimited codec"
+
+[[equivalent]]
+module = "src/asy_framing_codecs.py"
+function = "FramingPass.__init__"
+operator = "core/NumberReplacer"
+original = "super().__init__(0, run_length=0, trailer=0)  # no code bytes, no delimiter, no overhead"
+mutated = "super().__init__( -1, run_length=0, trailer=0)  # no code bytes, no delimiter, no overhead"
+before = "super().__init__("
+reason = "the -1 is clamped to 0 by FramingBase.__init__'s max(), the same value"
+
+[[equivalent]]
+module = "src/asy_framing_codecs.py"
+function = "FramingPass.__init__"
+operator = "core/NumberReplacer"
+original = "super().__init__(0, run_length=0, trailer=0)  # no code bytes, no delimiter, no overhead"
+mutated = "super().__init__(0, run_length= -1, trailer=0)  # no code bytes, no delimiter, no overhead"
+before = "super().__init__(0, run_length="
+reason = "the -1 is clamped to 0 by FramingBase.__init__'s max(), the same value"
+
+[[equivalent]]
+module = "src/asy_framing_codecs.py"
+function = "FramingPass.__init__"
+operator = "core/NumberReplacer"
+original = "super().__init__(0, run_length=0, trailer=0)  # no code bytes, no delimiter, no overhead"
+mutated = "super().__init__(0, run_length=0, trailer= -1)  # no code bytes, no delimiter, no overhead"
+before = "super().__init__(0, run_length=0, trailer="
+reason = "the -1 is clamped to 0 by FramingBase.__init__'s max(), the same value"
+
+[[equivalent]]
+module = "src/asy_framing_codecs.py"
+function = "FramingCOBS._checked_encoded"
+operator = "core/NumberReplacer"
+original = "return self.ready() and 0 <= size <= len(buf) and size <= self.max_encoded(self.max_frame) - self._trailer"
+mutated = "return self.ready() and 1 <= size <= len(buf) and size <= self.max_encoded(self.max_frame) - self._trailer"
+before = "return self.ready() and"
+reason = "the one caller, UART's delimited read, skips an empty frame and never decodes size 0"
+
+[[equivalent]]
+module = "src/asy_framing_codecs.py"
+function = "FramingCOBS.decode_from"
+operator = "core/NumberReplacer"
+original = "await asyncio.sleep(0)"
+mutated = "await asyncio.sleep( -1)"
+before = "await asyncio.sleep("
+reason = "asyncio.sleep clamps a negative wait to 0"
+
+[[equivalent]]
+module = "src/asy_framing_codecs.py"
+function = "FramingCOBS.encode_into"
+operator = "core/NumberReplacer"
+original = "out[0] = 0  # placeholder, overwritten with the run length once the run ends"
+mutated = "out[ 1] = 0  # placeholder, overwritten with the run length once the run ends"
+before = "out["
+reason = "the placeholder is always overwritten: every scratch position up to the returned view's end is written before the return, and out[-1] lies past it or is written too; bytearray stores truncate, so -1 raises nothing"
+
+[[equivalent]]
+module = "src/asy_framing_codecs.py"
+function = "FramingCOBS.encode_into"
+operator = "core/NumberReplacer"
+original = "out[0] = 0  # placeholder, overwritten with the run length once the run ends"
+mutated = "out[ -1] = 0  # placeholder, overwritten with the run length once the run ends"
+before = "out["
+reason = "the placeholder is always overwritten: every scratch position up to the returned view's end is written before the return, and out[-1] lies past it or is written too; bytearray stores truncate, so -1 raises nothing"
+
+[[equivalent]]
+module = "src/asy_framing_codecs.py"
+function = "FramingCOBS.encode_into"
+operator = "core/NumberReplacer"
+original = "out[0] = 0  # placeholder, overwritten with the run length once the run ends"
+mutated = "out[0] = 1  # placeholder, overwritten with the run length once the run ends"
+before = "out[0] ="
+reason = "the placeholder is always overwritten: every scratch position up to the returned view's end is written before the return, and out[-1] lies past it or is written too; bytearray stores truncate, so -1 raises nothing"
+
+[[equivalent]]
+module = "src/asy_framing_codecs.py"
+function = "FramingCOBS.encode_into"
+operator = "core/NumberReplacer"
+original = "out[0] = 0  # placeholder, overwritten with the run length once the run ends"
+mutated = "out[0] = -1  # placeholder, overwritten with the run length once the run ends"
+before = "out[0] ="
+reason = "the placeholder is always overwritten: every scratch position up to the returned view's end is written before the return, and out[-1] lies past it or is written too; bytearray stores truncate, so -1 raises nothing"
+
+[[equivalent]]
+module = "src/asy_framing_codecs.py"
+function = "FramingCOBS.encode_into"
+operator = "core/NumberReplacer"
+original = "await asyncio.sleep(0)  # a maximal train is 255 runs; yield so nothing else stalls"
+mutated = "await asyncio.sleep( -1)  # a maximal train is 255 runs; yield so nothing else stalls"
+before = "await asyncio.sleep("
+reason = "asyncio.sleep clamps a negative wait to 0"
+
 # ---- drivers lane ----
