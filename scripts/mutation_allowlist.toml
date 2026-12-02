@@ -7055,4 +7055,300 @@ mutated = "return tuple((0, int(part)) if part.isdigit() else ( 2, part.lower())
 before = "return tuple((0, int(part)) if part.isdigit() else ("
 reason = "the run ranks are sort keys only: 2 still sorts after the digit rank 0"
 
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_enum_field"
+operator = "core/ReplaceBinaryOperator_Sub_BitXor"
+original = "extra = set(tag_meanings) - {str(v) for v in special}"
+mutated = "extra = set(tag_meanings) ^ {str(v) for v in special}"
+before = "extra = set(tag_meanings)"
+reason = "the loop above already refused a schema value with no tag label, so every schema value is a tag key and ^ removes them as - does"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_group_shell"
+operator = "core/ReplaceBinaryOperator_Mul_Div"
+original = "def _group_shell(group_tag: WebGroupTag, *, key: str, label: str) -> JsonDict:"
+mutated = "def _group_shell(group_tag: WebGroupTag, /, key: str, label: str) -> JsonDict:"
+before = "def _group_shell(group_tag: WebGroupTag,"
+reason = "the keyword-only marker made positional-only: both callers pass key and label by keyword"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_build_field_def"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "elif kind == \"enum\":"
+mutated = "elif kind <= \"enum\":"
+before = "elif kind"
+reason = "after the toggle and string branches, of enum, number and readonly only enum sorts <= enum"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_build_field_def"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "elif kind == \"number\":"
+mutated = "elif kind <= \"number\":"
+before = "elif kind"
+reason = "after the toggle, string and enum branches, of number and readonly only number sorts <= number"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_build_field_def"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "elif kind == \"readonly\" and tag.special:"
+mutated = "elif kind <= \"readonly\" and tag.special:"
+before = "elif kind"
+reason = "only readonly is left once the toggle, string, enum and number branches are past"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_infer_kind"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if field_type == \"bool\":"
+mutated = "if field_type <= \"bool\":"
+before = "if field_type"
+reason = "field_type is bool, float, int or str here (None raised above), and bool sorts first"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_instance_group"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "group_tag = next((g for g in tags.group_tags if g.section == section and g.submit_group == SELF_GROUP), None)"
+mutated = "group_tag = next((g for g in tags.group_tags if g.section == section and g.submit_group <= SELF_GROUP), None)"
+before = "group_tag = next((g for g in tags.group_tags if g.section == section and g.submit_group"
+reason = "every @web-group tag in a driver file is a self group, so the section test alone picks the same tag"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_mandatory_group"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if len(declaring) == 0:"
+mutated = "if len(declaring) <= 0:"
+before = "if len(declaring)"
+reason = "a length is never negative"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_sgp40_maintenance_fields"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "maintenance = [t for t in tags.field_tags if t.hidden is None and t.section == \"status\" and t.submit_group == \"maintenance\"]"
+mutated = "maintenance = [t for t in tags.field_tags if t.hidden is None and t.section <= \"status\" and t.submit_group == \"maintenance\"]"
+before = "maintenance = [t for t in tags.field_tags if t.hidden is None and t.section"
+reason = "of the SGP40 driver's field tags only its two status ones name submitGroup=maintenance"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_warn_field"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if signal.field_type == \"float\":"
+mutated = "if signal.field_type <= \"float\":"
+before = "if signal.field_type"
+reason = "WarnSignal field types are int or float, and int sorts after float"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "uart_initiator_name"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "spec = next(s for s in model.instances.values() if s.driver == \"uart_link\" and s.fields.get(\"role\") == \"initiator\")"
+mutated = "spec = next(s for s in model.instances.values() if s.driver <= \"uart_link\" and s.fields.get(\"role\") == \"initiator\")"
+before = "spec = next(s for s in model.instances.values() if s.driver"
+reason = "only uart_link may carry a role field, so the role test alone selects it"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "uart_initiator_name"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "spec = next(s for s in model.instances.values() if s.driver == \"uart_link\" and s.fields.get(\"role\") == \"initiator\")"
+mutated = "spec = next(s for s in model.instances.values() if s.driver == \"uart_link\" and s.fields.get(\"role\") <= \"initiator\")"
+before = "spec = next(s for s in model.instances.values() if s.driver == \"uart_link\" and s.fields.get(\"role\")"
+reason = "role is initiator or responder (validated), and responder sorts after initiator"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_build_field_def"
+operator = "core/ReplaceComparisonOperator_Eq_Gt"
+original = "if kind == \"toggle\":"
+mutated = "if kind > \"toggle\":"
+before = "if kind"
+reason = "web_tag admits five kinds (enum, number, readonly, string, toggle) and none sorts after toggle"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_build_field_def"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "if kind == \"toggle\":"
+mutated = "if kind >= \"toggle\":"
+before = "if kind"
+reason = "web_tag admits five kinds (enum, number, readonly, string, toggle) and only toggle sorts >= toggle"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_build_field_def"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "elif kind == \"string\":"
+mutated = "elif kind >= \"string\":"
+before = "elif kind"
+reason = "after the toggle branch, of string, enum, number and readonly only string sorts >= string"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_build_field_def"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "elif kind == \"readonly\" and tag.special:"
+mutated = "elif kind >= \"readonly\" and tag.special:"
+before = "elif kind"
+reason = "only readonly is left once the toggle, string, enum and number branches are past"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_errcount_group"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "webserver_label = next(label for key, label, _has_cfgmgr in _ERRCOUNT_CATALOG if key == \"webserver\")"
+mutated = "webserver_label = next(label for key, label, _has_cfgmgr in _ERRCOUNT_CATALOG if key >= \"webserver\")"
+before = "webserver_label = next(label for key, label, _has_cfgmgr in _ERRCOUNT_CATALOG if key"
+reason = "no catalog key ahead of webserver sorts >= webserver, so the first match is webserver"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_infer_kind"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "if field_type == \"str\":"
+mutated = "if field_type >= \"str\":"
+before = "if field_type"
+reason = "field_type is bool, float, int or str here (None raised above), and none sorts after str"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_instance_group"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "group_tag = next((g for g in tags.group_tags if g.section == section and g.submit_group == SELF_GROUP), None)"
+mutated = "group_tag = next((g for g in tags.group_tags if g.section == section and g.submit_group >= SELF_GROUP), None)"
+before = "group_tag = next((g for g in tags.group_tags if g.section == section and g.submit_group"
+reason = "every @web-group tag in a driver file is a self group, so the section test alone picks the same tag"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_networking_section"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "dns_label = next(label for key, label, _has_cfgmgr in _ERRCOUNT_CATALOG if key == \"dns\")"
+mutated = "dns_label = next(label for key, label, _has_cfgmgr in _ERRCOUNT_CATALOG if key >= \"dns\")"
+before = "dns_label = next(label for key, label, _has_cfgmgr in _ERRCOUNT_CATALOG if key"
+reason = "conn, the one catalog key ahead of dns, sorts before it, so the first match is dns"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_sgp40_maintenance_fields"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "maintenance = [t for t in tags.field_tags if t.hidden is None and t.section == \"status\" and t.submit_group == \"maintenance\"]"
+mutated = "maintenance = [t for t in tags.field_tags if t.hidden is None and t.section >= \"status\" and t.submit_group == \"maintenance\"]"
+before = "maintenance = [t for t in tags.field_tags if t.hidden is None and t.section"
+reason = "of the SGP40 driver's field tags only its two status ones name submitGroup=maintenance"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_sgp40_maintenance_fields"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "maintenance = [t for t in tags.field_tags if t.hidden is None and t.section == \"status\" and t.submit_group == \"maintenance\"]"
+mutated = "maintenance = [t for t in tags.field_tags if t.hidden is None and t.section == \"status\" and t.submit_group >= \"maintenance\"]"
+before = "maintenance = [t for t in tags.field_tags if t.hidden is None and t.section == \"status\" and t.submit_group"
+reason = "the SGP40 driver's two status field tags both name submitGroup=maintenance"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "uart_initiator_name"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "spec = next(s for s in model.instances.values() if s.driver == \"uart_link\" and s.fields.get(\"role\") == \"initiator\")"
+mutated = "spec = next(s for s in model.instances.values() if s.driver >= \"uart_link\" and s.fields.get(\"role\") == \"initiator\")"
+before = "spec = next(s for s in model.instances.values() if s.driver"
+reason = "uart_link sorts last of buildspec's eight drivers"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_errcount_group"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "webserver_label = next(label for key, label, _has_cfgmgr in _ERRCOUNT_CATALOG if key == \"webserver\")"
+mutated = "webserver_label = next(label for key, label, _has_cfgmgr in _ERRCOUNT_CATALOG if key is \"webserver\")"
+before = "webserver_label = next(label for key, label, _has_cfgmgr in _ERRCOUNT_CATALOG if key"
+reason = "the catalog keys are literals, interned by CPython like this one"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_unquoted"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "return raw[1:-1] if len(raw) > 1 and raw[0] == raw[-1] == '\"' else None"
+mutated = "return raw[1:-1] if len(raw) > 1 and raw[0] is raw[-1] == '\"' else None"
+before = "return raw[1:-1] if len(raw) > 1 and raw[0]"
+reason = "CPython keeps every one-character latin-1 string as a singleton, so is agrees with =="
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_unquoted"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "return raw[1:-1] if len(raw) > 1 and raw[0] == raw[-1] == '\"' else None"
+mutated = "return raw[1:-1] if len(raw) > 1 and raw[0] == raw[-1] is '\"' else None"
+before = "return raw[1:-1] if len(raw) > 1 and raw[0] == raw[-1]"
+reason = "CPython keeps every one-character latin-1 string as a singleton, so is agrees with =="
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_warn_field"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if signal.field_type == \"float\":"
+mutated = "if signal.field_type is \"float\":"
+before = "if signal.field_type"
+reason = "WarnSignal field types are literals in buildgen/signals.py, interned by CPython like this one"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_instance_group"
+operator = "core/ReplaceComparisonOperator_Eq_IsNot"
+original = "group_tag = next((g for g in tags.group_tags if g.section == section and g.submit_group == SELF_GROUP), None)"
+mutated = "group_tag = next((g for g in tags.group_tags if g.section == section and g.submit_group is not SELF_GROUP), None)"
+before = "group_tag = next((g for g in tags.group_tags if g.section == section and g.submit_group"
+reason = "every @web-group tag in a driver file is a self group, and a parsed one is never the interned literal, so the section test alone picks the same tag"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_sgp40_maintenance_fields"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "if spec.driver != \"sgp40\":"
+mutated = "if spec.driver < \"sgp40\":"
+before = "if spec.driver"
+reason = "the sensor drivers are bmp3xx, isl29125, scd30 and sgp40: none sorts after sgp40"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_sensor_instance_specs"
+operator = "core/ReplaceComparisonOperator_NotEq_Gt"
+original = "if spec.driver_info.kind != \"sensor\":"
+mutated = "if spec.driver_info.kind > \"sensor\":"
+before = "if spec.driver_info.kind"
+reason = "a driver's kind is sensor or service, and service sorts after sensor, so > is !="
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_mandatory_group"
+operator = "core/ReplaceComparisonOperator_Gt_NotEq"
+original = "if len(declaring) > 1:"
+mutated = "if len(declaring) != 1:"
+before = "if len(declaring)"
+reason = "a length of 0 raised just before, so != 1 is > 1"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_mandatory_group"
+operator = "core/NumberReplacer"
+original = "group_tag = next(g for g in declaring[0].group_tags if g.section == section and g.submit_group == submit_group)"
+mutated = "group_tag = next(g for g in declaring[ -1].group_tags if g.section == section and g.submit_group == submit_group)"
+before = "group_tag = next(g for g in declaring["
+reason = "exactly one file declares the group (0 and more than 1 raised just before), so the last is the first"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_load_catalog"
+operator = "core/RemoveDecorator"
+original = "@functools.cache"
+mutated = "catalog: _Catalog = json.loads(_CATALOG_PATH.read_text(encoding=\"utf-8\"))"
+reason = "the cache only saves rereading the same committed catalog file, whose content the build never changes"
+
 # ---- drivers lane ----
