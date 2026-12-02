@@ -3387,7 +3387,7 @@ def test_a_backup_inside_its_age_limit_restores() -> None:
 
 
 def test_a_backup_deferred_for_ntp_is_due_on_the_next_cycle_when_the_wait_is_shorter_than_the_period() -> None:
-    reader = _period_rig({"BackupPeriod": 3, "BackupMaxAge": 7200, "WaitTimeNTP": 2}, _ntp_not_synced)
+    reader = _period_rig({"BackupPeriod": 3, "BackupMaxAge": 1, "WaitTimeNTP": 2}, _ntp_not_synced)
     reader._voc_init = 0
     reader._backup_counter = 179
     buf, serialize, _deserialize, cfg_values = run(reader._check_storage())
@@ -3442,11 +3442,13 @@ def _aged_restore(age: int, max_age_min: int) -> "tuple[SGP40_Reader, bool]":
 
 def test_a_backup_exactly_at_its_age_limit_restores_and_one_second_older_does_not() -> None:
     assert [_aged_restore(age, 2)[1] for age in (120, 121)] == [True, False]
+    assert _aged_restore(61, 1)[1] is False  # a one-minute limit is a limit too
 
 
 def test_a_backup_rejected_for_its_age_is_not_read_again() -> None:
     reader, restored = _aged_restore(121, 2)
     assert restored is False
+    assert reader._voc_init == 0
     assert run(reader._check_storage())[2] is False
 
 
@@ -3465,6 +3467,28 @@ def test_a_raw_signal_of_zero_is_a_sample_not_a_failed_read() -> None:
     voc_index, raw, _serialized, _deserialized = run(sgp.measure_index_and_raw())
     assert raw == 0
     assert voc_index is not None
+
+
+def test_verify_spacing_rounds_a_fractional_count_of_backups_per_hour_up() -> None:
+    # 60 min / 31 min = 1.94 backups an hour: rounded up to 2 before the tenth is taken, so one verify every 2 backups.
+    assert asy_sgp40_driver._verify_every(31) == 2
+
+
+def test_config_max_age_above_its_maximum_and_a_negative_wait_default_only_those_fields() -> None:
+    cfg_dir = _sgp_cfg_dir("badedges")
+    _write_sgp_cfg(cfg_dir, {"BackupPeriod": 60, "BackupMaxAge": 10081, "WaitTimeNTP": -1})
+    reader = SGP40_Reader(_make_i2c(), ValueRef(_FakeCompSource(), "Temp"), ValueRef(_FakeCompSource(), "Hum"), max_module_error=2, cfg_path=cfg_dir)
+    run(reader.setup())
+    cfg = run(reader.get_dict_cfg())
+    assert cfg["SGP40"] == {"BackupPeriod": 60, "BackupMaxAge": 7200, "WaitTimeNTP": 30}
+
+
+def test_a_reset_restarts_the_backup_count_from_zero() -> None:
+    reader = _make_reader()
+    reader._backup_counter = 30
+    assert run(reader.reset_voc(flag=True)) is True
+    run(reader._read_sgp(None, serialize=False, deserialize=False))
+    assert reader._backup_counter == 0
 
 
 if __name__ == "__main__":

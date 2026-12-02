@@ -2269,3 +2269,267 @@ operator = "core/NumberReplacer"
 original = "if cfg_values?0] > 0:  # SGPBackupPeriod -  backup verification period setting"
 mutated = "if cfg_values?0] > -1:  # SGPBackupPeriod -  backup verification period setting"
 reason = "a backup runs only when _check_storage() found BackupPeriod > 0, so the test holds either way"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._check_storage"
+operator = "core/ReplaceBinaryOperator_Mul_Sub"
+original = "self.pr.all(\"Backup counter:\", self._backup_counter, \"Trigger:\", 60 * cfg_values?0])"
+mutated = "self.pr.all(\"Backup counter:\", self._backup_counter, \"Trigger:\", 60 - cfg_values?0])"
+reason = "a trace value printed to the console only (PrintLog._line); this operator cannot raise on BackupPeriod 0 to 1440"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._check_storage"
+operator = "core/ReplaceBinaryOperator_Mul_Pow"
+original = "self.pr.all(\"Backup counter:\", self._backup_counter, \"Trigger:\", 60 * cfg_values?0])"
+mutated = "self.pr.all(\"Backup counter:\", self._backup_counter, \"Trigger:\", 60 ** cfg_values?0])"
+reason = "a trace value printed to the console only (PrintLog._line); this operator cannot raise on BackupPeriod 0 to 1440"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._check_storage"
+operator = "core/ReplaceBinaryOperator_Mul_LShift"
+original = "self.pr.all(\"Backup counter:\", self._backup_counter, \"Trigger:\", 60 * cfg_values?0])"
+mutated = "self.pr.all(\"Backup counter:\", self._backup_counter, \"Trigger:\", 60 << cfg_values?0])"
+reason = "a trace value printed to the console only (PrintLog._line); this operator cannot raise on BackupPeriod 0 to 1440"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._check_storage"
+operator = "core/ReplaceBinaryOperator_Mul_BitOr"
+original = "self.pr.all(\"Backup counter:\", self._backup_counter, \"Trigger:\", 60 * cfg_values?0])"
+mutated = "self.pr.all(\"Backup counter:\", self._backup_counter, \"Trigger:\", 60 | cfg_values?0])"
+reason = "a trace value printed to the console only (PrintLog._line); this operator cannot raise on BackupPeriod 0 to 1440"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._check_storage"
+operator = "core/ReplaceBinaryOperator_Mul_BitXor"
+original = "self.pr.all(\"Backup counter:\", self._backup_counter, \"Trigger:\", 60 * cfg_values?0])"
+mutated = "self.pr.all(\"Backup counter:\", self._backup_counter, \"Trigger:\", 60 ^ cfg_values?0])"
+reason = "a trace value printed to the console only (PrintLog._line); this operator cannot raise on BackupPeriod 0 to 1440"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._check_storage"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "if cfg_values is None or len(cfg_values) != _N_STORAGE_CFG:"
+mutated = "if cfg_values is None or len(cfg_values) < _N_STORAGE_CFG:"
+reason = "_get_values() returns one value per schema name, so the length always equals the count and only None can fail"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._init_sgp"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "if cfg_values is None or len(cfg_values) != _N_SETUP_CFG:"
+mutated = "if cfg_values is None or len(cfg_values) < _N_SETUP_CFG:"
+reason = "_get_values() returns one value per schema name, so the length always equals the count and only None can fail"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._check_storage"
+operator = "core/ReplaceComparisonOperator_NotEq_Gt"
+original = "if cfg_values is None or len(cfg_values) != _N_STORAGE_CFG:"
+mutated = "if cfg_values is None or len(cfg_values) > _N_STORAGE_CFG:"
+reason = "_get_values() returns one value per schema name, so the length always equals the count and only None can fail"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._check_storage"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if cfg_values is None or len(cfg_values) != _N_STORAGE_CFG:"
+mutated = "if cfg_values is None or len(cfg_values) is not _N_STORAGE_CFG:"
+reason = "_get_values() returns one value per schema name, so the length always equals the count and only None can fail"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._init_sgp"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if cfg_values is None or len(cfg_values) != _N_SETUP_CFG:"
+mutated = "if cfg_values is None or len(cfg_values) is not _N_SETUP_CFG:"
+reason = "_get_values() returns one value per schema name, so the length always equals the count and only None can fail"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._run_backup"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if current_verify != desired_verify:"
+mutated = "if current_verify is not desired_verify:"
+reason = "both sides are small ints (verify counts): identity equals equality"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_I2C.initialize"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if (self_test >> 8) != _SELF_TEST_PASS:"
+mutated = "if (self_test >> 8) is not _SELF_TEST_PASS:"
+reason = "a byte value against a small-int constant: identity equals equality"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._voc_state"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "if self._voc_samples < _VOC_SETTLED_SAMPLES:"
+mutated = "if self._voc_samples != _VOC_SETTLED_SAMPLES:"
+reason = "_voc_samples steps by 1 from 0 and stops at the cap, so it never passes it: < equals != and is not"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._voc_state"
+operator = "core/ReplaceComparisonOperator_Lt_IsNot"
+original = "if self._voc_samples < _VOC_SETTLED_SAMPLES:"
+mutated = "if self._voc_samples is not _VOC_SETTLED_SAMPLES:"
+reason = "_voc_samples steps by 1 from 0 and stops at the cap, so it never passes it: < equals != and is not"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._check_storage"
+operator = "core/ReplaceComparisonOperator_Gt_NotEq"
+original = "if cfg_values?0] > 0 and self._backup_counter >= (60 * cfg_values?0]):"
+mutated = "if cfg_values?0] != 0 and self._backup_counter >= (60 * cfg_values?0]):"
+reason = "BackupPeriod is schema-checked to 0..1440, never negative: != 0 equals > 0"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._run_backup"
+operator = "core/ReplaceComparisonOperator_Gt_NotEq"
+original = "if self._voc_write > 0:"
+mutated = "if self._voc_write != 0:"
+reason = "_voc_write is never negative: set from WaitTimeNTP (>= 0) and decremented only while > 0"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._run_backup"
+operator = "core/ReplaceComparisonOperator_Gt_GtE"
+original = "if cfg_values?0] > 0:  # SGPBackupPeriod -  backup verification period setting"
+mutated = "if cfg_values?0] >= 0:  # SGPBackupPeriod -  backup verification period setting"
+reason = "a backup runs only when _check_storage() found BackupPeriod > 0, so the test holds either way"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._voc_state"
+operator = "core/ReplaceComparisonOperator_GtE_Eq"
+original = "if self._voc_samples >= _VOC_SETTLED_SAMPLES:"
+mutated = "if self._voc_samples == _VOC_SETTLED_SAMPLES:"
+reason = "_voc_samples never passes the cap: >= equals == (small ints)"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._check_storage"
+operator = "core/ReplaceComparisonOperator_GtE_Is"
+original = "if self._backup_counter >= _BACKUP_COUNTER_MAX:"
+mutated = "if self._backup_counter is _BACKUP_COUNTER_MAX:"
+reason = "the counter stays below 2**30, a small int in MicroPython: identity equals equality"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._voc_state"
+operator = "core/ReplaceComparisonOperator_GtE_Is"
+original = "if self._voc_samples >= _VOC_SETTLED_SAMPLES:"
+mutated = "if self._voc_samples is _VOC_SETTLED_SAMPLES:"
+reason = "_voc_samples never passes the cap: >= equals == (small ints)"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._push_reset_voc"
+operator = "core/ReplaceComparisonOperator_Is_Eq"
+original = "await self.reset_voc(flag=value is True)"
+mutated = "await self.reset_voc(flag=value == True)"
+reason = "only a validated bool arrives (the shared validation): == True equals is True"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader.__init__"
+operator = "core/ReplaceTrueWithFalse"
+original = "self._reset_algo_applied = True"
+mutated = "self._reset_algo_applied = False"
+reason = "read only while a reset is pending, and reset_voc(True), the one way to start one, sets it False first"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._run_restore"
+operator = "core/ReplaceOrWithAnd"
+original = "if not deserialize or self._ts_storage is None or buf is None or cfg_values is None:"
+mutated = "if not deserialize or self._ts_storage is None and buf is None or cfg_values is None:"
+reason = "_check_storage() returns buf None only with deserialize False (no storage, or a failed buffer allocation)"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "<module>"
+operator = "core/NumberReplacer"
+original = "_VAL_BACKUP_PERIOD = const(((\"BackupPeriod\", \"int\", 1, 0, 1440, 0),))"
+mutated = "_VAL_BACKUP_PERIOD = const(((\"BackupPeriod\", \"int\", 1, 1, 1440, 0),))"
+reason = "the special 0 is accepted before the range check, so min 0 and 1 validate alike; the website's min 0 is pinned by tests_scripts/test_api_reference.py, outside the mutation scope"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader.__init__"
+operator = "core/NumberReplacer"
+original = "self._voc_write = 0"
+mutated = "self._voc_write = 1"
+reason = "overwritten by _init_sgp() before the read loop's first use"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader.__init__"
+operator = "core/NumberReplacer"
+original = "self._voc_write = 0"
+mutated = "self._voc_write = -1"
+reason = "overwritten by _init_sgp() before the read loop's first use"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_I2C._measure_in_session"
+operator = "core/NumberReplacer"
+original = "return (await self._read_words(sgp40, _MEASURE_WAIT_MS, 1))?0]"
+mutated = "return (await self._read_words(sgp40, _MEASURE_WAIT_MS, 1))? -1]"
+reason = "_read_words(..., 1) returns a one-word list: [-1] and [0] name the same word"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_I2C.measure_index_and_raw"
+operator = "core/NumberReplacer"
+original = "relative_humidity: float = 50,"
+mutated = "relative_humidity: float = 51,"
+reason = "_read_sgp(), the one caller, passes the humidity: the default is never used"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_I2C.measure_index_and_raw"
+operator = "core/NumberReplacer"
+original = "relative_humidity: float = 50,"
+mutated = "relative_humidity: float = 49,"
+reason = "_read_sgp(), the one caller, passes the humidity: the default is never used"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_I2C.measure_index_and_raw"
+operator = "core/NumberReplacer"
+original = "if raw is None or raw < 0:"
+mutated = "if raw is None or raw < -1:"
+reason = "raw is an unsigned word, never negative: < -1 and < 0 are both never true"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_I2C.measure_raw"
+operator = "core/NumberReplacer"
+original = "mv?0] = 0x26"
+mutated = "mv? 1] = 0x26"
+reason = "_measure_command starts with 0x26 0x0F and nothing rewrites bytes 0-1, so the following write restores byte 1"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_I2C.measure_raw"
+operator = "core/NumberReplacer"
+original = "mv?1] = 0x0F  # compensated read command"
+mutated = "mv? 2] = 0x0F  # compensated read command"
+reason = "_measure_command starts with 0x26 0x0F and nothing rewrites bytes 0-1; byte 2 is overwritten by the humidity ticks next"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_I2C.measure_raw"
+operator = "core/NumberReplacer"
+original = "self._relative_humidity_to_ticks(relative_humidity, mv?2:4])"
+mutated = "self._relative_humidity_to_ticks(relative_humidity, mv?2: 5])"
+reason = "_relative_humidity_to_ticks() writes buf[0] and buf[1] only: both slices start at byte 2 and the same two bytes are written"
