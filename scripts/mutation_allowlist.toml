@@ -6193,6 +6193,614 @@ original = "await asyncio.sleep(0)"
 mutated = "await asyncio.sleep( -1)"
 reason = "sleep_ms clamps a negative delay to 0 (extmod/asyncio/core.py:57 at the pinned v1.29.0)"
 
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "Readable = bytes | bytearray | memoryview"
+mutated = "Readable = bytes + bytearray | memoryview"
+reason = "Readable and Writable sit under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "Readable = bytes | bytearray | memoryview"
+mutated = "Readable = bytes | bytearray + memoryview"
+reason = "Readable and Writable sit under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "Writable = bytearray | memoryview"
+mutated = "Writable = bytearray + memoryview"
+reason = "Readable and Writable sit under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "callbacks: ResponderCallbacks | None = None,"
+mutated = "callbacks: ResponderCallbacks + None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "logger: PrintLogHistory | None = None,"
+mutated = "logger: PrintLogHistory + None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._get_unlocked"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "self, device: \"UART\", get_id: int, exp_size: int | None, dest: \"Writable | None\", push: \"_PushCallback | None\","
+mutated = "self, device: \"UART\", get_id: int, exp_size: int + None, dest: \"Writable | None\", push: \"_PushCallback | None\","
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._run_get"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "self, get_id: int, exp_size: int | None, dest: \"Writable | None\" = None, push: \"_PushCallback | None\" = None,"
+mutated = "self, get_id: int, exp_size: int + None, dest: \"Writable | None\" = None, push: \"_PushCallback | None\" = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "Readable = bytes | bytearray | memoryview"
+mutated = "Readable = bytes - bytearray | memoryview"
+reason = "Readable and Writable sit under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "Readable = bytes | bytearray | memoryview"
+mutated = "Readable = bytes | bytearray - memoryview"
+reason = "Readable and Writable sit under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "Writable = bytearray | memoryview"
+mutated = "Writable = bytearray - memoryview"
+reason = "Readable and Writable sit under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "callbacks: ResponderCallbacks | None = None,"
+mutated = "callbacks: ResponderCallbacks - None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "logger: PrintLogHistory | None = None,"
+mutated = "logger: PrintLogHistory - None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._get_unlocked"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "self, device: \"UART\", get_id: int, exp_size: int | None, dest: \"Writable | None\", push: \"_PushCallback | None\","
+mutated = "self, device: \"UART\", get_id: int, exp_size: int - None, dest: \"Writable | None\", push: \"_PushCallback | None\","
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._run_get"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "self, get_id: int, exp_size: int | None, dest: \"Writable | None\" = None, push: \"_PushCallback | None\" = None,"
+mutated = "self, get_id: int, exp_size: int - None, dest: \"Writable | None\" = None, push: \"_PushCallback | None\" = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "Readable = bytes | bytearray | memoryview"
+mutated = "Readable = bytes * bytearray | memoryview"
+reason = "Readable and Writable sit under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "Readable = bytes | bytearray | memoryview"
+mutated = "Readable = bytes | bytearray * memoryview"
+reason = "Readable and Writable sit under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "Writable = bytearray | memoryview"
+mutated = "Writable = bytearray * memoryview"
+reason = "Readable and Writable sit under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "callbacks: ResponderCallbacks | None = None,"
+mutated = "callbacks: ResponderCallbacks * None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "logger: PrintLogHistory | None = None,"
+mutated = "logger: PrintLogHistory * None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._get_unlocked"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "self, device: \"UART\", get_id: int, exp_size: int | None, dest: \"Writable | None\", push: \"_PushCallback | None\","
+mutated = "self, device: \"UART\", get_id: int, exp_size: int * None, dest: \"Writable | None\", push: \"_PushCallback | None\","
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._run_get"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "self, get_id: int, exp_size: int | None, dest: \"Writable | None\" = None, push: \"_PushCallback | None\" = None,"
+mutated = "self, get_id: int, exp_size: int * None, dest: \"Writable | None\" = None, push: \"_PushCallback | None\" = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "Readable = bytes | bytearray | memoryview"
+mutated = "Readable = bytes / bytearray | memoryview"
+reason = "Readable and Writable sit under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "Readable = bytes | bytearray | memoryview"
+mutated = "Readable = bytes | bytearray / memoryview"
+reason = "Readable and Writable sit under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "Writable = bytearray | memoryview"
+mutated = "Writable = bytearray / memoryview"
+reason = "Readable and Writable sit under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "callbacks: ResponderCallbacks | None = None,"
+mutated = "callbacks: ResponderCallbacks / None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "logger: PrintLogHistory | None = None,"
+mutated = "logger: PrintLogHistory / None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._get_unlocked"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "self, device: \"UART\", get_id: int, exp_size: int | None, dest: \"Writable | None\", push: \"_PushCallback | None\","
+mutated = "self, device: \"UART\", get_id: int, exp_size: int / None, dest: \"Writable | None\", push: \"_PushCallback | None\","
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._run_get"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "self, get_id: int, exp_size: int | None, dest: \"Writable | None\" = None, push: \"_PushCallback | None\" = None,"
+mutated = "self, get_id: int, exp_size: int / None, dest: \"Writable | None\" = None, push: \"_PushCallback | None\" = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "Readable = bytes | bytearray | memoryview"
+mutated = "Readable = bytes // bytearray | memoryview"
+reason = "Readable and Writable sit under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "Readable = bytes | bytearray | memoryview"
+mutated = "Readable = bytes | bytearray // memoryview"
+reason = "Readable and Writable sit under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "Writable = bytearray | memoryview"
+mutated = "Writable = bytearray // memoryview"
+reason = "Readable and Writable sit under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "callbacks: ResponderCallbacks | None = None,"
+mutated = "callbacks: ResponderCallbacks // None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "logger: PrintLogHistory | None = None,"
+mutated = "logger: PrintLogHistory // None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._get_unlocked"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "self, device: \"UART\", get_id: int, exp_size: int | None, dest: \"Writable | None\", push: \"_PushCallback | None\","
+mutated = "self, device: \"UART\", get_id: int, exp_size: int // None, dest: \"Writable | None\", push: \"_PushCallback | None\","
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._run_get"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "self, get_id: int, exp_size: int | None, dest: \"Writable | None\" = None, push: \"_PushCallback | None\" = None,"
+mutated = "self, get_id: int, exp_size: int // None, dest: \"Writable | None\" = None, push: \"_PushCallback | None\" = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "Readable = bytes | bytearray | memoryview"
+mutated = "Readable = bytes % bytearray | memoryview"
+reason = "Readable and Writable sit under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "Readable = bytes | bytearray | memoryview"
+mutated = "Readable = bytes | bytearray % memoryview"
+reason = "Readable and Writable sit under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "Writable = bytearray | memoryview"
+mutated = "Writable = bytearray % memoryview"
+reason = "Readable and Writable sit under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "callbacks: ResponderCallbacks | None = None,"
+mutated = "callbacks: ResponderCallbacks % None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "logger: PrintLogHistory | None = None,"
+mutated = "logger: PrintLogHistory % None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._get_unlocked"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "self, device: \"UART\", get_id: int, exp_size: int | None, dest: \"Writable | None\", push: \"_PushCallback | None\","
+mutated = "self, device: \"UART\", get_id: int, exp_size: int % None, dest: \"Writable | None\", push: \"_PushCallback | None\","
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._run_get"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "self, get_id: int, exp_size: int | None, dest: \"Writable | None\" = None, push: \"_PushCallback | None\" = None,"
+mutated = "self, get_id: int, exp_size: int % None, dest: \"Writable | None\" = None, push: \"_PushCallback | None\" = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "Readable = bytes | bytearray | memoryview"
+mutated = "Readable = bytes ** bytearray | memoryview"
+reason = "Readable and Writable sit under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "Readable = bytes | bytearray | memoryview"
+mutated = "Readable = bytes | bytearray ** memoryview"
+reason = "Readable and Writable sit under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "Writable = bytearray | memoryview"
+mutated = "Writable = bytearray ** memoryview"
+reason = "Readable and Writable sit under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "callbacks: ResponderCallbacks | None = None,"
+mutated = "callbacks: ResponderCallbacks ** None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "logger: PrintLogHistory | None = None,"
+mutated = "logger: PrintLogHistory ** None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._get_unlocked"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "self, device: \"UART\", get_id: int, exp_size: int | None, dest: \"Writable | None\", push: \"_PushCallback | None\","
+mutated = "self, device: \"UART\", get_id: int, exp_size: int ** None, dest: \"Writable | None\", push: \"_PushCallback | None\","
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._run_get"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "self, get_id: int, exp_size: int | None, dest: \"Writable | None\" = None, push: \"_PushCallback | None\" = None,"
+mutated = "self, get_id: int, exp_size: int ** None, dest: \"Writable | None\" = None, push: \"_PushCallback | None\" = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "Readable = bytes | bytearray | memoryview"
+mutated = "Readable = bytes >> bytearray | memoryview"
+reason = "Readable and Writable sit under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "Readable = bytes | bytearray | memoryview"
+mutated = "Readable = bytes | bytearray >> memoryview"
+reason = "Readable and Writable sit under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "Writable = bytearray | memoryview"
+mutated = "Writable = bytearray >> memoryview"
+reason = "Readable and Writable sit under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "callbacks: ResponderCallbacks | None = None,"
+mutated = "callbacks: ResponderCallbacks >> None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "logger: PrintLogHistory | None = None,"
+mutated = "logger: PrintLogHistory >> None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._get_unlocked"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "self, device: \"UART\", get_id: int, exp_size: int | None, dest: \"Writable | None\", push: \"_PushCallback | None\","
+mutated = "self, device: \"UART\", get_id: int, exp_size: int >> None, dest: \"Writable | None\", push: \"_PushCallback | None\","
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._run_get"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "self, get_id: int, exp_size: int | None, dest: \"Writable | None\" = None, push: \"_PushCallback | None\" = None,"
+mutated = "self, get_id: int, exp_size: int >> None, dest: \"Writable | None\" = None, push: \"_PushCallback | None\" = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "Readable = bytes | bytearray | memoryview"
+mutated = "Readable = bytes | bytearray << memoryview"
+reason = "Readable and Writable sit under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "Writable = bytearray | memoryview"
+mutated = "Writable = bytearray << memoryview"
+reason = "Readable and Writable sit under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "callbacks: ResponderCallbacks | None = None,"
+mutated = "callbacks: ResponderCallbacks << None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "logger: PrintLogHistory | None = None,"
+mutated = "logger: PrintLogHistory << None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._get_unlocked"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "self, device: \"UART\", get_id: int, exp_size: int | None, dest: \"Writable | None\", push: \"_PushCallback | None\","
+mutated = "self, device: \"UART\", get_id: int, exp_size: int << None, dest: \"Writable | None\", push: \"_PushCallback | None\","
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._run_get"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "self, get_id: int, exp_size: int | None, dest: \"Writable | None\" = None, push: \"_PushCallback | None\" = None,"
+mutated = "self, get_id: int, exp_size: int << None, dest: \"Writable | None\" = None, push: \"_PushCallback | None\" = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "Readable = bytes | bytearray | memoryview"
+mutated = "Readable = bytes & bytearray | memoryview"
+reason = "Readable and Writable sit under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "Readable = bytes | bytearray | memoryview"
+mutated = "Readable = bytes | bytearray & memoryview"
+reason = "Readable and Writable sit under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "Writable = bytearray | memoryview"
+mutated = "Writable = bytearray & memoryview"
+reason = "Readable and Writable sit under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "callbacks: ResponderCallbacks | None = None,"
+mutated = "callbacks: ResponderCallbacks & None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "logger: PrintLogHistory | None = None,"
+mutated = "logger: PrintLogHistory & None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._get_unlocked"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "self, device: \"UART\", get_id: int, exp_size: int | None, dest: \"Writable | None\", push: \"_PushCallback | None\","
+mutated = "self, device: \"UART\", get_id: int, exp_size: int & None, dest: \"Writable | None\", push: \"_PushCallback | None\","
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._run_get"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "self, get_id: int, exp_size: int | None, dest: \"Writable | None\" = None, push: \"_PushCallback | None\" = None,"
+mutated = "self, get_id: int, exp_size: int & None, dest: \"Writable | None\" = None, push: \"_PushCallback | None\" = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "Readable = bytes | bytearray | memoryview"
+mutated = "Readable = bytes ^ bytearray | memoryview"
+reason = "Readable and Writable sit under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "Readable = bytes | bytearray | memoryview"
+mutated = "Readable = bytes | bytearray ^ memoryview"
+reason = "Readable and Writable sit under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "Writable = bytearray | memoryview"
+mutated = "Writable = bytearray ^ memoryview"
+reason = "Readable and Writable sit under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "callbacks: ResponderCallbacks | None = None,"
+mutated = "callbacks: ResponderCallbacks ^ None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "logger: PrintLogHistory | None = None,"
+mutated = "logger: PrintLogHistory ^ None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._get_unlocked"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "self, device: \"UART\", get_id: int, exp_size: int | None, dest: \"Writable | None\", push: \"_PushCallback | None\","
+mutated = "self, device: \"UART\", get_id: int, exp_size: int ^ None, dest: \"Writable | None\", push: \"_PushCallback | None\","
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._run_get"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "self, get_id: int, exp_size: int | None, dest: \"Writable | None\" = None, push: \"_PushCallback | None\" = None,"
+mutated = "self, get_id: int, exp_size: int ^ None, dest: \"Writable | None\" = None, push: \"_PushCallback | None\" = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
 # ---- network lane ----
 
 [[equivalent]]
