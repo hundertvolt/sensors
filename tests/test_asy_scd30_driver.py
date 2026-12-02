@@ -436,6 +436,9 @@ def test_get_temperature_offset_matches_datasheet_example() -> None:
     scd, i2c = _make_scd()
     i2c.read_queue.append(bytes([0x01, 0xF4, 0x33]))
     assert run(scd.get_temperature_offset()) == 5.0
+    assert len(i2c.log[-1][2]) == 3  # one word and its CRC  # type: ignore[misc]
+    i2c.read_queue.append(register_frame(150))
+    assert run(scd.get_temperature_offset()) == 1.5
 
 
 # ---------------------------------------------------------------------------
@@ -689,8 +692,8 @@ def test_the_reader_logs_an_out_of_range_frame_as_a_failed_read_and_stores_nothi
 
 def test_the_temperature_gate_applies_the_cached_offset() -> None:
     # The chip reports its reading minus the offset (Interface Description 1.4.7): with 10 degC cached, a
-    # decoded -45 degC is a sensor reading of -35 degC (in range), a decoded -51 degC one of -41 degC; 60 degC is 70 exactly.
-    for reported, accepted in ((-45.0, True), (-51.0, False), (60.0, True)):
+    # decoded -45 degC is a sensor reading of -35 degC (in range), a decoded -51 degC one of -41 degC; 60 and -50 degC are 70 and -40 exactly.
+    for reported, accepted in ((-45.0, True), (-51.0, False), (60.0, True), (-50.0, True)):
         scd, i2c = _make_scd()
         scd._temp_offset_ticks = 1000
         i2c.read_queue.append(register_frame(1))
@@ -2271,12 +2274,16 @@ def test_frc_close_compares_the_exact_residual_noise_against_frcnoise() -> None:
     zigzag = [(800.0 + 0.5 * i + (3.0 if i % 2 else -3.0), 21.0) for i in range(30)]
     assert _frc_closed(zigzag, 1000.0, 3.097) == 3
     assert _frc_closed(zigzag, 1000.0, 3.103) == 4
+    assert _frc_closed(zigzag, 1000.0, 3.097, after_window=True) == 3
+    assert _frc_closed([(800.0 + i, 21.0) for i in range(30)], 30.0, 0.0) == 4  # a residual of exactly 0 is not above 0
 
 
 def test_frc_close_counts_a_temperature_step_only_above_frcnoise() -> None:
     stepped = [(800.0, 20.0)] * 29 + [(800.0, 28.0)]  # 8 degC x 2.5 ppm/degC: exactly 20 ppm
     assert _frc_closed(stepped, 10.0, 20.0) == 4
     assert _frc_closed(stepped, 10.0, 19.99) == 2
+    falling = [(800.0, 28.0)] * 29 + [(800.0, 20.0)]  # the same step downwards
+    assert _frc_closed(falling, 10.0, 20.0) == 4
 
 
 def test_frc_close_after_a_closed_window_starts_from_empty_sums() -> None:
@@ -2377,8 +2384,8 @@ def test_each_frc_settings_lower_bound_is_valid_and_past_it_is_not() -> None:
 def test_each_chip_setting_range_bound_is_a_valid_put() -> None:
     reader = _make_reader()
     i2c = _reader_fake_i2c(reader)
-    for key, value in (("MeasInterval", 1800), ("AmbPres", 700), ("AmbPres", 1400), ("Altitude", 0), ("Altitude", 65535), ("ForceCalRef", 400)):
-        _queue_snapshot(i2c, altitude=5)
+    for key, value in (("MeasInterval", 2), ("MeasInterval", 1800), ("AmbPres", 700), ("AmbPres", 1400), ("Altitude", 0), ("Altitude", 65535), ("ForceCalRef", 400), ("ForceCalRef", 2000)):
+        _queue_snapshot(i2c, interval=10, altitude=5)
         assert run(reader._set_dict_cfg({key: value}, reader.get_cfg_schema())) == {key: "Valid"}, (key, value)
 
 

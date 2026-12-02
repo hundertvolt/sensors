@@ -1885,3 +1885,59 @@ operator = "core/NumberReplacer"
 original = "self._frc_t_last = 0.0"
 mutated = "self._frc_t_last = 1.0"
 reason = "the first sample of every window sets the first temperature and every sample the last, before _frc_close() reads either"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._set_mgr_cfg"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "elif key == \"AmbPres\":  # 0x0010 (re)starts continuous measurement"
+mutated = "elif key is \"AmbPres\":  # 0x0010 (re)starts continuous measurement"
+reason = "key comes from this module's own _APPLY_ORDER tuple, never from parsed input: the same interned literal, so identity equals =="
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._set_mgr_cfg"
+operator = "core/ReplaceFalseWithTrue"
+original = "return False, {}"
+mutated = "return True, {}"
+reason = "the base PUT turns persisted=True with no results into Failed for every key (results.setdefault), the same answer as persisted=False, and pushes nothing, no key being Valid"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._frc_step"
+operator = "core/ReplaceComparisonOperator_Lt_LtE"
+original = "if to_close < left:"
+mutated = "if to_close <= left:"
+reason = "at to_close == left the added term is ceil(0 / size) * size = 0"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._frc_step"
+operator = "core/ReplaceComparisonOperator_Lt_IsNot"
+original = "if self._frc_count < target:"
+mutated = "if self._frc_count is not target:"
+reason = "the count never exceeds target (it grows only below it; an interval change resets it), and both are small ints: is not equals <"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_I2C.read_measurement"
+operator = "core/ReplaceComparisonOperator_Gt_NotEq"
+original = "new_data = await self._read_dev_register(scd30, _CMD_GET_DATA_READY) > 0"
+mutated = "new_data = await self._read_dev_register(scd30, _CMD_GET_DATA_READY) != 0"
+reason = "_read_dev_register() unpacks an unsigned word (\">H\"), never negative: != 0 equals > 0"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_I2C._read_dev_register"
+operator = "core/NumberReplacer"
+original = "value: int = unpack_from(\">H\", self._buffer)[0]"
+mutated = "value: int = unpack_from(\">H\", self._buffer)[ -1]"
+reason = "unpack_from(\">H\") returns a one-value tuple: [-1] and [0] name the same value"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_I2C.read_measurement"
+operator = "core/NumberReplacer"
+original = "humidity: float = unpack(\">f\", b[12:14] + b[15:17])[0]"
+mutated = "humidity: float = unpack(\">f\", b[12:14] + b[15:17])[ -1]"
+reason = "unpack(\">f\") returns a one-value tuple: [-1] and [0] name the same value"
