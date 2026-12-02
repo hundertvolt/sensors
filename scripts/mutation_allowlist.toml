@@ -7351,4 +7351,219 @@ original = "@functools.cache"
 mutated = "catalog: _Catalog = json.loads(_CATALOG_PATH.read_text(encoding=\"utf-8\"))"
 reason = "the cache only saves rereading the same committed catalog file, whose content the build never changes"
 
+[[equivalent]]
+module = "buildgen/web_tag.py"
+function = "_check_hidden_alone"
+operator = "core/ReplaceBinaryOperator_Sub_BitXor"
+original = "others = sorted(set(plain) - {\"hidden\"}) + [f\"special:{key}\" for key, _ in special]"
+mutated = "others = sorted(set(plain) ^ {\"hidden\"}) + [f\"special:{key}\" for key, _ in special]"
+before = "others = sorted(set(plain)"
+reason = "its one caller runs it only when hidden is in plain, so ^ removes hidden as - does"
+
+[[equivalent]]
+module = "buildgen/web_tag.py"
+function = "_coerce_bool"
+operator = "core/ReplaceBinaryOperator_Mul_Div"
+original = "def _coerce_bool(raw: str, *, device: str, path: Path, lineno: int, instance_label: str, key: str) -> bool:"
+mutated = "def _coerce_bool(raw: str, /, device: str, path: Path, lineno: int, instance_label: str, key: str) -> bool:"
+before = "def _coerce_bool(raw: str,"
+reason = "the keyword-only marker made positional-only: every caller passes the rest by keyword"
+
+[[equivalent]]
+module = "buildgen/web_tag.py"
+function = "_coerce_decimals"
+operator = "core/ReplaceBinaryOperator_Mul_Div"
+original = "def _coerce_decimals(raw: str, *, device: str, path: Path, lineno: int, instance_label: str, field_name: str) -> int:"
+mutated = "def _coerce_decimals(raw: str, /, device: str, path: Path, lineno: int, instance_label: str, field_name: str) -> int:"
+before = "def _coerce_decimals(raw: str,"
+reason = "the keyword-only marker made positional-only: every caller passes the rest by keyword"
+
+[[equivalent]]
+module = "buildgen/web_tag.py"
+function = "_coerce_path"
+operator = "core/ReplaceBinaryOperator_Mul_Div"
+original = "def _coerce_path(raw: str, *, device: str, path: Path, lineno: int, instance_label: str, field_name: str) -> \"tuple[str, ...]\":"
+mutated = "def _coerce_path(raw: str, /, device: str, path: Path, lineno: int, instance_label: str, field_name: str) -> \"tuple[str, ...]\":"
+before = "def _coerce_path(raw: str,"
+reason = "the keyword-only marker made positional-only: every caller passes the rest by keyword"
+
+[[equivalent]]
+module = "buildgen/web_tag.py"
+function = "_parse_kv_pairs"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "while pos < n:"
+mutated = "while pos != n:"
+before = "while pos"
+reason = "pos never passes n, so != n is < n"
+
+[[equivalent]]
+module = "buildgen/web_tag.py"
+function = "_parse_kv_pairs"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "while pos < n and rest[pos].isspace():"
+mutated = "while pos != n and rest[pos].isspace():"
+before = "while pos"
+reason = "pos never passes n, so != n is < n"
+
+[[equivalent]]
+module = "buildgen/web_tag.py"
+function = "_parse_kv_pairs"
+operator = "core/ReplaceComparisonOperator_Lt_LtE"
+original = "while pos < n:"
+mutated = "while pos <= n:"
+before = "while pos"
+reason = "at pos == n another pass finds pos >= n and breaks, so the loop ends the same way"
+
+[[equivalent]]
+module = "buildgen/web_tag.py"
+function = "_parse_kv_pairs"
+operator = "core/ReplaceComparisonOperator_Lt_LtE"
+original = "while pos < n and rest[pos].isspace():"
+mutated = "while pos <= n and rest[pos].isspace():"
+before = "while pos"
+reason = "the tag text is stripped, so the skip ends on a non-space before n and never indexes rest[n]"
+
+[[equivalent]]
+module = "buildgen/web_tag.py"
+function = "_parse_kv_pairs"
+operator = "core/ReplaceComparisonOperator_Lt_IsNot"
+original = "while pos < n:"
+mutated = "while pos is not n:"
+before = "while pos"
+reason = "at pos == n another pass finds pos >= n and breaks, so the loop ends the same way"
+
+[[equivalent]]
+module = "buildgen/web_tag.py"
+function = "_parse_kv_pairs"
+operator = "core/ReplaceComparisonOperator_Lt_IsNot"
+original = "while pos < n and rest[pos].isspace():"
+mutated = "while pos is not n and rest[pos].isspace():"
+before = "while pos"
+reason = "the tag text is stripped, so the skip ends on a non-space before n and pos < n holds throughout"
+
+[[equivalent]]
+module = "buildgen/web_tag.py"
+function = "_parse_kv_pairs"
+operator = "core/ReplaceComparisonOperator_GtE_Eq"
+original = "if pos >= n:"
+mutated = "if pos == n:"
+before = "if pos"
+reason = "pos never passes n: the skip stops at n and a match ends inside rest"
+
+[[equivalent]]
+module = "buildgen/web_tag.py"
+function = "_parse_kv_pairs"
+operator = "core/ReplaceComparisonOperator_GtE_Gt"
+original = "if pos >= n:"
+mutated = "if pos > n:"
+before = "if pos"
+reason = "the tag text is stripped, so rest has no trailing whitespace and the skip never reaches n: neither test is ever true"
+
+[[equivalent]]
+module = "buildgen/web_tag.py"
+function = "_parse_kv_pairs"
+operator = "core/ReplaceComparisonOperator_GtE_Is"
+original = "if pos >= n:"
+mutated = "if pos is n:"
+before = "if pos"
+reason = "the tag text is stripped, so rest has no trailing whitespace and the skip never reaches n: neither test is ever true"
+
+[[equivalent]]
+module = "buildgen/web_tag.py"
+function = "check_ignored_when_set"
+operator = "core/ReplaceComparisonOperator_IsNot_NotEq"
+original = "siblings = {t.field_name for t in tags if t.hidden is None and (t.section, t.submit_group) == (tag.section, tag.submit_group) and t is not tag}"
+mutated = "siblings = {t.field_name for t in tags if t.hidden is None and (t.section, t.submit_group) == (tag.section, tag.submit_group) and t != tag}"
+before = "siblings = {t.field_name for t in tags if t.hidden is None and (t.section, t.submit_group) == (tag.section, tag.submit_group) and t"
+reason = "the duplicate check refuses two tags alike in field, section and group, so distinct tags never compare equal"
+
+[[equivalent]]
+module = "buildgen/web_tag.py"
+function = "WebFieldTag"
+operator = "core/ReplaceTrueWithFalse"
+original = "@dataclass(frozen=True)"
+mutated = "@dataclass(frozen=False)"
+before = "@dataclass(frozen="
+reason = "nothing hashes a tag or assigns to one, so a mutable dataclass behaves the same"
+
+[[equivalent]]
+module = "buildgen/web_tag.py"
+function = "WebGroupTag"
+operator = "core/ReplaceTrueWithFalse"
+original = "@dataclass(frozen=True)"
+mutated = "@dataclass(frozen=False)"
+before = "@dataclass(frozen="
+reason = "nothing hashes a group tag or assigns to one, so a mutable dataclass behaves the same"
+
+[[equivalent]]
+module = "buildgen/web_tag.py"
+function = "TagSite"
+operator = "core/ReplaceTrueWithFalse"
+original = "@dataclass(frozen=True)"
+mutated = "@dataclass(frozen=False)"
+before = "@dataclass(frozen="
+reason = "nothing hashes a TagSite or assigns to one, so a mutable dataclass behaves the same"
+
+[[equivalent]]
+module = "buildgen/web_tag.py"
+function = "WebFieldTag"
+operator = "core/ReplaceFalseWithTrue"
+original = "mask: bool = False"
+mutated = "mask: bool = True"
+before = "mask: bool ="
+reason = "parse_web_tags passes mask for every non-hidden tag, and a hidden tag never reaches the definitions"
+
+[[equivalent]]
+module = "buildgen/web_tag.py"
+function = "WebFieldTag"
+operator = "core/ReplaceFalseWithTrue"
+original = "dispatch: bool = False"
+mutated = "dispatch: bool = True"
+before = "dispatch: bool ="
+reason = "parse_web_tags passes dispatch for every non-hidden tag, and a hidden tag never reaches the definitions"
+
+[[equivalent]]
+module = "buildgen/web_tag.py"
+function = "WebFieldTag"
+operator = "core/ReplaceFalseWithTrue"
+original = "always_executed: bool = False"
+mutated = "always_executed: bool = True"
+before = "always_executed: bool ="
+reason = "parse_web_tags passes always_executed for every non-hidden tag, and a hidden tag never reaches the definitions"
+
+[[equivalent]]
+module = "buildgen/web_tag.py"
+function = "WebGroupTag"
+operator = "core/ReplaceFalseWithTrue"
+original = "submit: bool = False"
+mutated = "submit: bool = True"
+before = "submit: bool ="
+reason = "parse_web_group_tags passes submit for every group tag it builds"
+
+[[equivalent]]
+module = "buildgen/web_tag.py"
+function = "_parse_kv_pairs"
+operator = "core/ReplaceBreakWithContinue"
+original = "break"
+mutated = "continue"
+reason = "pos is n there, so the loop condition ends the loop as break does"
+
+[[equivalent]]
+module = "buildgen/web_tag.py"
+function = "resolution_decimals"
+operator = "core/NumberReplacer"
+original = "return max(0, -exponent) if isinstance(exponent, int) else 0"
+mutated = "return max(0, -exponent) if isinstance(exponent, int) else 1"
+before = "return max(0, -exponent) if isinstance(exponent, int) else"
+reason = "exponent is a str only for NaN and the infinities, and every resolution reaching here is finite (_coerce_resolution refuses the rest)"
+
+[[equivalent]]
+module = "buildgen/web_tag.py"
+function = "resolution_decimals"
+operator = "core/NumberReplacer"
+original = "return max(0, -exponent) if isinstance(exponent, int) else 0"
+mutated = "return max(0, -exponent) if isinstance(exponent, int) else -1"
+before = "return max(0, -exponent) if isinstance(exponent, int) else"
+reason = "exponent is a str only for NaN and the infinities, and every resolution reaching here is finite (_coerce_resolution refuses the rest)"
+
 # ---- drivers lane ----

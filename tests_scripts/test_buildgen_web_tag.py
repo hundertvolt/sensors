@@ -43,6 +43,15 @@ def _parse_group_expecting(tmp_path: Path, source: str, match: str, rule: str) -
     assert raised.value.rule == rule
 
 
+def test_junk_glued_to_the_field_name_is_unparseable(tmp_path: Path) -> None:
+    _parse_expecting(tmp_path, '# @web X;section=sensors submitGroup=self label="L"\n', "unparseable content starting at ';section", "web.malformed-pairs")
+
+
+@pytest.mark.parametrize("kind", ["string", "toggle"])
+def test_a_path_on_a_kind_sorting_after_readonly_fails_too(tmp_path: Path, kind: str) -> None:
+    _parse_expecting(tmp_path, f'# @web X section=sensors submitGroup=self kind={kind} label="L" path="RGB.R"\n', "has path= but is not kind=readonly", "web.key-needs-readonly")
+
+
 # ---------------------------------------------------------------------------
 # D1 x D2: field name shapes, key=value shapes
 # ---------------------------------------------------------------------------
@@ -156,6 +165,18 @@ def test_parse_web_tags_non_integer_decimals_rejected(tmp_path: Path) -> None:
 
 def test_parse_web_tags_decimals_out_of_range_rejected(tmp_path: Path) -> None:
     _parse_expecting(tmp_path, '# @web X section=measurements submitGroup=self kind=readonly label="L" decimals=101\n', "outside 0..100", "web.decimals-range")
+
+
+def test_parse_web_tags_decimals_and_resolution_at_the_hundred_decimal_edge_pass(tmp_path: Path) -> None:
+    (shown,) = _parse(tmp_path, '# @web X section=measurements submitGroup=self kind=readonly label="L" decimals=100\n')
+    (stepped,) = _parse(tmp_path, '# @web X section=sensors submitGroup=self label="L" resolution=1e-100\n')
+    assert (shown.decimals, stepped.resolution) == (100, 1e-100)
+
+
+def test_a_bool_key_reads_false_as_false(tmp_path: Path) -> None:
+    (group,) = _parse_group(tmp_path, '# @web-group section=sensors submitGroup=self label="G" submit=false\n')
+    (tag,) = _parse(tmp_path, '# @web X section=sensors submitGroup=self label="L" dispatch=false\n')
+    assert (group.submit, tag.dispatch) == (False, False)
 
 
 def test_parse_web_tags_negative_decimals_rejected(tmp_path: Path) -> None:
@@ -280,6 +301,13 @@ def test_parse_web_tags_clearable_is_a_flag(tmp_path: Path) -> None:
 )
 def test_parse_web_tags_clearable_rejected_off_a_bool_or_a_string(tmp_path: Path, source: str, match: str, rule: str) -> None:
     _parse_expecting(tmp_path, source, match, rule)
+
+
+def test_ignored_when_set_names_no_field_of_a_later_sorting_group(tmp_path: Path) -> None:
+    source = '# @web A section=sensors submitGroup=zeta label="A"\n# @web B section=sensors submitGroup=self label="B" ignoredWhenSet=A\n'
+    with pytest.raises(BuildError) as raised:
+        _parse_with_siblings(tmp_path, source)
+    assert raised.value.rule == "web.ignored-when-set-unknown"
 
 
 def _parse_with_siblings(tmp_path: Path, source: str) -> "tuple[WebFieldTag, ...]":
