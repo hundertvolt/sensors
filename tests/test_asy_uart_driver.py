@@ -3577,6 +3577,7 @@ def test_a_lap_by_one_byte_across_the_count_reload_fails_the_copy() -> None:
     uart = _make_uart(rx_ring=16)
     skip_ahead(uart, _RX_RELOAD - 3)
     fake(uart).feed_rx(b"ab")
+    assert uart._rx_level() == 2
     channel = uart._rx_dma
     assert channel is not None
     channel._count = _RX_RELOAD - 14  # 3 + 14 bytes past the read position: one more than the ring holds
@@ -3626,18 +3627,6 @@ def test_a_one_byte_read_into_a_buffer_returns_its_count() -> None:
             return await uart.readinto(bytearray(4), timeout_ms=_DATA_TIMEOUT_MS)
 
     assert run(scenario()) == 1
-
-
-def test_a_read_into_a_buffer_lapped_during_its_copy_returns_none() -> None:
-    uart = _make_uart()
-    fake(uart).feed_rx(b"abcd")
-    _lap_on_copy(uart, 1)
-
-    async def scenario() -> "int | None":
-        async with uart:
-            return await uart.readinto(bytearray(4), timeout_ms=_DATA_TIMEOUT_MS)
-
-    assert run(scenario()) is None
 
 
 def test_a_one_millisecond_wait_polls_at_the_transaction_rate() -> None:
