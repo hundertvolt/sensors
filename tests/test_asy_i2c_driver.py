@@ -1747,6 +1747,12 @@ def test_device_get_bits_by_default_reads_one_byte_least_significant_first() -> 
     assert run(device.get_bits(4, 0x10, 0, reg_width=2)) == 0xA  # 0x050A, not 0x0A05
 
 
+def test_readfrom_into_with_an_end_fills_only_start_to_end() -> None:
+    i2c = _make_i2c()
+    i2c.readfrom_into(0x50, bytearray(4), start=1, end=3)
+    assert len(_fake(i2c).log[-1][2]) == 2  # bytes 1 and 2, not 1 to the buffer's end
+
+
 if __name__ == "__main__":
     import microtest
 
