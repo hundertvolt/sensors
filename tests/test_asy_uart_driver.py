@@ -3278,6 +3278,72 @@ def test_a_line_crossing_the_cap_on_its_second_round_is_dropped_whole() -> None:
     assert rec.lines == [("T", "UART line over the cap, discarded:", 9)]
 
 
+def test_a_piece_buffer_read_from_mid_piece_into_the_next_fills_dest_exactly() -> None:
+    line = asy_uart_driver.PieceBuffer(8, 4)
+    assert line.write_at(0, b"abcdefgh") is True
+    dest = bytearray(3)
+    assert line.read_at(2, dest) is True
+    assert dest == bytearray(b"cde")
+
+
+def test_a_piece_buffer_write_past_its_end_writes_nothing() -> None:
+    line = asy_uart_driver.PieceBuffer(3, 4)
+    assert line.write_at(2, b"zz") is False  # bytes 2 and 3 of a 3-byte buffer
+
+
+def test_the_discard_count_reaches_the_cap_exactly_without_wrapping() -> None:
+    uart = _make_uart()
+    uart.discarded_bytes = COUNTER_CAP - 20
+    uart._count_discarded(20)
+    assert uart.discarded_bytes == COUNTER_CAP
+
+
+def test_readinto_after_an_overrun_answers_none_and_the_next_read_is_whole() -> None:
+    uart = _make_uart()
+    fake(uart).feed_rx(b"ab")
+    plant_rx_errors(uart, _RSR_OE)
+
+    async def scenario() -> "tuple[int | None, bytes | None]":
+        async with uart:
+            got = await uart.readinto(bytearray(4), 4, timeout_ms=_DATA_TIMEOUT_MS)
+            fake(uart).feed_rx(b"wxyz")
+            return got, await uart.read(4, timeout_ms=_DATA_TIMEOUT_MS)
+
+    assert run(scenario()) == (None, b"wxyz")
+
+
+def test_readinto_answers_none_for_a_lap_during_its_copy() -> None:
+    uart = _make_uart()
+    fake(uart).feed_rx(b"abcd")
+    _lap_on_copy(uart, 1)
+
+    async def scenario() -> "int | None":
+        async with uart:
+            return await uart.readinto(bytearray(4), 4, timeout_ms=_DATA_TIMEOUT_MS)
+
+    assert run(scenario()) is None
+
+
+def test_readinto_until_complete_outside_async_with_consumes_nothing() -> None:
+    uart = _make_uart()
+    fake(uart).feed_rx(b"abcd")
+    got = run(uart.readinto_until_complete(bytearray(4), 4, start_timeout_ms=_DATA_TIMEOUT_MS, timeout_ms=_DATA_TIMEOUT_MS))
+    assert got is None
+    assert uart._rx_level() == 4
+
+
+def test_a_ring_stop_changes_only_the_data_channels_chain_field() -> None:
+    uart = _make_uart()
+    data = uart._rx_dma
+    assert data is not None
+    before = DMA.unpack_ctrl(data.ctrl)
+    assert uart.deinit() is True
+    after = DMA.unpack_ctrl(data.ctrl)
+    for name in ("high_pri", "size", "inc_read", "inc_write", "ring_size", "ring_sel", "treq_sel", "irq_quiet", "bswap", "sniff_en"):
+        assert after[name] == before[name], (name, before[name], after[name])
+    assert after["chain_to"] == data.channel
+
+
 if __name__ == "__main__":
     import microtest
 
