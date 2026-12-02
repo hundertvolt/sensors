@@ -1734,8 +1734,7 @@ def test_addrsize_zero_sends_no_register_address_bytes_as_machine_i2c_does() -> 
 def test_readfrom_into_by_default_fills_the_whole_buffer_and_ends_with_a_stop() -> None:
     i2c = _make_i2c()
     i2c.readfrom_into(0x50, bytearray(3))
-    entry = _fake(i2c).log[-1]
-    assert (entry[0], len(entry[2]), entry[3]) == ("readfrom_into", 3, True)
+    assert _fake(i2c).log[-1] == ("readfrom_into", 0x50, b"\x00\x00\x00", True)  # all three bytes, then a stop
 
 
 def test_device_get_bits_by_default_reads_one_byte_least_significant_first() -> None:
@@ -1743,14 +1742,14 @@ def test_device_get_bits_by_default_reads_one_byte_least_significant_first() -> 
     _fake(i2c).registers[(0x50, 0x10)] = bytearray([0x0A, 0x05])
     device = I2CDevice(i2c, 0x50)
     assert run(device.get_bits(4, 0x10, 0)) == 0xA
-    assert _fake(i2c).log[-1][2] == b"\x0a"  # one register byte read
+    assert _fake(i2c).log[-1] == ("readfrom_into", 0x50, b"\x0a", True)  # one register byte read
     assert run(device.get_bits(4, 0x10, 0, reg_width=2)) == 0xA  # 0x050A, not 0x0A05
 
 
 def test_readfrom_into_with_an_end_fills_only_start_to_end() -> None:
     i2c = _make_i2c()
     i2c.readfrom_into(0x50, bytearray(4), start=1, end=3)
-    assert len(_fake(i2c).log[-1][2]) == 2  # bytes 1 and 2, not 1 to the buffer's end
+    assert _fake(i2c).log[-1] == ("readfrom_into", 0x50, b"\x00\x00", True)  # bytes 1 and 2, not 1 to the buffer's end
 
 
 if __name__ == "__main__":
