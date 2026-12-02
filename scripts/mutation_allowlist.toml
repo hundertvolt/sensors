@@ -2685,3 +2685,83 @@ operator = "core/ReplaceFalseWithTrue"
 original = "serialize: bool = False,"
 mutated = "serialize: bool = True,"
 reason = "the one caller, asy_sgp40_driver, always passes serialize"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "_int32"
+operator = "core/ReplaceComparisonOperator_LtE_Eq"
+original = "if _FIX16_MINIMUM <= value <= _FIX16_MAXIMUM:"
+mutated = "if _FIX16_MINIMUM == value <= _FIX16_MAXIMUM:"
+reason = "the fast path only narrows to a value already in range; the masking path below returns every in-range value unchanged"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "_int32"
+operator = "core/ReplaceComparisonOperator_LtE_Is"
+original = "if _FIX16_MINIMUM <= value <= _FIX16_MAXIMUM:"
+mutated = "if _FIX16_MINIMUM is value <= _FIX16_MAXIMUM:"
+reason = "the fast path only narrows (or, on a port without small ints there, empties); the masking path returns every in-range value unchanged"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_mul"
+operator = "core/NumberReplacer"
+original = "return (product + (0x7FFF if product < 0 else 0x8000)) >> 16"
+mutated = "return (product + (0x7FFF if product < 1 else 0x8000)) >> 16"
+reason = "only a zero product moves to the 0x7FFF bias, and both biases shift 0 down to 0"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_div"
+operator = "core/NumberReplacer"
+original = "if (a < 0) != (b < 0):"
+mutated = "if (a < 0) != (b < 1):"
+reason = "b == 0 has already returned: b < 1 is b < 0"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_div"
+operator = "core/NumberReplacer"
+original = "if (a < 0) != (b < 0):"
+mutated = "if (a < 1) != (b < 0):"
+reason = "a == 0 gives a zero quotient, and negating zero leaves it zero"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_div"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "if quotient == 0x80000000:"
+mutated = "if quotient >= 0x80000000:"
+reason = "the overflow check above bounds remainder by divider << 15, so the rounded quotient is at most 0x80000000"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_sqrt"
+operator = "core/ReplaceBinaryOperator_Add_BitXor"
+original = "if num >= result + bit:"
+mutated = "if num >= result ^ bit:"
+reason = "result holds bits only above bit's (the bit-serial square root), so the sum, or and xor agree"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_sqrt"
+operator = "core/NumberReplacer"
+original = "result = ((result << 16) + 0x8000) & 0xFFFFFFFF"
+mutated = "result = ((result << 16) + 0x8000) & 4294967294"
+reason = "the value is even: a shift by 16 plus 0x8000 never sets bit 0"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_sqrt"
+operator = "core/ReplaceBinaryOperator_BitAnd_Mod"
+original = "result = ((result << 16) + 0x8000) & 0xFFFFFFFF"
+mutated = "result = ((result << 16) + 0x8000) % 0xFFFFFFFF"
+reason = "result is at most 0xFFFF here, so the value is at most 0xFFFF8000: below both moduli"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._vocalgorithm__mean_variance_estimator___calculate_gamma"
+operator = "core/NumberReplacer"
+original = "342097920,  # F16(INITI_DURATION_VARIANCE)"
+mutated = "*342097919,*"
+reason = "uptime_gamma steps in whole seconds, so uptime minus x0 is a multiple of 65536 and k = 655 times one more never crosses the 0x8000 rounding bias"

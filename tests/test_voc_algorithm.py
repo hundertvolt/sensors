@@ -727,6 +727,7 @@ def test_init_leaves_the_state_the_c_reference_formulas_give() -> None:
     assert (p.m_mean_variance_estimator_gamma_mean, p.m_mean_variance_estimator__gamma_variance) == (0, 0)
     assert (p.m_mean_variance_estimator_uptime_gamma, p.m_mean_variance_estimator_uptime_gating) == (0, 0)
     assert p.m_mean_variance_estimator_gating_duration_minutes == 0
+    assert (p.mtau_mean_variance_hours, p.mgating_max_duration_minutes, p.msraw_std_initial) == (_f16(12), _f16(180), _f16(50))
     assert (p.m_adaptive_lowpass_a1, p.m_adaptive_lowpass_a2, p.m_sigmoid_scaled_offset) == (_f16(1 / 21), _f16(1 / 501), _f16(100))
     algo._vocalgorithm__mean_variance_estimator__set_parameters(_f16(50), _f16(0.1), _f16(180))  # a short learning time
     assert p.m_mean_variance_estimator_gamma == algo._fix16_div(_f16(64 * (1 / 3600)), _f16(0.1) + _f16(1 / 3600))
@@ -797,6 +798,56 @@ def test_the_scaled_sigmoid_follows_the_c_formula_on_both_sides_of_zero() -> Non
         for sample in list(range(_f16(-300), _f16(700), 72931)) + [0]:
             assert algo._vocalgorithm__sigmoid_scaled__process(sample) == _c_sigmoid_scaled(algo, sample, offset), (offset, sample)
 
+
+
+def test_fix16_sqrt_of_a_large_value_keeps_its_first_remainder_exact() -> None:
+    # Past 2**30 the first pass leaves a remainder above 0xFFFF; both results are the nearest root of x * 2**16.
+    algo = VOCAlgorithm()
+    assert (algo._fix16_sqrt(2069688576), algo._fix16_sqrt(1588725713)) == (11646421, 10203859)
+
+
+def test_the_variance_gamma_follows_the_c_warm_up_sigmoids() -> None:
+    # A zero learning time makes gamma large enough that a one-step change in either warm-up sigmoid shows.
+    for uptime in range(_f16(5000), _f16(5400), _f16(7)):
+        algo = VOCAlgorithm()
+        algo.vocalgorithm_init()
+        algo._vocalgorithm__mean_variance_estimator__set_parameters(_f16(50), 0, _f16(180))
+        p = algo.params
+        p.m_mean_variance_estimator_uptime_gamma = uptime - _f16(1)
+        algo._vocalgorithm__mean_variance_estimator___calculate_gamma(_f16(-1000))  # far below the gate: it reads 1
+        sigmoid = VOCAlgorithm()
+        sigmoid._vocalgorithm__mean_variance_estimator___sigmoid__set_parameters(_f16(1), _f16(2700), _f16(0.01))
+        mean = sigmoid._vocalgorithm__mean_variance_estimator___sigmoid__process(uptime)
+        sigmoid._vocalgorithm__mean_variance_estimator___sigmoid__set_parameters(_f16(1), _f16(5220), _f16(0.01))
+        variance = sigmoid._vocalgorithm__mean_variance_estimator___sigmoid__process(uptime)
+        gamma = p.m_mean_variance_estimator_gamma
+        expected = gamma + algo._fix16_mul(_f16(64 / 2501) - gamma, variance - mean)
+        assert p.m_mean_variance_estimator__gamma_variance == expected, uptime
+
+
+def _std_after_one_step(sraw: int) -> int:
+    algo = VOCAlgorithm()
+    algo.vocalgorithm_init()
+    # A learning time whose one-step update rounds differently under the two scalings.
+    algo._vocalgorithm__mean_variance_estimator__set_parameters(_f16(50), 2992, _f16(180))
+    p = algo.params
+    p.m_mean_variance_estimator_initialized = 1
+    p.m_mean_variance_estimator_std = _f16(1440)
+    algo._vocalgorithm__mean_variance_estimator__process(sraw, 0)
+    return p.m_mean_variance_estimator_std
+
+
+def test_the_variance_step_takes_the_absolute_deviation() -> None:
+    # A deviation of one step either way puts std + 1 just past F16(1440): both take the larger scaling.
+    assert _std_after_one_step(-64) == _std_after_one_step(64)
+
+
+def test_the_estimator_sigmoid_keeps_its_formula_at_fifty() -> None:
+    # C returns 0 only past F16(50): at 50 the saturated exponential still gives the value it gives above 10.4.
+    algo = VOCAlgorithm()
+    algo._vocalgorithm__mean_variance_estimator___sigmoid__set_parameters(_f16(1), 0, _f16(1))
+    process = algo._vocalgorithm__mean_variance_estimator___sigmoid__process
+    assert process(_f16(50)) == process(_f16(20)) != process(_f16(51)) == 0
 
 if __name__ == "__main__":
     import microtest
