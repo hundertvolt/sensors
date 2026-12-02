@@ -1708,6 +1708,45 @@ def test_a_clear_whose_scl_is_held_at_the_stop_lets_sda_go_and_reports_it() -> N
     assert made[-2:] == _HANDED_BACK
 
 
+def test_two_clears_step_recoveries_twice_and_two_recovers_step_rebuilds_twice() -> None:
+    i2c = _build()
+    run(i2c.clear())
+    run(i2c.clear())
+    assert i2c.recoveries == 2
+    run(i2c.recover())
+    run(i2c.recover())
+    assert (i2c.recoveries, i2c.rebuilds) == (4, 2)
+
+
+def test_a_bit_field_must_fit_inside_reg_width_times_eight_bits() -> None:
+    i2c = _make_i2c()
+    _fake(i2c).registers[(0x50, 0x10)] = bytearray([0xFF, 0xFF])
+    assert i2c.get_bits(0x50, 1, 0x10, 8, reg_width=1) is None  # bit 8 lies past a one-byte register
+    assert i2c.get_bits(0x50, 16, 0x10, 0, reg_width=2) == 0xFFFF  # a field filling two bytes exactly fits
+
+
+def test_addrsize_zero_sends_no_register_address_bytes_as_machine_i2c_does() -> None:
+    i2c = _make_i2c()
+    i2c.set_register_struct(0x50, 0x00, "B", 0x42, addrsize=0)
+    assert _fake(i2c).log == [("writeto", 0x50, b"\x42", True)]
+
+
+def test_readfrom_into_by_default_fills_the_whole_buffer_and_ends_with_a_stop() -> None:
+    i2c = _make_i2c()
+    i2c.readfrom_into(0x50, bytearray(3))
+    entry = _fake(i2c).log[-1]
+    assert (entry[0], len(entry[2]), entry[3]) == ("readfrom_into", 3, True)
+
+
+def test_device_get_bits_by_default_reads_one_byte_least_significant_first() -> None:
+    i2c = _make_i2c()
+    _fake(i2c).registers[(0x50, 0x10)] = bytearray([0x0A, 0x05])
+    device = I2CDevice(i2c, 0x50)
+    assert run(device.get_bits(4, 0x10, 0)) == 0xA
+    assert _fake(i2c).log[-1][2] == b"\x0a"  # one register byte read
+    assert run(device.get_bits(4, 0x10, 0, reg_width=2)) == 0xA  # 0x050A, not 0x0A05
+
+
 if __name__ == "__main__":
     import microtest
 
