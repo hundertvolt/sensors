@@ -1189,6 +1189,56 @@ def test_a_value_wiring_default_key_of_one_is_no_opt_in(tmp_path: Path, src_dir:
         _build(tmp_path, src_dir, doc)
 
 
+def test_a_warn_signal_name_in_a_later_sorting_driver_s_schema_builds(tmp_path: Path, src_dir: Path) -> None:
+    staged = _staged_src(tmp_path, src_dir, "asy_scd30_driver.py", '(("TempOffset", "float"', '(("WarnCO2", "float"')
+    assert ("scd30", "") in _build(tmp_path, staged, base_doc()).instances
+
+
+def test_a_wiring_field_after_a_value_wiring_field_is_still_resolved(tmp_path: Path, src_dir: Path) -> None:
+    # sgp40's two value-wiring fields come first in its wiring table; a field after them is still checked.
+    doc = base_doc()
+    table_at(doc, "instance", 1, "wiring")["zz_bogus"] = {"source": "scd30", "field": "Temp"}
+    with pytest.raises(BuildError) as info:
+        _build(tmp_path, src_dir, doc)
+    assert (info.value.rule, info.value.field) == ("wiring.field-unknown", "zz_bogus")
+
+
+def test_a_wiring_field_after_a_default_opt_in_is_still_resolved(tmp_path: Path, src_dir: Path) -> None:
+    doc = base_doc()
+    table_at(doc, "instance", 4, "wiring")["signal_sink"] = {"default": True}
+    table_at(doc, "instance", 4, "wiring")["zz_bogus"] = {"source": "scd30", "field": "Temp"}
+    with pytest.raises(BuildError) as info:
+        _build(tmp_path, src_dir, doc)
+    assert (info.value.rule, info.value.field) == ("wiring.field-unknown", "zz_bogus")
+
+
+def test_a_value_wiring_field_after_a_default_opt_in_is_still_resolved(tmp_path: Path, src_dir: Path) -> None:
+    doc = base_doc()
+    table_at(doc, "instance", 1, "wiring")["temperature_source"] = {"default": True}
+    table_at(doc, "instance", 1, "wiring")["humidity_source"] = {"source": "nosuch", "field": "Hum"}
+    with pytest.raises(BuildError, match="nosuch"):
+        _build(tmp_path, src_dir, doc)
+
+
+def test_a_value_wiring_field_after_an_absent_optional_one_is_still_resolved(tmp_path: Path, src_dir: Path) -> None:
+    tag = "# @value-wiring temperature_source temperature required"
+    staged = _staged_src(tmp_path, src_dir, "asy_sgp40_driver.py", tag, tag.replace("required", "optional"))
+    doc = base_doc()
+    del table_at(doc, "instance", 1, "wiring")["temperature_source"]
+    table_at(doc, "instance", 1, "wiring")["humidity_source"] = {"source": "nosuch", "field": "Hum"}
+    with pytest.raises(BuildError, match="nosuch"):
+        _build(tmp_path, staged, doc)
+
+
+def test_a_duplicate_warn_name_also_in_the_schema_collides(tmp_path: Path, src_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    staged = _staged_src(tmp_path, src_dir, "asy_notification_service.py", '_VAL_AUTO_ON = const((("AutoOn", "bool",', '_VAL_AUTO_ON = const((("WarnCO2", "bool",')
+    signals = dict(WARN_SIGNALS)
+    signals["warn_hum"] = dataclasses.replace(signals["warn_hum"], name=signals["warn_co2"].name)
+    monkeypatch.setattr(validate_mod, "WARN_SIGNALS", signals)
+    with pytest.raises(BuildError, match=r"warn signal field\(s\) \['WarnCO2'\] collide"):
+        _build(tmp_path, staged, base_doc())
+
+
 def test_signal_sink_default_with_unknown_key_rejected(tmp_path: Path, src_dir: Path) -> None:
     # _DefaultSignalSink takes zero constructor args - any extra key is unrecognized.
     doc = base_doc()
@@ -1853,6 +1903,24 @@ def test_the_idle_poll_floor_counts_the_crc_trailer(tmp_path: Path, src_dir: Pat
     _build(tmp_path, src_dir, doc)
 
 
+def test_an_idle_poll_at_the_ticks_horizon_passes_its_range(tmp_path: Path, src_dir: Path) -> None:
+    # 536870911 ms is the longest delay ticks_add() takes: in range, so the reply-timeout floor refuses it instead.
+    doc = with_uart_pair(base_doc())
+    table_at(doc, "bus", "uart1")["poll_idle_ms"] = 536870911
+    with pytest.raises(BuildError) as info:
+        _build(tmp_path, src_dir, doc)
+    assert info.value.rule == "bus.uart-timeout-floor"
+
+
+@pytest.mark.parametrize("baudrate", [5, 15])
+def test_a_baudrate_under_twenty_counts_one_byte_a_second(tmp_path: Path, src_dir: Path, baudrate: int) -> None:
+    # Under 20 baud at most one whole byte a second arrives; under 10 the wire-time sum still divides by one, not zero.
+    doc = with_uart_pair(base_doc())
+    table_at(doc, "bus", "uart1")["baudrate"] = baudrate
+    with pytest.raises(BuildError, match="one frame's 53000 ms on the wire"):
+        _build(tmp_path, src_dir, doc)
+
+
 @pytest.mark.parametrize("field", ["rxbuf", "txbuf"])
 @pytest.mark.parametrize("size", [31, 0, 32767])
 def test_a_uart_buffer_outside_the_port_range_is_rejected(tmp_path: Path, src_dir: Path, field: str, size: int) -> None:
@@ -1889,8 +1957,8 @@ def test_module_int_const_reads_a_const_or_a_plain_int_and_names_a_miss(tmp_path
 
 
 def test_an_argumentless_const_or_another_call_is_a_named_miss(tmp_path: Path) -> None:
-    (tmp_path / "m.py").write_text("_E = const()\n_G = abs(7)\n_H = int(7)\n", encoding="utf-8")
-    for name in ("_E", "_G", "_H"):
+    (tmp_path / "m.py").write_text("_E = const()\n_G = abs(7)\n_H = int(7)\n_J = const(7, 8)\n", encoding="utf-8")
+    for name in ("_E", "_G", "_H", "_J"):
         with pytest.raises(BuildError, match=f"no longer has a readable int {name}"):
             module_int_const(tmp_path, "m.py", name)
 
@@ -2130,6 +2198,11 @@ def test_a_need_one_past_a_power_of_two_doubles_the_rx_ring_floor(tmp_path: Path
     table_at(doc, "bus", "uart0")["baudrate"] = 184290
     with pytest.raises(BuildError, match="rx_ring 128 is below the 256-byte floor"):
         _build(tmp_path, src_dir, doc)
+
+
+def test_the_smallest_dma_ring_passes_the_range_and_meets_the_floor(tmp_path: Path, src_dir: Path) -> None:
+    with pytest.raises(BuildError, match="rx_ring 2 is below the 128-byte floor"):
+        _build(tmp_path, src_dir, _ring(with_uart_pair(base_doc()), 2))
 
 
 def test_the_rx_ring_floor_counts_the_first_frame_beside_the_re_initiations(tmp_path: Path, src_dir: Path) -> None:
@@ -2479,6 +2552,11 @@ def test_init_int_default_skips_a_class_whose_name_sorts_first(tmp_path: Path) -
 
 def test_init_int_default_reads_only_the_init_method(tmp_path: Path) -> None:
     (tmp_path / "m.py").write_text("class NTPClient:\n    def again(self, retry_s=99): ...\n\n    def __init__(self, retry_s=10): ...\n", encoding="utf-8")
+    assert init_int_default(tmp_path, "m.py", "NTPClient", "retry_s") == 10
+
+
+def test_init_int_default_skips_a_dunder_method_sorting_before_init(tmp_path: Path) -> None:
+    (tmp_path / "m.py").write_text("class NTPClient:\n    def __call__(self, retry_s=99): ...\n\n    def __init__(self, retry_s=10): ...\n", encoding="utf-8")
     assert init_int_default(tmp_path, "m.py", "NTPClient", "retry_s") == 10
 
 

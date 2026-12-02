@@ -6335,4 +6335,373 @@ reason = "small ints compare by identity in MicroPython"
 
 # ---- buildgen lane ----
 
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "_check_all_buses_used"
+operator = "core/ReplaceBinaryOperator_Sub_BitXor"
+original = "orphans = set(buses) - used"
+mutated = "orphans = set(buses) ^ used"
+before = "orphans = set(buses)"
+reason = "used is a subset of buses: _check_instance_bus refuses an undeclared bus and the unknown-field check a bus field on any other driver, both earlier"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "_check_default_provider_params"
+operator = "core/ReplaceBinaryOperator_Sub_BitXor"
+original = "given = set(value) - {\"default\"}"
+mutated = "given = set(value) ^ {\"default\"}"
+before = "given = set(value)"
+reason = "every caller passes a default sub-table, so default is in value and ^ removes it as - does"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "init_int_default"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "pairs: list[tuple[ast.arg, ast.expr | None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=True))"
+mutated = "pairs: list[tuple[ast.arg, ast.expr + None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=True))"
+before = "pairs: list[tuple[ast.arg, ast.expr"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "init_int_default"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "pairs: list[tuple[ast.arg, ast.expr | None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=True))"
+mutated = "pairs: list[tuple[ast.arg, ast.expr - None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=True))"
+before = "pairs: list[tuple[ast.arg, ast.expr"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "init_int_default"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "pairs: list[tuple[ast.arg, ast.expr | None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=True))"
+mutated = "pairs: list[tuple[ast.arg, ast.expr * None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=True))"
+before = "pairs: list[tuple[ast.arg, ast.expr"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "init_int_default"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "pairs: list[tuple[ast.arg, ast.expr | None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=True))"
+mutated = "pairs: list[tuple[ast.arg, ast.expr / None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=True))"
+before = "pairs: list[tuple[ast.arg, ast.expr"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "init_int_default"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "pairs: list[tuple[ast.arg, ast.expr | None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=True))"
+mutated = "pairs: list[tuple[ast.arg, ast.expr // None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=True))"
+before = "pairs: list[tuple[ast.arg, ast.expr"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "init_int_default"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "pairs: list[tuple[ast.arg, ast.expr | None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=True))"
+mutated = "pairs: list[tuple[ast.arg, ast.expr % None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=True))"
+before = "pairs: list[tuple[ast.arg, ast.expr"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "init_int_default"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "pairs: list[tuple[ast.arg, ast.expr | None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=True))"
+mutated = "pairs: list[tuple[ast.arg, ast.expr ** None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=True))"
+before = "pairs: list[tuple[ast.arg, ast.expr"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "init_int_default"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "pairs: list[tuple[ast.arg, ast.expr | None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=True))"
+mutated = "pairs: list[tuple[ast.arg, ast.expr >> None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=True))"
+before = "pairs: list[tuple[ast.arg, ast.expr"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "init_int_default"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "pairs: list[tuple[ast.arg, ast.expr | None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=True))"
+mutated = "pairs: list[tuple[ast.arg, ast.expr << None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=True))"
+before = "pairs: list[tuple[ast.arg, ast.expr"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "init_int_default"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "pairs: list[tuple[ast.arg, ast.expr | None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=True))"
+mutated = "pairs: list[tuple[ast.arg, ast.expr & None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=True))"
+before = "pairs: list[tuple[ast.arg, ast.expr"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "\"i2c\": frozenset(_BUS_WIRE_FIELDS[\"i2c\"]) | {\"frequency\", \"timeout\"},"
+mutated = "\"i2c\": frozenset(_BUS_WIRE_FIELDS[\"i2c\"]) ^ {\"frequency\", \"timeout\"},"
+before = "\"i2c\": frozenset(_BUS_WIRE_FIELDS[\"i2c\"])"
+reason = "the i2c wire fields (scl_pin, sda_pin) and frequency/timeout are disjoint, so ^ is |"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "\"uart\": frozenset(_BUS_WIRE_FIELDS[\"uart\"]) | {\"baudrate\", \"rxbuf\", \"txbuf\", \"rx_ring\", \"poll_wait_ms\", \"poll_idle_ms\"},"
+mutated = "\"uart\": frozenset(_BUS_WIRE_FIELDS[\"uart\"]) ^ {\"baudrate\", \"rxbuf\", \"txbuf\", \"rx_ring\", \"poll_wait_ms\", \"poll_idle_ms\"},"
+before = "\"uart\": frozenset(_BUS_WIRE_FIELDS[\"uart\"])"
+reason = "the uart wire fields (tx_pin, rx_pin) and the six link knobs are disjoint, so ^ is |"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "_ALLOWED_DEVICE_FIELDS = frozenset(_REQUIRED_DEVICE_FIELDS) | frozenset(_OPTIONAL_DEVICE_INT_FIELDS) | {\"wiring\", \"hardware_family\", \"bench\"}"
+mutated = "_ALLOWED_DEVICE_FIELDS = frozenset(_REQUIRED_DEVICE_FIELDS) ^ frozenset(_OPTIONAL_DEVICE_INT_FIELDS) | {\"wiring\", \"hardware_family\", \"bench\"}"
+before = "_ALLOWED_DEVICE_FIELDS = frozenset(_REQUIRED_DEVICE_FIELDS)"
+reason = "the required, optional-int and wiring/hardware_family/bench field sets are pairwise disjoint, so ^ is |"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "_ALLOWED_DEVICE_FIELDS = frozenset(_REQUIRED_DEVICE_FIELDS) | frozenset(_OPTIONAL_DEVICE_INT_FIELDS) | {\"wiring\", \"hardware_family\", \"bench\"}"
+mutated = "_ALLOWED_DEVICE_FIELDS = frozenset(_REQUIRED_DEVICE_FIELDS) | frozenset(_OPTIONAL_DEVICE_INT_FIELDS) ^ {\"wiring\", \"hardware_family\", \"bench\"}"
+before = "_ALLOWED_DEVICE_FIELDS = frozenset(_REQUIRED_DEVICE_FIELDS) | frozenset(_OPTIONAL_DEVICE_INT_FIELDS)"
+reason = "the required, optional-int and wiring/hardware_family/bench field sets are pairwise disjoint, so ^ is |"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "init_int_default"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "pairs: list[tuple[ast.arg, ast.expr | None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=True))"
+mutated = "pairs: list[tuple[ast.arg, ast.expr ^ None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=True))"
+before = "pairs: list[tuple[ast.arg, ast.expr"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "_check_bus_tables"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if kind == \"i2c\":"
+mutated = "if kind <= \"i2c\":"
+before = "if kind"
+reason = "kind is i2c, spi or uart (_VALID_BUS_IDS), and only i2c sorts <= i2c"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "_check_default_selection"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if wf.mode == \"attr\" and not default_class_defines_attr(class_node, wf.target):"
+mutated = "if wf.mode <= \"attr\" and not default_class_defines_attr(class_node, wf.target):"
+before = "if wf.mode"
+reason = "wiring's tag pattern admits only kwarg or attr, and only attr sorts <= attr"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "_check_bus_tables"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "if kind == \"uart\":"
+mutated = "if kind >= \"uart\":"
+before = "if kind"
+reason = "kind is i2c, spi or uart (_VALID_BUS_IDS), and only uart sorts >= uart"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "_check_required_fields"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "if spec.driver == \"uart_link\":"
+mutated = "if spec.driver >= \"uart_link\":"
+before = "if spec.driver"
+reason = "the same loop refuses a driver outside buildspec's eight first, and uart_link sorts last of them"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "_uart_links"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "return [spec for spec in model.instances.values() if spec.driver == \"uart_link\"]"
+mutated = "return [spec for spec in model.instances.values() if spec.driver >= \"uart_link\"]"
+before = "return [spec for spec in model.instances.values() if spec.driver"
+reason = "an instance's driver is one of buildspec's eight (others are refused before any caller), and uart_link sorts last of them"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "_check_bus_tables"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if kind == \"i2c\":"
+mutated = "if kind is \"i2c\":"
+before = "if kind"
+reason = "kind is a _VALID_BUS_IDS literal value; CPython interns it and this identifier-like literal, so is agrees with =="
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "_check_bus_tables"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if kind == \"uart\":"
+mutated = "if kind is \"uart\":"
+before = "if kind"
+reason = "kind is a _VALID_BUS_IDS literal value; CPython interns it and this identifier-like literal, so is agrees with =="
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "_module_const"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if isinstance(value, ast.Call) and isinstance(value.func, ast.Name) and value.func.id == \"const\" and len(value.args) == 1:"
+mutated = "if isinstance(value, ast.Call) and isinstance(value.func, ast.Name) and value.func.id is \"const\" and len(value.args) == 1:"
+before = "if isinstance(value, ast.Call) and isinstance(value.func, ast.Name) and value.func.id"
+reason = "value.func.id is a parsed identifier, interned by CPython's parser like the literal"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "init_int_default"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "for cls in (n for n in ast.walk(tree) if isinstance(n, ast.ClassDef) and n.name == class_name):"
+mutated = "for cls in (n for n in ast.walk(tree) if isinstance(n, ast.ClassDef) and n.name is class_name):"
+before = "for cls in (n for n in ast.walk(tree) if isinstance(n, ast.ClassDef) and n.name"
+reason = "n.name is a parsed identifier, interned by CPython's parser, and every caller passes a literal class name, interned too"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "init_int_default"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "for fn in (n for n in cls.body if isinstance(n, ast.FunctionDef) and n.name == \"__init__\"):"
+mutated = "for fn in (n for n in cls.body if isinstance(n, ast.FunctionDef) and n.name is \"__init__\"):"
+before = "for fn in (n for n in cls.body if isinstance(n, ast.FunctionDef) and n.name"
+reason = "n.name is a parsed identifier, interned by CPython's parser like the literal"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "init_int_default"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if arg.arg == name and isinstance(default, ast.Constant) and _is_int(default.value):"
+mutated = "if arg.arg is name and isinstance(default, ast.Constant) and _is_int(default.value):"
+before = "if arg.arg"
+reason = "arg.arg is a parsed identifier, interned by CPython's parser, and every caller passes a literal name, interned too"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "_check_bus_tables"
+operator = "core/ReplaceComparisonOperator_NotEq_Gt"
+original = "if kind != \"i2c\" and \"frequency\" in bus_table:"
+mutated = "if kind > \"i2c\" and \"frequency\" in bus_table:"
+before = "if kind"
+reason = "kind is i2c, spi or uart (_VALID_BUS_IDS); spi and uart both sort after i2c"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "_check_bus_pin_role"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if actual_role != expected_role:"
+mutated = "if actual_role is not expected_role:"
+before = "if actual_role"
+reason = "both roles are literals of pico_gpio's _TABLE_279 and validate's _BUS_PIN_ROLE, interned by CPython"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "_check_bus_tables"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if kind != \"i2c\" and \"frequency\" in bus_table:"
+mutated = "if kind is not \"i2c\" and \"frequency\" in bus_table:"
+before = "if kind"
+reason = "kind is a _VALID_BUS_IDS literal value; CPython interns it and this identifier-like literal, so is not agrees with !="
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "_check_instance_bus"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if actual_kind != expected_kind:"
+mutated = "if actual_kind is not expected_kind:"
+before = "if actual_kind"
+reason = "both kinds are literal values of _VALID_BUS_IDS and BUS_KIND_BY_DRIVER, interned by CPython"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "_check_address_collisions"
+operator = "core/ReplaceComparisonOperator_Gt_NotEq"
+original = "if len(labels) > 1:"
+mutated = "if len(labels) != 1:"
+before = "if len(labels)"
+reason = "each labels list is created by setdefault and appended to at once, so it is never empty and != 1 is > 1"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "_check_warn_catalog"
+operator = "core/ReplaceComparisonOperator_Gt_NotEq"
+original = "clashes = sorted({name for name in names if names.count(name) > 1} | (set(names) & set(extract_field_schemas(source_path, device=model.device, instance_label=spec.label))))"
+mutated = "clashes = sorted({name for name in names if names.count(name) != 1} | (set(names) & set(extract_field_schemas(source_path, device=model.device, instance_label=spec.label))))"
+before = "clashes = sorted({name for name in names if names.count(name)"
+reason = "every name is drawn from names, so its count is at least 1 and != 1 is > 1"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "_check_bus_pin_role"
+operator = "core/ReplaceComparisonOperator_Is_Eq"
+original = "kind = \"I2C\" if role_table is I2C_ROLE else \"SPI\" if role_table is SPI_ROLE else \"UART\""
+mutated = "kind = \"I2C\" if role_table == I2C_ROLE else \"SPI\" if role_table is SPI_ROLE else \"UART\""
+before = "kind = \"I2C\" if role_table"
+reason = "role_table is one of I2C_ROLE, SPI_ROLE, UART_ROLE, three pairwise unequal dicts, so == picks the same one as is"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "_check_bus_pin_role"
+operator = "core/ReplaceComparisonOperator_Is_Eq"
+original = "kind = \"I2C\" if role_table is I2C_ROLE else \"SPI\" if role_table is SPI_ROLE else \"UART\""
+mutated = "kind = \"I2C\" if role_table is I2C_ROLE else \"SPI\" if role_table == SPI_ROLE else \"UART\""
+before = "kind = \"I2C\" if role_table is I2C_ROLE else \"SPI\" if role_table"
+reason = "role_table is one of I2C_ROLE, SPI_ROLE, UART_ROLE, three pairwise unequal dicts, so == picks the same one as is"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "_module_const"
+operator = "core/ReplaceComparisonOperator_Is_Eq"
+original = "if isinstance(value, ast.Constant) and type(value.value) is kind and isinstance(value.value, kind):"
+mutated = "if isinstance(value, ast.Constant) and type(value.value) == kind and isinstance(value.value, kind):"
+before = "if isinstance(value, ast.Constant) and type(value.value)"
+reason = "type objects compare by identity, so == is is"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "init_int_default"
+operator = "core/ReplaceTrueWithFalse"
+original = "pairs: list[tuple[ast.arg, ast.expr | None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=True))"
+mutated = "pairs: list[tuple[ast.arg, ast.expr | None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=False))"
+before = "pairs: list[tuple[ast.arg, ast.expr | None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict="
+reason = "the AST keeps one kw_defaults entry (None for none) per keyword-only argument, so the lengths always agree"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "init_int_default"
+operator = "core/ReplaceTrueWithFalse"
+original = "pairs += list(zip(positional, fn.args.defaults, strict=True))"
+mutated = "pairs += list(zip(positional, fn.args.defaults, strict=False))"
+before = "pairs += list(zip(positional, fn.args.defaults, strict="
+reason = "positional is sliced to exactly len(fn.args.defaults), so the lengths always agree"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "_check_uart_link_receive"
+operator = "core/NumberReplacer"
+original = "if ring & (ring - 1):"
+mutated = "if ring & (ring - 2):"
+before = "if ring & (ring -"
+reason = "ring & (ring - 2) is zero exactly for the powers of two over 2..32768 (checked by enumeration), the range the check before admits"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "_module_const"
+operator = "core/NumberReplacer"
+original = "value = value.args[0]"
+mutated = "value = value.args[ -1]"
+before = "value = value.args["
+reason = "the line before checks len(value.args) == 1, so the last argument is the first"
+
 # ---- drivers lane ----
