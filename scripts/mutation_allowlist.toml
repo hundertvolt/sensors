@@ -8604,4 +8604,74 @@ mutated = "_write_outputs(result.model.device, args.out_dir, dict(zip(names, (re
 before = "_write_outputs(result.model.device, args.out_dir, dict(zip(names, (result.module_source, result.boot_entry_source, result.boot_entry_noautostart_source), strict="
 reason = "names and the sources are both three long by construction"
 
+[[equivalent]]
+module = "buildgen/frozen_modules.py"
+function = "compute_frozen_modules"
+operator = "core/ReplaceBinaryOperator_Sub_BitOr"
+original = "frontier |= _local_imports_of(module, roots, device) - closure"
+mutated = "frontier |= _local_imports_of(module, roots, device) | closure"
+before = "frontier |= _local_imports_of(module, roots, device)"
+reason = "a closure member put back into the frontier is skipped at its pop, so the closure ends the same"
+
+[[equivalent]]
+module = "buildgen/frozen_modules.py"
+function = "compute_frozen_modules"
+operator = "core/ReplaceBinaryOperator_Sub_BitXor"
+original = "frontier |= _local_imports_of(module, roots, device) - closure"
+mutated = "frontier |= _local_imports_of(module, roots, device) ^ closure"
+before = "frontier |= _local_imports_of(module, roots, device)"
+reason = "a closure member put back into the frontier is skipped at its pop, so the closure ends the same"
+
+[[equivalent]]
+module = "buildgen/frozen_modules.py"
+function = "compute_frozen_modules"
+operator = "core/ReplaceBinaryOperator_Mul_Div"
+original = "def compute_frozen_modules(module_source: str, src_dir: Path, ext_dir: Path, *, device: str = \"<src>\") -> \"frozenset[str]\":"
+mutated = "def compute_frozen_modules(module_source: str, src_dir: Path, ext_dir: Path, /, device: str = \"<src>\") -> \"frozenset[str]\":"
+before = "def compute_frozen_modules(module_source: str, src_dir: Path, ext_dir: Path,"
+reason = "the keyword-only marker made positional-only: every caller passes device by keyword or not at all"
+
+[[equivalent]]
+module = "buildgen/frozen_modules.py"
+function = "_collect_imports"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if node.module and node.level == 0:  # level>0 (relative) doesn't occur in this flat layout"
+mutated = "if node.module and node.level <= 0:  # level>0 (relative) doesn't occur in this flat layout"
+before = "if node.module and node.level"
+reason = "an import's level is never negative"
+
+[[equivalent]]
+module = "buildgen/frozen_modules.py"
+function = "compute_frozen_modules"
+operator = "core/ReplaceContinueWithBreak"
+original = "continue"
+mutated = "break"
+reason = "the frontier is a set fed only with modules outside the closure, so a popped module is never in it and the branch never runs"
+
+[[equivalent]]
+module = "buildgen/frozen_modules.py"
+function = "_imports_in"
+operator = "core/NumberReplacer"
+original = "@functools.lru_cache(maxsize=256)"
+mutated = "@functools.lru_cache(maxsize= 257)"
+before = "@functools.lru_cache(maxsize="
+reason = "the cache size changes how many results stay cached, never a result"
+
+[[equivalent]]
+module = "buildgen/frozen_modules.py"
+function = "_imports_in"
+operator = "core/NumberReplacer"
+original = "@functools.lru_cache(maxsize=256)"
+mutated = "@functools.lru_cache(maxsize= 255)"
+before = "@functools.lru_cache(maxsize="
+reason = "the cache size changes how many results stay cached, never a result"
+
+[[equivalent]]
+module = "buildgen/frozen_modules.py"
+function = "_imports_in"
+operator = "core/RemoveDecorator"
+original = "@functools.lru_cache(maxsize=256)"
+mutated = "# closure step; an edited file is a new key, so never answered stale."
+reason = "a pure function of its text: without its cache every call computes the same result again"
+
 # ---- drivers lane ----
