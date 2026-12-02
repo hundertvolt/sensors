@@ -3297,6 +3297,95 @@ def test_a_due_backup_whose_state_does_not_pack_logs_the_algorithm_state_error()
     assert _last_err(log, "ErrNum") == code("E", "SGP_ALGO_STATE")
 
 
+
+def test_the_compensation_domain_is_every_value_a_single_precision_float_holds_exactly() -> None:
+    # +-2**24 (Part F.1): the edges themselves are accepted, and the clamp maps them into datasheet Table 10's range.
+    for field, name in ((asy_sgp40_driver._COMP_T_FIELD, "Temp"), (asy_sgp40_driver._COMP_RH_FIELD, "Hum")):
+        assert field == (name, "float", None, -16777216.0, 16777216.0, None), field
+
+
+def test_initialize_refuses_a_self_test_high_byte_other_than_the_pass_marker() -> None:
+    # Datasheet Table 13: only 0xD4 passes; a high byte above it is no pass either.
+    sgp = _make_sgp()
+    fake_bus = bus(sgp._i2c_sgp40.i2c_device.i2c)
+    fake_bus.read_queue.append(_word(0x0000) + _word(0x1234) + _word(0x5678))
+    fake_bus.read_queue.append(_word(0xD500))
+    try:
+        run(sgp.initialize())
+        raise AssertionError("expected RuntimeError")
+    except RuntimeError as e:
+        assert "self test failed" in str(e)
+
+
+def _period_rig(cfg: "dict[str, object]", ntp: "Callable[[], CoroutineOf[bool]]" = _ntp_synced) -> SGP40_Reader:
+    # A reader with FRAM storage and its own config file, initialised, with no restore pending.
+    manager, chip = make_fram_manager()
+    run(manager.setup())
+    return _restore_rig(chip, ntp, cfg)
+
+
+def test_a_backup_is_due_every_sixty_cycles_a_minute_and_at_once_when_the_period_drops_below_the_count() -> None:
+    reader = _period_rig({"BackupPeriod": 2, "BackupMaxAge": 7200, "WaitTimeNTP": 30})
+    reader._voc_init = 0
+    due = [n for n in range(1, 241) if run(reader._check_storage())[1]]
+    assert due == [120, 240]
+    reader._backup_counter = 100  # past the 60 a one-minute period backs up at
+    run(reader.cfgmgr.write_config({"BackupPeriod": 1}))
+    assert run(reader._check_storage())[1] is True
+
+
+def test_init_sgp_sets_verify_at_a_one_minute_period() -> None:
+    reader = _period_rig({"BackupPeriod": 1, "BackupMaxAge": 7200, "WaitTimeNTP": 30})
+    assert reader._ts_storage is not None
+    assert run(reader._ts_storage.get_verify()) == 60
+
+
+def test_a_backup_raises_verify_after_the_period_drops_even_with_no_age_limit() -> None:
+    reader = _period_rig({"BackupPeriod": 30, "BackupMaxAge": 0, "WaitTimeNTP": 0})
+    storage = reader._ts_storage
+    assert storage is not None
+    assert run(storage.get_verify()) == 2
+    run(reader.cfgmgr.write_config({"BackupPeriod": 1}))
+    reader._voc_init = 0
+    reader._backup_counter = 59
+    buf, serialize, _deserialize, cfg_values = run(reader._check_storage())
+    assert serialize is True
+    run(reader._run_backup(buf, serialize=serialize, cfg_values=cfg_values))
+    assert run(storage.get_verify()) == 60
+
+
+def test_a_backup_deferred_for_ntp_is_due_again_on_the_next_cycle() -> None:
+    reader = _period_rig({"BackupPeriod": 2, "BackupMaxAge": 7200, "WaitTimeNTP": 30}, _ntp_not_synced)
+    reader._voc_init = 0
+    reader._backup_counter = 119
+    buf, serialize, _deserialize, cfg_values = run(reader._check_storage())
+    assert serialize is True
+    run(reader._run_backup(buf, serialize=serialize, cfg_values=cfg_values))
+    assert reader._last_backup is None  # deferred: no clock yet
+    assert run(reader._check_storage())[1] is True
+
+
+def test_a_dated_backup_waits_every_cycle_of_wait_time_ntp_before_it_restores_unsynced() -> None:
+    manager, chip = make_fram_manager()
+    run(manager.setup())
+    ts = _write_one_backup(manager)
+    reader = _restore_rig(chip, _ntp_not_synced, {"BackupPeriod": 1, "BackupMaxAge": 7200, "WaitTimeNTP": 3})
+    assert [_restore_cycle(reader) for _ in range(3)] == [False, False, True]
+    assert reader._restored_from == ts
+
+
+def test_a_backup_inside_its_age_limit_restores() -> None:
+    # BackupMaxAge counts minutes: 100 s is inside a 2-minute limit.
+    manager, chip = make_fram_manager()
+    run(manager.setup())
+    ts = _write_one_backup(manager, offset=-100)
+    reader = _restore_rig(chip, _ntp_synced, {"BackupPeriod": 1, "BackupMaxAge": 2, "WaitTimeNTP": 30})
+    reader._voc_init = 1  # the restore runs on this cycle
+    with UTCValid():
+        assert _restore_cycle(reader) is True
+    assert reader._restored_from == ts
+
+
 if __name__ == "__main__":
     import microtest
 

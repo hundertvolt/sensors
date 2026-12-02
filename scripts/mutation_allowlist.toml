@@ -1941,3 +1941,179 @@ operator = "core/NumberReplacer"
 original = "humidity: float = unpack(\">f\", b[12:14] + b[15:17])[0]"
 mutated = "humidity: float = unpack(\">f\", b[12:14] + b[15:17])[ -1]"
 reason = "unpack(\">f\") returns a one-value tuple: [-1] and [0] name the same value"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "<module>"
+operator = "core/ReplaceTrueWithFalse"
+original = "_VAL_RESET_VOC = const(((\"ResetVOC\", \"bool\", None, None, None, True),))"
+mutated = "_VAL_RESET_VOC = const(((\"ResetVOC\", \"bool\", None, None, None, False),))"
+reason = "a bool special-alone field's special is only tested for being a non-tuple scalar (check_cfg_get_default) and the bool validator checks the type alone"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "*"
+operator = "core/ReplaceBinaryOperator_BitOr_*"
+original = "backup: SgpBackup | None = None,"
+mutated = "*"
+reason = "a parameter annotation on a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._run_*"
+operator = "core/ReplaceBinaryOperator_BitOr_*"
+original = "cfg_values: tuple?int, int, int] | None,"
+mutated = "*"
+reason = "a parameter annotation on a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_I2C.measure_index_and_raw"
+operator = "core/ReplaceBinaryOperator_BitOr_*"
+original = "buf: bytearray | memoryview | None = None,"
+mutated = "*"
+reason = "a parameter annotation on a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader.__init__"
+operator = "core/NumberReplacer"
+original = "max_module_error: int = 5,"
+mutated = "max_module_error: int = ?,"
+reason = "buildgen passes max_module_error to every SGP40_Reader it builds (codegen.py, _MAX_MODULE_ERROR): the default is never used"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader.__init__"
+operator = "core/NumberReplacer"
+original = "self._backup_counter = 0"
+mutated = "self._backup_counter = *"
+reason = "_read_loop() runs _init_sgp(), which sets the counter to 0, before anything reads it"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._init_sgp"
+operator = "core/NumberReplacer"
+original = "self._voc_init = 0"
+mutated = "self._voc_init = 1"
+reason = "a True return sets it again with storage, _check_storage() zeroes it first without, and a False return ends the task, whose restart runs _init_sgp() anew"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._check_storage"
+operator = "core/ReplaceBinaryOperator_Mul_*"
+original = "self.pr.all(\"Backup counter:\", self._backup_counter, \"Trigger:\", 60 * cfg_values?0])"
+mutated = "*"
+reason = "a value on a console-only trace line (PrintLog._line prints it, nothing persists)"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._init_sgp"
+operator = "core/ReplaceComparisonOperator_Gt_NotEq"
+original = "if cfg_values?0] > 0:  # backup verification period setting"
+mutated = "if cfg_values?0] != 0:  # backup verification period setting"
+reason = "get_int_values() returns schema-checked values, and BackupPeriod's minimum is 0: != 0 equals > 0"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._run_backup"
+operator = "core/ReplaceComparisonOperator_Gt_NotEq"
+original = "if cfg_values?0] > 0:  # SGPBackupPeriod -  backup verification period setting"
+mutated = "if cfg_values?0] != 0:  # SGPBackupPeriod -  backup verification period setting"
+reason = "a backup runs only when _check_storage() found BackupPeriod > 0, so the test holds either way"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._run_backup"
+operator = "core/ReplaceOrWithAnd"
+original = "if not serialize or self._ts_storage is None or buf is None or cfg_values is None:"
+mutated = "if not serialize or self._ts_storage is None and buf is None or cfg_values is None:"
+reason = "serialize is True only when _check_storage() had storage, a config and a buffer, so storage and buf are never None then"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._run_restore"
+operator = "core/ReplaceOrWithAnd"
+original = "if not deserialize or self._ts_storage is None or buf is None or cfg_values is None:"
+mutated = "if not deserialize or self._ts_storage is None or buf is None and cfg_values is None:"
+reason = "deserialize is True only when _check_storage() had storage, a config and a buffer, so buf and cfg_values are never None then"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._run_backup"
+operator = "core/ReplaceComparisonOperator_Gt_NotEq"
+original = "require_ntp = self._voc_write > 0"
+mutated = "require_ntp = self._voc_write != 0"
+reason = "_voc_write is never negative: set from min-0 config values and decremented only above 0"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._run_backup"
+operator = "core/*"
+original = "self._backup_counter = 60 * cfg_values?0]  # SGPBackupPeriod"
+mutated = "self._backup_counter = 6? <? cfg_values?0]  # SGPBackupPeriod"
+reason = "any count of at least 60 * BackupPeriod makes the next _check_storage() due, which tests the due count before the wrap"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._run_backup"
+operator = "core/NumberReplacer"
+original = "self._backup_counter = 60 * cfg_values?0]  # SGPBackupPeriod"
+mutated = "self._backup_counter = 61 * cfg_values?0]  # SGPBackupPeriod"
+reason = "any count of at least 60 * BackupPeriod makes the next _check_storage() due, which tests the due count before the wrap"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._run_restore"
+operator = "core/ReplaceComparisonOperator_Gt_NotEq"
+original = "if self._voc_init > 0:"
+mutated = "if self._voc_init != 0:"
+reason = "_voc_init is never negative: set to 0, 1 or max(1, wait) and decremented only above 0"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._voc_state"
+operator = "core/ReplaceComparisonOperator_GtE_Is"
+original = "if self._voc_samples >= _VOC_SETTLED_SAMPLES:"
+mutated = "if self._voc_samples is _VOC_SETTLED_SAMPLES:"
+reason = "the count saturates at the cap, so >= is ==, and small-int identity is =="
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_I2C.initialize"
+operator = "core/ReplaceComparisonOperator_NotEq_Gt"
+original = "if serialnumber?0] != 0x0000:"
+mutated = "if serialnumber?0] > 0x0000:"
+reason = "_read_words() unpacks unsigned words (\">H\"), never negative: > 0 equals != 0"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_I2C.initialize"
+operator = "core/NumberReplacer"
+original = "self_test = (await self._read_words(sgp40, _SELF_TEST_WAIT_MS, 1))?0]"
+mutated = "self_test = (await self._read_words(sgp40, _SELF_TEST_WAIT_MS, 1))? -1]"
+reason = "_read_words(..., 1) returns a one-word list: [-1] and [0] name the same word"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_I2C.measure_index_and_raw"
+operator = "core/ReplaceFalseWithTrue"
+original = "serialize: bool = False,"
+mutated = "serialize: bool = True,"
+reason = "_read_sgp(), the one caller, passes every keyword: the default is never used"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_I2C.measure_raw"
+operator = "core/NumberReplacer"
+original = "self._celsius_to_ticks(temperature, mv?5:7])"
+mutated = "self._celsius_to_ticks(temperature, mv?5: 8])"
+reason = "_celsius_to_ticks() writes buf[0] and buf[1] only: both slices start at byte 5 and the same two bytes are written"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._push_reset_voc"
+operator = "core/ReplaceComparisonOperator_Is_*"
+original = "await self.reset_voc(flag=value is True)"
+mutated = "await self.reset_voc(flag=value >= True)"
+reason = "only a validated bool arrives (the shared validation): for a bool, >= True is is True"
