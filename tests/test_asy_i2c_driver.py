@@ -1752,6 +1752,84 @@ def test_readfrom_into_with_an_end_fills_only_start_to_end() -> None:
     assert _fake(i2c).log[-1] == ("readfrom_into", 0x50, b"\x00\x00", True)  # bytes 1 and 2, not 1 to the buffer's end
 
 
+def test_recover_wraps_recoveries_at_the_cap_as_clear_does() -> None:
+    i2c = _build()
+    i2c.recoveries = COUNTER_CAP
+    run(i2c.recover())
+    assert i2c.recoveries == 0
+
+
+def test_a_bus_built_without_a_frequency_runs_at_100_khz() -> None:
+    FakeI2C.reset_id(0)
+    Pin.reset_registry()
+    i2c = I2C(0, scl_pin=1, sda_pin=0)
+    assert _fake(i2c).freq == 100000  # standard mode, not the 400 kHz machine.I2C itself would pick
+
+
+def test_addrsize_takes_whole_bytes_up_to_32_bits_and_refuses_the_rest() -> None:
+    i2c = _make_i2c()
+    i2c.set_register_struct(0x50, 0x01020304, "B", 0x42, addrsize=32)
+    assert _fake(i2c).log == [("writeto", 0x50, b"\x01\x02\x03\x04\x42", True)]
+    for bits in (9, 40, -8):
+        try:
+            i2c.set_register_struct(0x50, 0x00, "B", 0x42, addrsize=bits)
+        except ValueError:
+            continue
+        raise AssertionError(f"addrsize {bits} was accepted")
+    assert len(_fake(i2c).log) == 1  # no refused size reached the bus
+
+
+def test_a_read_up_to_the_scratch_size_lands_in_the_shared_scratch() -> None:
+    i2c = _make_i2c()
+    _fake(i2c).registers[(0x50, 0x20)] = bytearray(range(1, _SCRATCH_SIZE + 1))
+    for size in (3, _SCRATCH_SIZE):
+        i2c._scratch[:] = bytes(_SCRATCH_SIZE)
+        assert i2c.get_register_bytes(0x50, 0x20, size) == bytes(range(1, size + 1))
+        assert bytes(i2c._scratch[:size]) == bytes(range(1, size + 1))  # no fresh buffer per read (Part I)
+
+
+def test_get_register_struct_of_several_fields_returns_the_first() -> None:
+    i2c = _make_i2c()
+    _fake(i2c).registers[(0x50, 0x10)] = bytearray([0x12, 0x34, 0x56, 0x78])
+    assert i2c.get_register_struct(0x50, 0x10, ">HH") == 0x1234
+
+
+def test_get_bits_by_default_reads_one_byte_least_significant_first() -> None:
+    i2c = _make_i2c()
+    _fake(i2c).registers[(0x50, 0x10)] = bytearray([0x0A, 0x05])
+    assert i2c.get_bits(0x50, 4, 0x10, 0) == 0xA
+    assert _fake(i2c).log[-1] == ("readfrom_into", 0x50, b"\x0a", True)  # one register byte read
+    assert i2c.get_bits(0x50, 4, 0x10, 0, reg_width=2) == 0xA  # 0x050A, not 0x0A05
+
+
+def test_set_bits_by_default_writes_one_byte_and_keeps_the_byte_order_of_its_read() -> None:
+    i2c = _make_i2c()
+    _fake(i2c).registers[(0x50, 0x10)] = bytearray([0x0A, 0x05])
+    i2c.set_bits(0x50, 4, 0x10, 4, 0xF)
+    assert _fake(i2c).log[-1] == ("writeto", 0x50, b"\x10\xfa", True)  # address and one byte
+    _fake(i2c).registers[(0x50, 0x10)] = bytearray([0x0A, 0x05])
+    i2c.set_bits(0x50, 4, 0x10, 12, 0xF, reg_width=2)
+    assert _fake(i2c).registers[(0x50, 0x10)] == bytearray([0x0A, 0xF5])  # 0x050A read and written little-endian
+
+
+def test_device_set_bits_by_default_writes_one_byte_least_significant_first() -> None:
+    i2c = _make_i2c()
+    _fake(i2c).registers[(0x50, 0x10)] = bytearray([0x0A, 0x05])
+    device = I2CDevice(i2c, 0x50)
+    run(device.set_bits(4, 0x10, 4, 0xF))
+    assert _fake(i2c).log[-1] == ("writeto", 0x50, b"\x10\xfa", True)
+    _fake(i2c).registers[(0x50, 0x10)] = bytearray([0x0A, 0x05])
+    run(device.set_bits(4, 0x10, 12, 0xF, reg_width=2))
+    assert _fake(i2c).registers[(0x50, 0x10)] == bytearray([0x0A, 0xF5])
+
+
+def test_device_write_then_readinto_by_default_stops_after_the_write() -> None:
+    i2c = _make_i2c()
+    device = I2CDevice(i2c, 0x50)
+    run(device.write_then_readinto(b"\x10", bytearray(1)))
+    assert _fake(i2c).log[0] == ("writeto", 0x50, b"\x10", True)
+
+
 if __name__ == "__main__":
     import microtest
 

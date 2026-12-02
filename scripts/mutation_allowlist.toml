@@ -4985,6 +4985,86 @@ original = "await asyncio.sleep_ms(1)"
 mutated = "await asyncio.sleep_ms( 2)"
 reason = "the poll interval only: the ticks deadline above ends the wait either way, and each pass yields once"
 
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C._write_all"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "if n != len(buf):"
+mutated = "if n < len(buf):"
+reason = "machine.I2C.writeto() returns the ACK count, never above len(buf); a length is a small int on rp2, so is not matches !="
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C._write_all"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if n != len(buf):"
+mutated = "if n is not len(buf):"
+reason = "machine.I2C.writeto() returns the ACK count, never above len(buf); a length is a small int on rp2, so is not matches !="
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C._bitfield_range_ok"
+operator = "core/ReplaceComparisonOperator_Gt_NotEq"
+original = "return num_bits > 0 and start_bit >= 0 and reg_width > 0 and start_bit + num_bits <= reg_width * 8"
+mutated = "return num_bits > 0 and start_bit >= 0 and reg_width != 0 and start_bit + num_bits <= reg_width * 8"
+reason = "a reg_width of 0 or below fails start_bit + num_bits <= reg_width * 8 anyway, num_bits being > 0 and start_bit >= 0"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C._bitfield_range_ok"
+operator = "core/ReplaceComparisonOperator_Gt_GtE"
+original = "return num_bits > 0 and start_bit >= 0 and reg_width > 0 and start_bit + num_bits <= reg_width * 8"
+mutated = "return num_bits > 0 and start_bit >= 0 and reg_width >= 0 and start_bit + num_bits <= reg_width * 8"
+reason = "a reg_width of 0 or below fails start_bit + num_bits <= reg_width * 8 anyway, num_bits being > 0 and start_bit >= 0"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "_clear_bus"
+operator = "core/NumberReplacer"
+original = "sda = Pin(sda_pin, Pin.OPEN_DRAIN, value=1, pull=Pin.PULL_UP)"
+mutated = "sda = Pin(sda_pin, Pin.OPEN_DRAIN, value= 2, pull=Pin.PULL_UP)"
+reason = "Pin.value() drives the truth of its argument (ports/rp2/machine_pin.c:341 at the pinned v1.29.0), so 2 drives high like 1"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "_clear_bus"
+operator = "core/NumberReplacer"
+original = "scl = Pin(scl_pin, Pin.OPEN_DRAIN, value=1, pull=Pin.PULL_UP)"
+mutated = "scl = Pin(scl_pin, Pin.OPEN_DRAIN, value= 2, pull=Pin.PULL_UP)"
+reason = "Pin.value() drives the truth of its argument (ports/rp2/machine_pin.c:341 at the pinned v1.29.0), so 2 drives high like 1"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "_clear_bus"
+operator = "core/NumberReplacer"
+original = "sda.value(1)  # with SCL low this is no bus condition, only the line let go"
+mutated = "sda.value( 2)  # with SCL low this is no bus condition, only the line let go"
+reason = "Pin.value() drives the truth of its argument (ports/rp2/machine_pin.c:341 at the pinned v1.29.0), so 2 drives high like 1"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C._bitfield_range_ok"
+operator = "core/NumberReplacer"
+original = "return num_bits > 0 and start_bit >= 0 and reg_width > 0 and start_bit + num_bits <= reg_width * 8"
+mutated = "return num_bits > 0 and start_bit >= 0 and reg_width > -1 and start_bit + num_bits <= reg_width * 8"
+reason = "a reg_width of 0 or below fails start_bit + num_bits <= reg_width * 8 anyway, num_bits being > 0 and start_bit >= 0"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C._reg"
+operator = "core/NumberReplacer"
+original = "if bits & 7 or not 0 <= bits <= _MAX_ADDRSIZE:"
+mutated = "if bits & 7 or not -1 <= bits <= _MAX_ADDRSIZE:"
+reason = "of the sizes -1 <= bits < 0 only -1 is new, and -1 & 7 is 7, refused by the first test"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C._reg"
+operator = "core/NumberReplacer"
+original = "return reg_addr.to_bytes(bits // 8, \"big\")"
+mutated = "return reg_addr.to_bytes(bits // 7, \"big\")"
+reason = "bits is a multiple of 8 from 0 to 32 here, and for each bits // 7 equals bits // 8"
+
 # ---- network lane ----
 
 [[equivalent]]
