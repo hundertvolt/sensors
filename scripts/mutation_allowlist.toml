@@ -8863,4 +8863,13 @@ mutated = "@dataclass(frozen=False)"
 before = "@dataclass(frozen="
 reason = "nothing hashes a WarnSignal or assigns to one (dataclasses.replace builds a new one), so a mutable dataclass behaves the same"
 
+[[equivalent]]
+module = "buildgen/errors.py"
+function = "BuildError.__init__"
+operator = "core/ReplaceBinaryOperator_Mul_Div"
+original = "def __init__(self, device: str, message: str, *, rule: str, fix: str, instance: str | None = None, field: str | None = None) -> None:"
+mutated = "def __init__(self, device: str, message: str, /, rule: str, fix: str, instance: str | None = None, field: str | None = None) -> None:"
+before = "def __init__(self, device: str, message: str,"
+reason = "the keyword-only marker made positional-only: every raise site passes rule, fix, instance and field by keyword"
+
 # ---- drivers lane ----
