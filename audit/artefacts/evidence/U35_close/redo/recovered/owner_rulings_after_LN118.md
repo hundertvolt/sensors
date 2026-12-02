@@ -1916,3 +1916,7 @@ Not to forget - don't drop real features and don't introduce or reintroduce gaps
 ## 2026-12-02 09:01 UTC - mutation pilot: network lane improvement candidates
 "the improvements sound good"
 (answer to the lead's list of the network lane's improvement candidates, code unchanged until then: the asy_dns_client test whose name claims what it cannot see; asy_ntp_client's never-read RTC weekday, the float form of cettime's 5 * year / 4, the never-read LastSyncAge stored at success; asy_notification_service's set_override_led clamp repeating TickSeconds.restart()'s)
+
+## 2026-12-02 09:20 UTC - mutation pilot: negative FRAM verify
+"do as you recommended"
+(the lead's question: a negative verify on a FRAM chunk never verifies in the code, while test_get_chunk_negative_verify_triggers_verification_on_every_single_write claims every write is verified; option 1, recommended: keep the code and correct the test to "never verifies"; option 2: change src/ so a negative value verifies every write)
