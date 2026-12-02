@@ -3216,6 +3216,68 @@ def test_a_lap_past_half_the_reload_count_drops_to_the_live_position() -> None:
     assert run(locked_readinto_until_complete(uart, buf, 4, start_timeout_ms=_DATA_TIMEOUT_MS, timeout_ms=_DATA_TIMEOUT_MS)) == 4
     assert bytes(buf) == b"wxyz"
 
+def test_a_single_dropped_byte_is_counted() -> None:
+    uart = _make_uart()
+    uart._count_discarded(1)
+    assert uart.discarded_bytes == 1
+
+
+def test_a_trim_into_the_third_piece_shortens_that_piece_alone() -> None:
+    line = asy_uart_driver.PieceBuffer(12, 4)
+    assert line.trim(9) is True
+    assert [len(piece) for piece in line.pieces()] == [4, 4, 1]
+
+
+def test_a_zero_timeout_readiness_wait_has_no_deadline() -> None:
+    uart = _make_uart()
+
+    async def late_byte() -> None:
+        await asyncio.sleep_ms(20)
+        fake(uart).feed_rx(b"x")
+
+    async def scenario() -> bool:
+        async with uart:
+            feeder = asyncio.create_task(late_byte())
+            got = await uart.ready(select.POLLIN, timeout_ms=0)
+            await feeder
+            return got
+
+    assert run(scenario()) is True
+
+
+def test_a_line_piece_size_is_refused_at_zero_and_accepted_at_one() -> None:
+    uart = _make_uart()
+    fake(uart).feed_rx(b"ab\n")
+
+    async def scenario(chunk_bytes: int) -> "PieceBuffer | None":
+        async with uart:
+            return await read_line(uart, max_bytes=8, chunk_bytes=chunk_bytes)
+
+    assert run(scenario(0)) is None
+    assert uart._rx_level() == 3
+    assert line_bytes(run(scenario(1))) == b"ab\n"
+
+
+def test_a_line_crossing_the_cap_on_its_second_round_is_dropped_whole() -> None:
+    # 4 bytes, then 5 with the LF: 9 bytes over a 6-byte cap, all of them counted and logged.
+    uart = _make_uart()
+    log = PrintLogHistory(level=1, name="T")
+    run(log.setup())
+    fake(uart).feed_rx(b"abcd")
+
+    async def scenario() -> "PieceBuffer | None":
+        async with uart:
+            feeder = asyncio.create_task(feed_when_drained(uart, b"efgh\n"))
+            got = await read_line(uart, max_bytes=6, chunk_bytes=4, log=log)
+            await feeder
+            return got
+
+    with record_prints() as rec:
+        assert run(scenario()) is None
+    assert uart.discarded_bytes == 9
+    assert rec.lines == [("T", "UART line over the cap, discarded:", 9)]
+
+
 if __name__ == "__main__":
     import microtest
 
