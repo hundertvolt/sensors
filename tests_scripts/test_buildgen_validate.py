@@ -208,6 +208,14 @@ def test_device_bool_rejected_for_int_field(tmp_path: Path, src_dir: Path) -> No
         _build(tmp_path, src_dir, doc)
 
 
+def test_an_unknown_instance_field_sorting_after_wiring_is_refused(tmp_path: Path, src_dir: Path) -> None:
+    doc = base_doc()
+    instance_of(doc, "neopixel")["zz_extra"] = 1
+    with pytest.raises(BuildError) as info:
+        _build(tmp_path, src_dir, doc)
+    assert (info.value.rule, info.value.field) == ("instance.field-unknown", "zz_extra")
+
+
 def test_hostname_mismatch(tmp_path: Path, src_dir: Path) -> None:
     doc = base_doc()
     table_at(doc, "device")["hostname"] = "WrongName"

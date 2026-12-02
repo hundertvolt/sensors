@@ -239,7 +239,7 @@ def test_the_two_failure_shapes_are_the_sources(references: "dict[str, dict[str,
 
 def test_a_get_skips_only_an_always_executed_toggle_and_a_put_only_readonly_fields() -> None:
     device = devices_with("scd30")[0]
-    reference: "dict[str, object]" = {**generate_api_reference(_model(device), _SRC)}
+    reference: dict[str, object] = {**generate_api_reference(_model(device), _SRC)}
     scd30 = {str(f["key"]) for g in _groups(_route(reference, "GET", "/sensors")) if g["key"] == "SCD30" for f in _fields(g)}
     assert {"AmbPres", "ForceCalRef"} <= scd30
     assert "ContMeas" not in scd30

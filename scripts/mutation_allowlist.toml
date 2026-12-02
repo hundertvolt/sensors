@@ -7951,4 +7951,13 @@ mutated = "value = value.args[ -1]"
 before = "value = value.args["
 reason = "the line before checks len(value.args) == 1, so the last argument is the first"
 
+[[equivalent]]
+module = "buildgen/model.py"
+function = "<module>"
+operator = "core/AddNot"
+original = "if TYPE_CHECKING:"
+mutated = "if not TYPE_CHECKING:"
+before = "if"
+reason = "the four modules it imports import only errors and tag_comments, never model, so a run-time import succeeds; annotations name them as strings"
+
 # ---- drivers lane ----
