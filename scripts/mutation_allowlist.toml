@@ -6177,6 +6177,22 @@ original = "buffer_in: bytearray | memoryview,"
 mutated = "buffer_in: bytearray ^ memoryview,"
 reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
 
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice._configure"
+operator = "core/ReplaceComparisonOperator_IsNot_NotEq"
+original = "if spi.configured_for is not self:"
+mutated = "if spi.configured_for != self:"
+reason = "configured_for holds an SPIDevice or None and neither defines __eq__, so != falls back to identity"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.__aexit__"
+operator = "core/NumberReplacer"
+original = "await asyncio.sleep(0)"
+mutated = "await asyncio.sleep( -1)"
+reason = "sleep_ms clamps a negative delay to 0 (extmod/asyncio/core.py:57 at the pinned v1.29.0)"
+
 # ---- network lane ----
 
 [[equivalent]]

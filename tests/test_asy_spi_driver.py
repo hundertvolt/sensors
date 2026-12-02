@@ -1150,6 +1150,12 @@ def test_a_synchronous_session_is_refused_while_an_async_session_holds_the_bus()
     device.session_end()
 
 
+def test_configure_by_default_sets_1_mhz_mode_0_eight_bits_msb_first() -> None:
+    spi = _make_spi()
+    spi.configure()
+    assert _fake(spi).log[-1] == ("init", 1000000, 0, 0, 8, FakeSPI.MSB)  # every setting stated, none left as it was
+
+
 if __name__ == "__main__":
     import microtest
 
