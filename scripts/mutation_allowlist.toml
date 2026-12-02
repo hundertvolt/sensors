@@ -2163,4 +2163,148 @@ original = "await asyncio.sleep(0)*"
 mutated = "await asyncio.sleep( -1)*"
 reason = "sleep_ms() clamps a negative delay to 0 (extmod/asyncio/core.py:57, v1.29.0)"
 
+[[equivalent]]
+module = "src/asy_notification_service.py"
+function = "NotificationService._auto_now"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "active = self._pause.read() == 0"
+mutated = "active = self._pause.read() <= 0"
+reason = "TickSeconds never goes below 0: restart() clamps at 0 and a count-down floors at 0 (src/asy_base_classes.py:233, 239)"
+
+[[equivalent]]
+module = "src/asy_notification_service.py"
+function = "NotificationService._auto_now"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if active != self._auto_active:"
+mutated = "if active is not self._auto_active:"
+reason = "both are bools, and True and False are singletons"
+
+[[equivalent]]
+module = "src/asy_notification_service.py"
+function = "NotificationService.__init__"
+operator = "core/NumberReplacer"
+original = "max_module_error=0,*"
+mutated = "max_module_error=*"
+reason = "nothing in this service calls _error_check(), the one reader of max_module_error (src/asy_base_classes.py:446)"
+
+[[equivalent]]
+module = "src/asy_notification_service.py"
+function = "NotificationService._check_one"
+operator = "core/NumberReplacer"
+original = "threshold = thresholds[0]*"
+mutated = "threshold = thresholds[ -1]*"
+reason = "one value per schema entry, and the constructor takes a one-field schema per signal, so [-1] is [0]"
+
+[[equivalent]]
+module = "src/asy_notification_service.py"
+function = "NotificationService._monitor_loop"
+operator = "core/NumberReplacer"
+original = "auto_on = cfg_bool[0]"
+mutated = "auto_on = cfg_bool[ -1]"
+reason = "_VAL_BOOL_FIELDS holds one field, so the one-element list's [-1] is [0]"
+
+[[equivalent]]
+module = "src/asy_notification_service.py"
+function = "NotificationService.set_override_led"
+operator = "core/NumberReplacer"
+original = "self._pause.restart(min(max(secs, 0), _MAX_OVERRIDE_TIME))"
+mutated = "self._pause.restart(min(max(secs, -1), _MAX_OVERRIDE_TIME))"
+reason = "TickSeconds.restart() clamps its value at 0 itself (src/asy_base_classes.py:239)"
+
+[[equivalent]]
+module = "src/asy_notification_service.py"
+function = "_LocalTime.*"
+operator = "core/RemoveDecorator"
+original = "*"
+mutated = "*"
+reason = "a Protocol inside `if TYPE_CHECKING:`, which is False on MicroPython: the line never runs"
+
+[[equivalent]]
+module = "src/asy_notification_service.py"
+function = "NotificationService._monitor_loop"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "or len(cfg_int) != len(_VAL_INT_FIELDS)"
+mutated = "or len(cfg_int) < len(_VAL_INT_FIELDS)"
+reason = "get_*_values() returns exactly one value per schema entry or None (the None arms come first), so every length test is false"
+
+[[equivalent]]
+module = "src/asy_notification_service.py"
+function = "NotificationService._monitor_loop"
+operator = "core/ReplaceComparisonOperator_NotEq_Gt"
+original = "or len(cfg_int) != len(_VAL_INT_FIELDS)"
+mutated = "or len(cfg_int) > len(_VAL_INT_FIELDS)"
+reason = "get_*_values() returns exactly one value per schema entry or None (the None arms come first), so every length test is false"
+
+[[equivalent]]
+module = "src/asy_notification_service.py"
+function = "NotificationService._monitor_loop"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "or len(cfg_int) != len(_VAL_INT_FIELDS)"
+mutated = "or len(cfg_int) is not len(_VAL_INT_FIELDS)"
+reason = "get_*_values() returns exactly one value per schema entry or None (the None arms come first), so every length test is false; small ints compare by identity"
+
+[[equivalent]]
+module = "src/asy_notification_service.py"
+function = "NotificationService._monitor_loop"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "or len(cfg_float) != len(_VAL_FLOAT_FIELDS)"
+mutated = "or len(cfg_float) < len(_VAL_FLOAT_FIELDS)"
+reason = "get_*_values() returns exactly one value per schema entry or None (the None arms come first), so every length test is false"
+
+[[equivalent]]
+module = "src/asy_notification_service.py"
+function = "NotificationService._monitor_loop"
+operator = "core/ReplaceComparisonOperator_NotEq_Gt"
+original = "or len(cfg_float) != len(_VAL_FLOAT_FIELDS)"
+mutated = "or len(cfg_float) > len(_VAL_FLOAT_FIELDS)"
+reason = "get_*_values() returns exactly one value per schema entry or None (the None arms come first), so every length test is false"
+
+[[equivalent]]
+module = "src/asy_notification_service.py"
+function = "NotificationService._monitor_loop"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "or len(cfg_float) != len(_VAL_FLOAT_FIELDS)"
+mutated = "or len(cfg_float) is not len(_VAL_FLOAT_FIELDS)"
+reason = "get_*_values() returns exactly one value per schema entry or None (the None arms come first), so every length test is false; small ints compare by identity"
+
+[[equivalent]]
+module = "src/asy_notification_service.py"
+function = "NotificationService._monitor_loop"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "or len(cfg_bool) != 1"
+mutated = "or len(cfg_bool) < 1"
+reason = "get_*_values() returns exactly one value per schema entry or None (the None arms come first), so every length test is false"
+
+[[equivalent]]
+module = "src/asy_notification_service.py"
+function = "NotificationService._monitor_loop"
+operator = "core/ReplaceComparisonOperator_NotEq_Gt"
+original = "or len(cfg_bool) != 1"
+mutated = "or len(cfg_bool) > 1"
+reason = "get_*_values() returns exactly one value per schema entry or None (the None arms come first), so every length test is false"
+
+[[equivalent]]
+module = "src/asy_notification_service.py"
+function = "NotificationService._monitor_loop"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "or len(cfg_bool) != 1"
+mutated = "or len(cfg_bool) is not 1"
+reason = "get_*_values() returns exactly one value per schema entry or None (the None arms come first), so every length test is false; small ints compare by identity"
+
+[[equivalent]]
+module = "src/asy_notification_service.py"
+function = "NotificationService._monitor_loop"
+operator = "core/ReplaceOrWithAnd"
+original = "or len(cfg_float) != len(_VAL_FLOAT_FIELDS)"
+mutated = "and len(cfg_float) != len(_VAL_FLOAT_FIELDS)"
+reason = "the None arms come first and get_*_values() returns one value per schema entry, so both length tests are false either way"
+
+[[equivalent]]
+module = "src/asy_notification_service.py"
+function = "NotificationService._monitor_loop"
+operator = "core/ReplaceOrWithAnd"
+original = "or len(cfg_bool) != 1"
+mutated = "and len(cfg_bool) != 1"
+reason = "the None arms come first and get_*_values() returns one value per schema entry, so both length tests are false either way"
+
 # ---- drivers lane ----
