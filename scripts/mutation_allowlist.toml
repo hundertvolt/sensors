@@ -3141,3 +3141,171 @@ operator = "core/NumberReplacer"
 original = "if abs_delta < 0:"
 mutated = "*"
 reason = "at 0, -0 is 0; at -1, F16(LP_ALPHA) times +-1 both round to 0"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_*"
+original = "ISLResults = tuple[int | None, *"
+mutated = "ISLResults = *"
+reason = "a type alias inside `if TYPE_CHECKING:`, which is False on MicroPython: the line never runs"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.configure"
+operator = "core/ReplaceBinaryOperator_BitOr_*"
+original = "*: * | None = None,"
+mutated = "*"
+reason = "a parameter annotation on a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_*"
+original = "self._*: * | None* = *"
+mutated = "self._*: * = *"
+reason = "an attribute annotation, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._measure_gain_ratio"
+operator = "core/ReplaceComparisonOperator_NotEq_Gt"
+original = "if self._band_code(green_counts) != 1:"
+mutated = "*"
+reason = "_band_code() answers 1, 2 or 3 alone, so != 1 and > 1 agree"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._measure_gain_ratio"
+operator = "core/ReplaceComparisonOperator_Gt_NotEq"
+original = "if not self._range_auto or self._isl.time_to_settle_ms() > 0:"
+mutated = "*"
+reason = "time_to_settle_ms() never answers below 0"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.configure"
+operator = "core/ReplaceFalseWithTrue"
+original = "wrote_config1 = False"
+mutated = "*"
+reason = "a dead store: every path that reads it assigns it first, and the early return skips the read"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.configure"
+operator = "core/ReplaceComparisonOperator_Lt_IsNot"
+original = "self._write_failures = self._write_failures + 1 if self._write_failures < COUNTER_CAP else 0"
+mutated = "*"
+reason = "the counter steps by 1 from 0 and wraps at COUNTER_CAP, a MicroPython small int"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "*"
+operator = "core/ReplaceComparisonOperator_*Eq_Is*"
+original = "*self._resolution == _RESOLUTION_12BIT*"
+mutated = "*"
+reason = "identity against a small int const"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "*"
+operator = "core/ReplaceComparisonOperator_*Eq_Is*"
+original = "*here == _RANGE_LOW_LUX*"
+mutated = "*"
+reason = "identity against a small int const"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._gain_correction"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if range_fs != _RANGE_HIGH_LUX:"
+mutated = "*"
+reason = "identity against a small int const"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._verify_after_failed_write"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if seen == self._reconciled_write_failures:"
+mutated = "*"
+reason = "both are counters capped at COUNTER_CAP, MicroPython small ints"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.matches_shadow"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "return all(raw[i] & masks[i] == shadow[i] & masks[i] for i in range(_CONFIG_BURST_LEN))"
+mutated = "*"
+reason = "identity of two byte-sized small ints"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._note_candidate"
+operator = "core/ReplaceComparisonOperator_GtE_Is"
+original = "if len(self._cal_recent) >= _CAL_CONVERGE_N:"
+mutated = "*"
+reason = "the list grows by one and reaching _CAL_CONVERGE_N ends the run, so it never passes it; small ints"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.fraction_to_counts"
+operator = "core/ReplaceComparisonOperator_NotEq_*t"
+original = "if fraction != fraction:  # NaN, which no comparison below would catch"
+mutated = "*"
+reason = "these forms are False for every float; a NaN then reaches `not counts > 0.0` and returns the same 0"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.fraction_to_counts"
+operator = "core/ReplaceComparisonOperator_Gt_GtE"
+original = "if not counts > 0.0:  # also catches -inf"
+mutated = "*"
+reason = "at 0.0 or -0.0 the fall-through round() also returns 0"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.fraction_to_counts"
+operator = "core/ReplaceComparisonOperator_GtE_Gt"
+original = "if counts >= _FULL_SCALE_COUNTS:  # also catches +inf"
+mutated = "*"
+reason = "at exactly 65535.0 the fall-through round() also returns 65535"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader.__init__"
+operator = "*"
+original = "self._ar_thresh = 85.0"
+mutated = "*"
+reason = "a placeholder: _init_isl() loads the stored config before any sample, and _read_isl() captures the filter each cycle"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader.__init__"
+operator = "*"
+original = "self._ar_dwell_s = 10.0"
+mutated = "*"
+reason = "a placeholder: _init_isl() loads the stored config before any sample, and _read_isl() captures the filter each cycle"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader.__init__"
+operator = "*"
+original = "self._filt_coeff = -1.0"
+mutated = "*"
+reason = "a placeholder: _init_isl() loads the stored config before any sample, and _read_isl() captures the filter each cycle"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader.__init__"
+operator = "*"
+original = "self._cycle_filter = -1.0"
+mutated = "*"
+reason = "a placeholder: _init_isl() loads the stored config before any sample, and _read_isl() captures the filter each cycle"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ema_step"
+operator = "core/ReplaceComparisonOperator_LtE_Lt"
+original = "if coefficient is None or not (0.0 < coefficient <= 1.0):  # a NaN coefficient lands here too"
+mutated = "*"
+reason = "at 1.0 the filter step p + (s - p) is the sample itself, up to one rounding step"

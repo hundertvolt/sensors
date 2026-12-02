@@ -3898,6 +3898,140 @@ def test_an_interrupt_select_write_that_raises_is_logged_and_leaves_the_hold_sta
             asy_print_log._fatal = False  # microtest fails a test that leaves it set
 
 
+
+# ---------------------------------------------------------------------------
+# Exact values and edges the mutation baseline found unpinned.
+# ---------------------------------------------------------------------------
+
+
+def test_rgb_to_hsb_gives_the_exact_hexcone_values() -> None:
+    # Red brightest: hue 60 * ((g - b) / chroma), saturation chroma / bri, so (1.0, 0.5, 0.25) is (20, 0.75, 1.0).
+    hsb = asy_isl29125_driver.rgb_to_hsb(1.0, 0.5, 0.25)
+    assert hsb is not None
+    assert abs(hsb[0] - 20.0) < 1e-9 and abs(hsb[1] - 0.75) < 1e-9 and hsb[2] == 1.0, hsb
+
+
+def test_cct_mccamy_accepts_a_chromaticity_on_the_top_of_its_span() -> None:
+    # The span check is inclusive at both ends: y = 1.0 gives n = 0.332 / 0.8142 and a CCT inside the output span.
+    n_val = 0.3320 / 0.8142
+    expected = 449.0 * n_val**3 + 3525.0 * n_val**2 + 6823.3 * n_val + 5520.33
+    cct = asy_isl29125_driver.cct_mccamy(0.0, 1.0)
+    assert cct is not None and abs(cct - expected) < 0.5, cct
+
+
+def test_the_colour_temperature_feeds_each_chromaticity_its_own_coordinate() -> None:
+    # A tinted scene, so X != Y and x != y: any swapped index in the chain gives another number.
+    _i2c, reader = ready_reader("cct_chain")
+    norm = [0.30, 0.36, 0.25]  # green, red, blue
+    xyz = asy_isl29125_driver.rgb_to_xyz(norm[1], norm[0], norm[2])
+    assert xyz is not None
+    chroma = asy_isl29125_driver.chromaticity_xy(xyz[0], xyz[1], xyz[2])
+    assert chroma is not None and chroma[0] != chroma[1]
+    expected = asy_isl29125_driver.cct_mccamy(chroma[0], chroma[1])
+    assert expected is not None
+    assert reader._colour_temperature(20000, norm) == expected
+
+
+def test_the_stored_green_is_the_green_channel() -> None:
+    i2c, reader = ready_reader("green_slot")
+    with FastAsyncSleep():
+        seed_cycle(i2c, 3000, 2000, 1000)  # green, red, blue
+        run(reader._store_isl(run(reader._read_isl())))
+    data = run(reader.get_data())
+    assert data.Green is not None and data.Blue is not None and data.Green > data.Blue
+
+
+def test_a_read_cycle_calibrates_on_the_green_channel() -> None:
+    # Green inside the overlap band, blue at the dark floor: the run measures on green.
+    i2c, reader = calibrating_reader("cal_green")
+    queue_legs(reader, (2000, 2000, 10), (51800, 51800, 51800), (2000, 2000, 10))
+    _cycle(reader, i2c, (2000, 2000, 10))
+    assert reader._measured_ratio() is not None
+
+
+def test_a_back_leg_slightly_below_the_first_is_still_stable() -> None:
+    # 1980 against 2000 is 1%, inside the 2% stability tolerance in either direction.
+    _i2c, reader = calibrating_reader("cal_back_low")
+    queue_legs(reader, (51800, 51800, 51800), (1980, 1980, 1980))
+    with FastAsyncSleep():
+        run(reader._measure_gain_ratio(2000))
+    assert reader._measured_ratio() is not None
+
+
+def test_a_ratio_exactly_on_the_plausibility_floor_is_published() -> None:
+    # 40001 less the 1-count dark offset over 2000 is exactly 20.0, the floor itself.
+    _i2c, reader = calibrating_reader("cal_floor")
+    queue_legs(reader, (40001, 40001, 40001), (2000, 2000, 2000))
+    with FastAsyncSleep():
+        run(reader._measure_gain_ratio(2000))
+    assert reader._measured_ratio() == _GAIN_RATIO_MIN
+
+
+def test_agreement_is_judged_against_the_previous_reading_not_the_first() -> None:
+    # 25.24 is within 1% of 25.0; 25.4912 is 0.2512 from 25.24, inside its 0.2524 but past 25.0's 0.25.
+    _i2c, reader = calibrating_reader("cal_previous")
+    with FastAsyncSleep():
+        for ratio in (25.0, 25.24, 25.4912):
+            run(reader._note_candidate(ratio))
+    assert reader._calibrating is False, "three readings each within 1% of the one before have converged"
+
+
+def test_green_on_the_low_up_crossing_is_outside_the_window() -> None:
+    _i2c, reader = ready_reader("window_edge")
+    reader._active_range = _RANGE_LOW_LUX
+    up = ISL29125_I2C.fraction_to_counts(reader._ar_thresh)
+    assert reader._green_in_window(up - 1) is True
+    assert reader._green_in_window(up) is False
+
+
+def test_a_peak_exactly_on_the_down_point_switches_down() -> None:
+    # The high range stays only while the peak is above the down point; on it, the switch is due once the dwell is over.
+    _i2c, reader = ready_reader("down_edge")
+    reader._last_switch_ms = time.ticks_add(time.ticks_ms(), -60_000)
+    down = ISL29125_I2C.fraction_to_counts(reader._ar_thresh / _AR_DOWN_DIVISOR)
+    assert reader._evaluate_range((down + 1, 0, 0), saturated=False) is None
+    assert reader._evaluate_range((down, 0, 0), saturated=False) == _RANGE_LOW_LUX
+
+
+def test_init_loads_the_dwell_and_the_threshold_into_their_own_slots() -> None:
+    i2c, reader = ready_reader("init_slots")
+    with FastAsyncSleep():
+        run(reader._set_dict_cfg({"AutoRangeThresh": 60.0, "AutoRangeDwell": 30.0}, reader.get_cfg_schema()))
+        reader._ar_thresh, reader._ar_dwell_s = 85.0, 10.0
+        assert run(init_reader(reader, i2c)) is True
+    assert (reader._ar_thresh, reader._ar_dwell_s) == (60.0, 30.0)
+
+
+def test_the_settle_wait_waits_out_its_last_millisecond() -> None:
+    _i2c, reader = ready_reader("settle_last_ms")
+    remaining = [1, 0]
+    reader._isl.time_to_settle_ms = lambda: remaining.pop(0)  # type: ignore[method-assign]
+    with FastAsyncSleep():
+        run(reader._settle_wait())
+    assert remaining == [], "1 ms left is still a pending settle"
+
+
+def test_matches_shadow_answers_true_for_an_over_long_read() -> None:
+    _i2c, isl = ready_protocol()
+    run(isl.setup())
+    assert isl.matches_shadow(bytes((0xFF, 0xFF, 0xFF, 0xFF))) is True
+
+
+def test_matches_shadow_matches_a_register_with_every_meaningful_bit_set() -> None:
+    # IR offset 1 and adjust 63 set CONFIG2 to 0xBF, its whole mask.
+    _i2c, isl = ready_protocol()
+    run(isl.setup())
+    run(isl.configure(ir_offset=1, ir_adjust=0x3F))
+    shadow = isl.encode_shadow()
+    assert shadow[1] == 0xBF
+    assert isl.matches_shadow(shadow) is True
+
+
+def test_normalise_reports_saturation_above_the_12_bit_maximum_on_every_channel() -> None:
+    for raw in ((4096, 0, 0), (0, 4096, 0), (0, 0, 4096)):
+        assert protocol_at(12).normalise(raw, range_fs=_RANGE_HIGH_LUX)[1] is True, raw
+
+
 if __name__ == "__main__":
     import microtest
 
