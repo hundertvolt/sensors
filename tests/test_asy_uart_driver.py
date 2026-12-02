@@ -3555,6 +3555,105 @@ def test_a_ring_setup_failing_at_its_second_channel_frees_the_first() -> None:
     assert not DMA._registry
 
 
+def test_a_line_read_from_an_odd_ring_position_ends_at_its_first_lf() -> None:
+    uart = _make_uart(rx_ring=16)
+    skip_ahead(uart, 1)
+    fake(uart).feed_rx(b"a\nb\n")
+
+    async def scenario() -> "bytes | None":
+        async with uart:
+            return await uart.readline(timeout_ms=_DATA_TIMEOUT_MS)
+
+    assert run(scenario()) == b"a\n"
+
+
+def test_a_piece_buffer_off_a_power_of_two_ends_in_a_short_piece() -> None:
+    line = asy_uart_driver.PieceBuffer(8, 3)
+    assert [len(piece) for piece in line.pieces()] == [3, 3, 2]
+
+
+def test_a_lap_by_one_byte_across_the_count_reload_fails_the_copy() -> None:
+    # Two bytes buffered just before the reload; the DMA then runs past the reload to one byte beyond a whole ring.
+    uart = _make_uart(rx_ring=16)
+    skip_ahead(uart, _RX_RELOAD - 3)
+    fake(uart).feed_rx(b"ab")
+    channel = uart._rx_dma
+    assert channel is not None
+    channel._count = _RX_RELOAD - 14  # 3 + 14 bytes past the read position: one more than the ring holds
+    assert uart._rx_copy(bytearray(2), 0, 2) == -1
+
+
+def test_a_line_round_ending_in_a_control_byte_continues_to_its_lf() -> None:
+    uart = _make_uart()
+    fake(uart).feed_rx(b"a\t")
+
+    async def scenario() -> "PieceBuffer | None":
+        async with uart:
+            feeder = asyncio.create_task(feed_when_drained(uart, b"b\n"))
+            got = await read_line(uart)
+            await feeder
+            return got
+
+    assert line_bytes(run(scenario())) == b"a\tb\n"
+
+
+def test_the_default_read_waits_have_no_deadline() -> None:
+    uart = _make_uart()
+
+    async def late(data: bytes) -> None:
+        await asyncio.sleep_ms(20)
+        fake(uart).feed_rx(data)
+
+    async def scenario() -> "list[object]":
+        got: list[object] = []
+        async with uart:
+            for call in (uart.read, uart.readline, lambda: uart.readinto_until_complete(bytearray(1), 1)):
+                feeder = asyncio.create_task(late(b"x\n"))
+                got.append(await asyncio.wait_for_ms(call(), _DATA_TIMEOUT_MS))
+                await feeder
+                uart._rx_drop(uart._rx_dma)  # type: ignore[arg-type]
+        return got
+
+    assert run(scenario()) == [b"x\n", b"x\n", 1]
+
+
+def test_a_one_byte_read_into_a_buffer_returns_its_count() -> None:
+    uart = _make_uart()
+    fake(uart).feed_rx(b"a")
+
+    async def scenario() -> "int | None":
+        async with uart:
+            return await uart.readinto(bytearray(4), timeout_ms=_DATA_TIMEOUT_MS)
+
+    assert run(scenario()) == 1
+
+
+def test_a_read_into_a_buffer_lapped_during_its_copy_returns_none() -> None:
+    uart = _make_uart()
+    fake(uart).feed_rx(b"abcd")
+    _lap_on_copy(uart, 1)
+
+    async def scenario() -> "int | None":
+        async with uart:
+            return await uart.readinto(bytearray(4), timeout_ms=_DATA_TIMEOUT_MS)
+
+    assert run(scenario()) is None
+
+
+def test_a_one_millisecond_wait_polls_at_the_transaction_rate() -> None:
+    uart = _make_uart(poll_wait_ms=_FAST_POLL_WAIT_MS, poll_idle_ms=_IDLE_POLL_MS)
+
+    async def scenario() -> int:
+        async with uart:
+            clock = asy_uart_driver.time
+            t0 = clock.ticks_ms()
+            assert await uart.ready(select.POLLIN, timeout_ms=1) is False
+            return clock.ticks_diff(clock.ticks_ms(), t0)
+
+    with PollRoundClock():
+        assert run(scenario()) < _IDLE_POLL_MS
+
+
 if __name__ == "__main__":
     import microtest
 
