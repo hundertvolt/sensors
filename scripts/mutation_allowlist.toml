@@ -2313,6 +2313,558 @@ original = "self._wp = (self._send_and_read(_CMD_RDSR, self._status_buf)[0] & _S
 mutated = "self._wp = (self._send_and_read(_CMD_RDSR, self._status_buf)[ -1] & _SR_WP_MASK) == _SR_WP_SET"
 reason = "_status_buf is bytearray(1), so index -1 is index 0"
 
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "_FRAMBaseChunk._handle_status_bytes"
+operator = "core/ReplaceBinaryOperator_Add_Sub"
+original = "uninit0 = self._set_check_sb(st_addr + _ADDR_STATUS_1, val, check_idle=check_idle)"
+mutated = "uninit0 = self._set_check_sb(st_addr - _ADDR_STATUS_1, val, check_idle=check_idle)"
+reason = "_ADDR_STATUS_1 is 0, so st_addr - 0, >> 0, << 0 and | 0 are st_addr"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "_FRAMBaseChunk._handle_status_bytes"
+operator = "core/ReplaceBinaryOperator_Add_RShift"
+original = "uninit0 = self._set_check_sb(st_addr + _ADDR_STATUS_1, val, check_idle=check_idle)"
+mutated = "uninit0 = self._set_check_sb(st_addr >> _ADDR_STATUS_1, val, check_idle=check_idle)"
+reason = "_ADDR_STATUS_1 is 0, so st_addr - 0, >> 0, << 0 and | 0 are st_addr"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "_FRAMBaseChunk._handle_status_bytes"
+operator = "core/ReplaceBinaryOperator_Add_LShift"
+original = "uninit0 = self._set_check_sb(st_addr + _ADDR_STATUS_1, val, check_idle=check_idle)"
+mutated = "uninit0 = self._set_check_sb(st_addr << _ADDR_STATUS_1, val, check_idle=check_idle)"
+reason = "_ADDR_STATUS_1 is 0, so st_addr - 0, >> 0, << 0 and | 0 are st_addr"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "_FRAMBaseChunk._handle_status_bytes"
+operator = "core/ReplaceBinaryOperator_Add_BitOr"
+original = "uninit0 = self._set_check_sb(st_addr + _ADDR_STATUS_1, val, check_idle=check_idle)"
+mutated = "uninit0 = self._set_check_sb(st_addr | _ADDR_STATUS_1, val, check_idle=check_idle)"
+reason = "_ADDR_STATUS_1 is 0, so st_addr - 0, >> 0, << 0 and | 0 are st_addr"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "_FRAMBaseChunk._write"
+operator = "core/ReplaceBinaryOperator_Sub_RShift"
+original = "second = 1 - self._first"
+mutated = "second = 1 >> self._first"
+reason = "_first is 0 or 1, where 1 - x, 1 ^ x and 1 >> x agree"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "_FRAMBaseChunk._write"
+operator = "core/ReplaceBinaryOperator_Sub_BitXor"
+original = "second = 1 - self._first"
+mutated = "second = 1 ^ self._first"
+reason = "_first is 0 or 1, where 1 - x, 1 ^ x and 1 >> x agree"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "_owner_seed"
+operator = "core/ReplaceBinaryOperator_Mul_Pow"
+original = "return 1 + folded % ((1 << (8 * width)) - 2)  # never 0 (zero data would validate) nor all-ones (the unseeded default)"
+mutated = "return 1 + folded % ((1 << (8 ** width)) - 2)  # never 0 (zero data would validate) nor all-ones (the unseeded default)"
+reason = "a pass-through CRC returns before it reads its init (crc_checks add_into/check_from), so the seed is unused"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "FRAMTimestampedChunk.write"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "self, data: bytes | bytearray, *, require_ntp: bool = False,"
+mutated = "self, data: bytes + bytearray, *, require_ntp: bool = False,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "FRAMManager.get_timestamped_chunk"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "crc: CRCBase | None = None,"
+mutated = "crc: CRCBase + None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "FRAMTimestampedChunk.write"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "self, data: bytes | bytearray, *, require_ntp: bool = False,"
+mutated = "self, data: bytes - bytearray, *, require_ntp: bool = False,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "FRAMManager.get_timestamped_chunk"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "crc: CRCBase | None = None,"
+mutated = "crc: CRCBase - None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "FRAMTimestampedChunk.write"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "self, data: bytes | bytearray, *, require_ntp: bool = False,"
+mutated = "self, data: bytes * bytearray, *, require_ntp: bool = False,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "FRAMManager.get_timestamped_chunk"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "crc: CRCBase | None = None,"
+mutated = "crc: CRCBase * None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "FRAMTimestampedChunk.write"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "self, data: bytes | bytearray, *, require_ntp: bool = False,"
+mutated = "self, data: bytes / bytearray, *, require_ntp: bool = False,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "FRAMManager.get_timestamped_chunk"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "crc: CRCBase | None = None,"
+mutated = "crc: CRCBase / None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "FRAMTimestampedChunk.write"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "self, data: bytes | bytearray, *, require_ntp: bool = False,"
+mutated = "self, data: bytes // bytearray, *, require_ntp: bool = False,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "FRAMManager.get_timestamped_chunk"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "crc: CRCBase | None = None,"
+mutated = "crc: CRCBase // None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "FRAMTimestampedChunk.write"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "self, data: bytes | bytearray, *, require_ntp: bool = False,"
+mutated = "self, data: bytes % bytearray, *, require_ntp: bool = False,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "FRAMManager.get_timestamped_chunk"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "crc: CRCBase | None = None,"
+mutated = "crc: CRCBase % None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "FRAMTimestampedChunk.write"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "self, data: bytes | bytearray, *, require_ntp: bool = False,"
+mutated = "self, data: bytes ** bytearray, *, require_ntp: bool = False,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "FRAMManager.get_timestamped_chunk"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "crc: CRCBase | None = None,"
+mutated = "crc: CRCBase ** None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "FRAMTimestampedChunk.write"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "self, data: bytes | bytearray, *, require_ntp: bool = False,"
+mutated = "self, data: bytes >> bytearray, *, require_ntp: bool = False,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "FRAMManager.get_timestamped_chunk"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "crc: CRCBase | None = None,"
+mutated = "crc: CRCBase >> None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "FRAMTimestampedChunk.write"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "self, data: bytes | bytearray, *, require_ntp: bool = False,"
+mutated = "self, data: bytes << bytearray, *, require_ntp: bool = False,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "FRAMTimestampedChunk.write"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "self, data: bytes | bytearray, *, require_ntp: bool = False,"
+mutated = "self, data: bytes & bytearray, *, require_ntp: bool = False,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "FRAMManager.get_timestamped_chunk"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "crc: CRCBase | None = None,"
+mutated = "crc: CRCBase & None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "FRAMTimestampedChunk.write"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "self, data: bytes | bytearray, *, require_ntp: bool = False,"
+mutated = "self, data: bytes ^ bytearray, *, require_ntp: bool = False,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "FRAMManager.get_timestamped_chunk"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "crc: CRCBase | None = None,"
+mutated = "crc: CRCBase ^ None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "_owner_seed"
+operator = "core/ReplaceComparisonOperator_Eq_Lt"
+original = "if width == 0:"
+mutated = "if width < 0:"
+reason = "a CRC length is never negative, and a width-0 CRC then reaches 1 + folded % -1, which is 1, the seed it returns anyway"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "_FRAMBaseChunk._set_check_sb"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if stat[0] == _STATUS_UNINIT:"
+mutated = "if stat[0] <= _STATUS_UNINIT:"
+reason = "a byte is never below 0, so <= 0 holds exactly at 0"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "FRAMTimestampedChunk.read_into"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if ts == _TS_UNINIT[0]:"
+mutated = "if ts <= _TS_UNINIT[0]:"
+reason = "'<Q' is unsigned, so ts <= 0 holds only at 0"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "_FRAMBaseChunk._set_check_sb"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if stat[0] == _STATUS_UNINIT:"
+mutated = "if stat[0] is _STATUS_UNINIT:"
+reason = "a status byte is a small int, one object, so is matches =="
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "_FRAMBaseChunk._write_chunk"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "elif self._pair_buf[0] == self._pair_buf[1] == _STATUS_IDLE:"
+mutated = "elif self._pair_buf[0] is self._pair_buf[1] == _STATUS_IDLE:"
+reason = "status bytes are small ints, one object each, so is matches =="
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "FRAMTimestampedChunk.read_into"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if ts == _TS_UNINIT[0]:"
+mutated = "if ts is _TS_UNINIT[0]:"
+reason = "ts is a non-negative int and is 0 holds exactly for the small int 0"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "_FRAMBaseChunk._set_check_sb"
+operator = "core/ReplaceComparisonOperator_NotEq_Gt"
+original = "if stat[0] != _STATUS_IDLE:"
+mutated = "if stat[0] > _STATUS_IDLE:"
+reason = "a 0 byte has returned just above, so stat[0] is 1..255, where != 1 matches > 1"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "_FRAMBaseChunk._handle_status_bytes"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if check_idle and uninit0 != uninit1:"
+mutated = "if check_idle and uninit0 is not uninit1:"
+reason = "uninit0 and uninit1 are True or False here, one object each, so is not matches !="
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "_FRAMBaseChunk._read_chunk"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if self.crc.check_from(buf, init=self._crc_seed) != self.size:"
+mutated = "if self.crc.check_from(buf, init=self._crc_seed) is not self.size:"
+reason = "check_from returns a small int or None, one object each, so is not matches !="
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "_FRAMBaseChunk._write"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if len(image) != self.size + self.crc.length():"
+mutated = "if len(image) is not self.size + self.crc.length():"
+reason = "both lengths are small ints, one object each, so is not matches !="
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "_FRAMBaseChunk._write"
+operator = "core/ReplaceComparisonOperator_GtE_Eq"
+original = "if self._verify_counter >= self._verify:"
+mutated = "if self._verify_counter == self._verify:"
+reason = "the counter rises by 1 from 0 and resets on reaching _verify (set_verify resets it too), so >= first holds at equality (a small int, so is too)"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "_FRAMBaseChunk._write"
+operator = "core/ReplaceComparisonOperator_GtE_Is"
+original = "if self._verify_counter >= self._verify:"
+mutated = "if self._verify_counter is self._verify:"
+reason = "the counter rises by 1 from 0 and resets on reaching _verify (set_verify resets it too), so >= first holds at equality (a small int, so is too)"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "_FRAMBaseChunk._read_chunk"
+operator = "core/ReplaceComparisonOperator_Is_Eq"
+original = "return False, uninit is True, False"
+mutated = "return False, uninit == True, False"
+reason = "uninit is None, True or False, and only True equals True"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "_FRAMBaseChunk._read_chunk"
+operator = "core/ReplaceComparisonOperator_IsNot_NotEq"
+original = "if uninit is not False:  # an error (None), or no error but uninitialized (True)"
+mutated = "if uninit != False:  # an error (None), or no error but uninitialized (True)"
+reason = "uninit is None, True or False, and only False equals False"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "_FRAMBaseChunk._write"
+operator = "core/ReplaceUnaryOperator_USub_Invert"
+original = "if not self._write_chunk(image, -1):"
+mutated = "if not self._write_chunk(image, ~1):"
+reason = "_write_chunk tests only addr < 0, which -2 and ~1 meet like -1"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "_FRAMBaseChunk.__init__"
+operator = "core/ReplaceFalseWithTrue"
+original = "self._read_fault = False  # the block read met a fault (bus, guard, status-byte transfer), not just bad content"
+mutated = "self._read_fault = True  # the block read met a fault (bus, guard, status-byte transfer), not just bad content"
+reason = "every reader of _read_fault runs after _read_chunk, which sets it first"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "_FRAMBaseChunk._compare_with"
+operator = "core/ReplaceFalseWithTrue"
+original = "return False, False, False, True"
+mutated = "return False, False, True, True"
+reason = "match is read only beside valid True: _read leaves through its not-valid branch first and the verify fails on not valid"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "_FRAMBaseChunk._read_chunk"
+operator = "core/ReplaceFalseWithTrue"
+original = "return False, uninit is True, False"
+mutated = "return False, uninit is True, True"
+reason = "match is read only beside valid True: _read leaves through its not-valid branch first and the verify fails on not valid"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "_FRAMBaseChunk._read_chunk"
+operator = "core/ReplaceFalseWithTrue"
+original = "return False, False, False"
+mutated = "return False, False, True"
+reason = "match is read only beside valid True: _read leaves through its not-valid branch first and the verify fails on not valid"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "_FRAMBaseChunk._read_chunk"
+operator = "core/ReplaceFalseWithTrue"
+original = "return False, False, False"
+mutated = "return False, False, True"
+reason = "match is read only beside valid True: _read leaves through its not-valid branch first and the verify fails on not valid"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "_FRAMBaseChunk._read_chunk"
+operator = "core/ReplaceFalseWithTrue"
+original = "return False, False, False"
+mutated = "return False, False, True"
+reason = "match is read only beside valid True: _read leaves through its not-valid branch first and the verify fails on not valid"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "_FRAMBaseChunk._read_chunk"
+operator = "core/ReplaceFalseWithTrue"
+original = "return False, False, False"
+mutated = "return False, False, True"
+reason = "match is read only beside valid True: _read leaves through its not-valid branch first and the verify fails on not valid"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "_FRAMBaseChunk._read_chunk"
+operator = "core/ReplaceFalseWithTrue"
+original = "return True, False, against is None"
+mutated = "return True, True, against is None"
+reason = "beside a copy this line is reached only for differing bytes, where match False decides; alone, valid True means uninit is never read"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "_FRAMBaseChunk._write"
+operator = "core/ReplaceOrWithAnd"
+original = "if not valid or uninit or not match:"
+mutated = "if not valid and uninit or not match:"
+reason = "_compare_with gives match True only beside valid True, so not match already covers every not-valid case"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "_owner_seed"
+operator = "core/NumberReplacer"
+original = "width = min(crc.length(), 2)"
+mutated = "width = min(crc.length(), 3)"
+reason = "folded stays below 65521, so a 2-byte and a 3-byte modulus (2**16-2, 2**24-2) both leave it unchanged"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "_owner_seed"
+operator = "core/NumberReplacer"
+original = "if width == 0:"
+mutated = "if width == -1:"
+reason = "a width-0 CRC then reaches 1 + folded % -1, which is 1, the seed it returns anyway"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "_owner_seed"
+operator = "core/NumberReplacer"
+original = "return 1  # a pass-through CRC ignores its seed"
+mutated = "return 2  # a pass-through CRC ignores its seed"
+reason = "a pass-through CRC returns before it reads its init (crc_checks add_into/check_from), so the seed is unused"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "_owner_seed"
+operator = "core/NumberReplacer"
+original = "return 1  # a pass-through CRC ignores its seed"
+mutated = "return 0  # a pass-through CRC ignores its seed"
+reason = "a pass-through CRC returns before it reads its init (crc_checks add_into/check_from), so the seed is unused"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "_FRAMBaseChunk.__init__"
+operator = "core/NumberReplacer"
+original = "def __init__(self, manager: \"FRAMManager\", base_addr: int, size: int, crc: CRCBase, crc_seed: int, verify: int = 0) -> None:"
+mutated = "def __init__(self, manager: \"FRAMManager\", base_addr: int, size: int, crc: CRCBase, crc_seed: int, verify: int = 1) -> None:"
+reason = "both chunk classes are built only by get_chunk/get_timestamped_chunk, which always pass verify"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "_FRAMBaseChunk.__init__"
+operator = "core/NumberReplacer"
+original = "def __init__(self, manager: \"FRAMManager\", base_addr: int, size: int, crc: CRCBase, crc_seed: int, verify: int = 0) -> None:"
+mutated = "def __init__(self, manager: \"FRAMManager\", base_addr: int, size: int, crc: CRCBase, crc_seed: int, verify: int = -1) -> None:"
+reason = "both chunk classes are built only by get_chunk/get_timestamped_chunk, which always pass verify"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "_FRAMBaseChunk._set_check_sb"
+operator = "core/NumberReplacer"
+original = "if stat[0] != _STATUS_IDLE:"
+mutated = "if stat[ -1] != _STATUS_IDLE:"
+reason = "_sb_buf is bytearray(1), so index -1 is index 0"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "_FRAMBaseChunk._set_check_sb"
+operator = "core/NumberReplacer"
+original = "self.pr.err_s(\"Read status byte is not\", _STATUS_IDLE, \"but\", stat[0], errno=_ERR_FRAM_STATUS_BYTE)"
+mutated = "self.pr.err_s(\"Read status byte is not\", _STATUS_IDLE, \"but\", stat[ -1], errno=_ERR_FRAM_STATUS_BYTE)"
+reason = "_sb_buf is bytearray(1), so index -1 is index 0"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "_FRAMBaseChunk._set_check_sb"
+operator = "core/NumberReplacer"
+original = "stat[0] = val  # the read-back above is already consumed, so the same byte carries the write"
+mutated = "stat[ -1] = val  # the read-back above is already consumed, so the same byte carries the write"
+reason = "_sb_buf is bytearray(1), so index -1 is index 0"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "_FRAMBaseChunk._write"
+operator = "core/NumberReplacer"
+original = "if not self._write_chunk(image, -1):"
+mutated = "if not self._write_chunk(image, - 2):"
+reason = "_write_chunk tests only addr < 0, which -2 and ~1 meet like -1"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "FRAMTimestampedChunk.__init__"
+operator = "core/NumberReplacer"
+original = "verify: int = 0,"
+mutated = "verify: int = 1,"
+reason = "both chunk classes are built only by get_chunk/get_timestamped_chunk, which always pass verify"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "FRAMTimestampedChunk.__init__"
+operator = "core/NumberReplacer"
+original = "verify: int = 0,"
+mutated = "verify: int = -1,"
+reason = "both chunk classes are built only by get_chunk/get_timestamped_chunk, which always pass verify"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "FRAMTimestampedChunk.read_into"
+operator = "core/NumberReplacer"
+original = "ts = int(struct.unpack_from(_TS_FMT, tbuf, 0)[0])"
+mutated = "ts = int(struct.unpack_from(_TS_FMT, tbuf, 0)[ -1])"
+reason = "unpacking '<Q' gives a 1-tuple, so index -1 is index 0"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "FRAMTimestampedChunk.read_into"
+operator = "core/NumberReplacer"
+original = "if ts == _TS_UNINIT[0]:"
+mutated = "if ts == _TS_UNINIT[ -1]:"
+reason = "_TS_UNINIT is one byte, so index -1 is index 0"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "FRAMTimestampedChunk.write_into"
+operator = "core/NumberReplacer"
+original = "utc = _TS_UNINIT[0]"
+mutated = "utc = _TS_UNINIT[ -1]"
+reason = "_TS_UNINIT is one byte, so index -1 is index 0"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "FRAMManager.get_timestamped_chunk"
+operator = "core/NumberReplacer"
+original = "verify: int = 0,"
+mutated = "verify: int = -1,"
+reason = "_write verifies only for verify > 0, so a default of -1 never verifies, like 0"
+
+[[equivalent]]
+module = "src/asy_fram_manager.py"
+function = "FRAMManager.erase_chip"
+operator = "core/NumberReplacer"
+original = "await asyncio.sleep(0)  # the loop stays served between the erase's units"
+mutated = "await asyncio.sleep( -1)  # the loop stays served between the erase's units"
+reason = "sleep_ms clamps a negative delay to 0 (extmod/asyncio/core.py:57 at the pinned v1.29.0)"
+
 # ---- network lane ----
 
 # ---- drivers lane ----
