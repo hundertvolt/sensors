@@ -1920,3 +1920,7 @@ Not to forget - don't drop real features and don't introduce or reintroduce gaps
 ## 2026-12-02 09:20 UTC - mutation pilot: negative FRAM verify
 "do as you recommended"
 (the lead's question: a negative verify on a FRAM chunk never verifies in the code, while test_get_chunk_negative_verify_triggers_verification_on_every_single_write claims every write is verified; option 1, recommended: keep the code and correct the test to "never verifies"; option 2: change src/ so a negative value verifies every write)
+
+## 2026-12-02 09:23 UTC - mutation pilot: a third lane for the UART pair
+"yes, set up the UART lane"
+(the lead's proposal: a new session takes asy_framing_codecs, asy_uart_driver, asy_uart_link_driver and asy_uart_comm on claude/mutation-uart under the lane brief; the lead keeps I2C, SPI and buildgen/; the UART checkpoint report comes once that lane is merged)
