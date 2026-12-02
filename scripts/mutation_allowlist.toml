@@ -8818,4 +8818,40 @@ mutated = "@dataclass(frozen=False)"
 before = "@dataclass(frozen="
 reason = "nothing hashes a ValueWiringField or assigns to one, so a mutable dataclass behaves the same"
 
+[[equivalent]]
+module = "buildgen/defaults.py"
+function = "default_init_params"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if isinstance(item, ast.FunctionDef) and item.name == \"__init__\":"
+mutated = "if isinstance(item, ast.FunctionDef) and item.name is \"__init__\":"
+before = "if isinstance(item, ast.FunctionDef) and item.name"
+reason = "item.name is a parsed identifier, interned by CPython's parser like the literal"
+
+[[equivalent]]
+module = "buildgen/defaults.py"
+function = "default_init_params"
+operator = "core/ReplaceComparisonOperator_GtE_Is"
+original = "params = [DefaultParam(a.arg, i >= num_required) for i, a in enumerate(positional)]"
+mutated = "params = [DefaultParam(a.arg, i is num_required) for i, a in enumerate(positional)]"
+before = "params = [DefaultParam(a.arg, i"
+reason = "parameter indexes are small ints, which CPython caches"
+
+[[equivalent]]
+module = "buildgen/defaults.py"
+function = "DefaultParam"
+operator = "core/ReplaceTrueWithFalse"
+original = "@dataclass(frozen=True)"
+mutated = "@dataclass(frozen=False)"
+before = "@dataclass(frozen="
+reason = "nothing hashes a DefaultParam or assigns to one, so a mutable dataclass behaves the same"
+
+[[equivalent]]
+module = "buildgen/defaults.py"
+function = "default_init_params"
+operator = "core/ReplaceTrueWithFalse"
+original = "params += [DefaultParam(a.arg, d is not None) for a, d in zip(item.args.kwonlyargs, item.args.kw_defaults, strict=True)]"
+mutated = "params += [DefaultParam(a.arg, d is not None) for a, d in zip(item.args.kwonlyargs, item.args.kw_defaults, strict=False)]"
+before = "params += [DefaultParam(a.arg, d is not None) for a, d in zip(item.args.kwonlyargs, item.args.kw_defaults, strict="
+reason = "the AST keeps one kw_defaults entry (None for none) per keyword-only argument, so the lengths always agree"
+
 # ---- drivers lane ----
