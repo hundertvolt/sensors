@@ -6333,4 +6333,6 @@ reason = "small ints compare by identity in MicroPython"
 
 # ---- uart lane ----
 
+# ---- buildgen lane ----
+
 # ---- drivers lane ----

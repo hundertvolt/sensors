@@ -4,15 +4,18 @@ Handover for the lane sessions of the mutation baseline (draft PR #113, branch
 `claude/mutation-testing`). The lead session merges each lane branch back and removes this file
 when the baseline closes. Owner's ruling (2026-12-01): two parallel lanes, "most of the time it's
 just CPU work, that should be much more parallel than now"; a third lane for the UART pair (owner,
-2026-12-02: "yes, set up the UART lane"). The network lane is done and merged.
+2026-12-02: "yes, set up the UART lane"); a fourth for `buildgen/` (owner, 2026-12-02: "are there
+more independent work packages we could run? one more session would be ok"). The network lane is
+done and merged.
 
 ## Lanes
 
 | Lane | Branch | Modules, in this order |
 |---|---|---|
-| lead | `claude/mutation-testing` | `asy_i2c_driver`, `asy_spi_driver`, `buildgen/` |
+| lead | `claude/mutation-testing` | `asy_i2c_driver`, `asy_spi_driver` |
 | network | `claude/mutation-network` | `asy_udp_socket`, `asy_dns_client`, `asy_captive_dns`, `asy_ntp_client`, `asy_webserver_service`, `asy_notification_service`, `asy_wifi_service` |
 | uart | `claude/mutation-uart` | `asy_framing_codecs`, `asy_uart_driver`, `asy_uart_link_driver`, `asy_uart_comm` |
+| buildgen | `claude/mutation-buildgen` | every `buildgen/*.py` but `schema_ast` (done), largest first |
 | drivers | `claude/mutation-drivers` | `asy_bmp3xx_driver`, `asy_scd30_driver`, `asy_sgp40_driver` with `voc_algorithm`, `asy_isl29125_driver`, `asy_neopixel_driver` |
 
 A lane commits and pushes only to its own branch. It never merges, never opens a pull request,
@@ -43,7 +46,8 @@ At most one subagent at a time, no parallel lanes inside a lane.
 
 ## Triage depth
 
-- Network and UART lanes: every survivor is triaged (shared modules).
+- Network, UART and buildgen lanes: every survivor is triaged (shared modules; buildgen's output is
+  every device's firmware).
 - Drivers lane (leaf drivers): the class rules first, then every survivor in code that writes flash
   or the SCD30's NVM, then the rest.
 - A survivor left untriaged is a leftover, counted per module in the lane report (below).
@@ -76,10 +80,17 @@ At most one subagent at a time, no parallel lanes inside a lane.
 - The UART driver and comm layer may never block the asyncio loop (CLAUDE.md); a test double for a
   poller is a bounded fake like `_StepPoller`, never a real `select.poll()`.
 
+## Buildgen lane rules
+
+- `buildgen/` is CPython host code tested by `tests_scripts/` under pytest: a parameter annotation
+  there is evaluated at def time unless the file defers it, so the MicroPython annotation rule does
+  not carry over; prove each from the file's own imports and the pinned Python.
+
 ## Allowlist rules
 
 - One file, `scripts/mutation_allowlist.toml`. Add a lane's entries only below its own section
-  header (`# ---- network lane ----`, `# ---- uart lane ----` or `# ---- drivers lane ----`), so the
+  header (`# ---- network lane ----`, `# ---- uart lane ----`, `# ---- buildgen lane ----` or
+  `# ---- drivers lane ----`), so the
   merge stays clean.
 - `matches()` uses `fnmatch.fnmatchcase` after turning `[` into `[[]`: `[` and `]` are literal, `*`
   and `?` are wildcards. Never escape anything yourself and never use a character class; write
