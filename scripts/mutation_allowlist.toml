@@ -8872,4 +8872,22 @@ mutated = "def __init__(self, device: str, message: str, /, rule: str, fix: str,
 before = "def __init__(self, device: str, message: str,"
 reason = "the keyword-only marker made positional-only: every raise site passes rule, fix, instance and field by keyword"
 
+[[equivalent]]
+module = "buildgen/source_ast.py"
+function = "_parse"
+operator = "core/NumberReplacer"
+original = "@functools.lru_cache(maxsize=1024)"
+mutated = "@functools.lru_cache(maxsize= 1025)"
+before = "@functools.lru_cache(maxsize="
+reason = "the cache size changes how many trees stay cached, never a result"
+
+[[equivalent]]
+module = "buildgen/source_ast.py"
+function = "_parse"
+operator = "core/NumberReplacer"
+original = "@functools.lru_cache(maxsize=1024)"
+mutated = "@functools.lru_cache(maxsize= 1023)"
+before = "@functools.lru_cache(maxsize="
+reason = "the cache size changes how many trees stay cached, never a result"
+
 # ---- drivers lane ----
