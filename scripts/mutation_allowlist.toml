@@ -8782,4 +8782,22 @@ mutated = "( 30, \"spi1\", \"csn\", \"uart0\", \"rx\", \"i2c0\", \"scl\"),"
 before = "("
 reason = "a GP30 row is only ever looked up for a pin that gpio_exists() already refused (above _GPIO_MAX)"
 
+[[equivalent]]
+module = "buildgen/wiring.py"
+function = "parse_wiring"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "fields.append(WiringField(m.group(\"toml_field\"), m.group(\"producer_class\"), m.group(\"target\"), m.group(\"required\") == \"required\", m.group(\"mode\")))"
+mutated = "fields.append(WiringField(m.group(\"toml_field\"), m.group(\"producer_class\"), m.group(\"target\"), m.group(\"required\") >= \"required\", m.group(\"mode\")))"
+before = "fields.append(WiringField(m.group(\"toml_field\"), m.group(\"producer_class\"), m.group(\"target\"), m.group(\"required\")"
+reason = "the tag pattern admits required or optional, and optional sorts before required"
+
+[[equivalent]]
+module = "buildgen/wiring.py"
+function = "WiringField"
+operator = "core/ReplaceTrueWithFalse"
+original = "@dataclass(frozen=True)"
+mutated = "@dataclass(frozen=False)"
+before = "@dataclass(frozen="
+reason = "nothing hashes a WiringField or assigns to one, so a mutable dataclass behaves the same"
+
 # ---- drivers lane ----
