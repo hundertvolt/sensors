@@ -3,6 +3,7 @@ own test, driven by a deliberately malformed fixture built from _toml_fixtures.b
 just incidentally exercised by the real device TOMLs happening to be valid."""
 
 import ast
+import dataclasses
 import importlib.util
 import json
 import re
@@ -25,6 +26,7 @@ from buildgen.errors import BuildError, BuildInternalError
 from buildgen.generate import generate_device
 from buildgen.graph import build_construction_order
 from buildgen.model import DeviceModel, InstanceSpec, lwip_macros
+from buildgen.signals import WARN_SIGNALS
 from buildgen.validate import (
     _check_default_provider_params,
     _check_default_value_selection,
@@ -221,8 +223,9 @@ def test_hostname_longer_than_the_network_cap_is_rejected(tmp_path: Path, src_di
     name = "A" * 20  # "SensorStation" (13) + 20 = 33, one over network.hostname()'s cap
     table_at(doc, "device")["name"] = name
     table_at(doc, "device")["hostname"] = "SensorStation" + name
-    with pytest.raises(BuildError, match="caps at 32"):
+    with pytest.raises(BuildError, match=r"caps at 32, so \[device\]\.name may be at most 19") as info:
         _build(tmp_path, src_dir, doc)
+    assert info.value.fix == "shorten [device].name to at most 19 characters"
 
 
 @pytest.mark.parametrize("bad_name", [5, ""])
@@ -365,6 +368,17 @@ def test_spi1_is_a_legal_peripheral_index(tmp_path: Path, src_dir: Path) -> None
     table_at(doc, "instance", 2)["bus"] = "spi1"  # fram
     model = _build(tmp_path, src_dir, doc)
     assert (model.instances[("fram", "")].fields["bus"], _at(model.doc, "bus", "spi1")) == ("spi1", table_at(doc, "bus")["spi1"])
+
+
+def test_i2c_pins_of_the_lower_i2c_index_on_the_higher_bus_rejected(tmp_path: Path, src_dir: Path) -> None:
+    # GP13/GP12 are I2C0's pair, declared here as bus.i2c1: refused whichever index sorts first.
+    doc = base_doc()
+    table_at(doc, "bus")["i2c1"] = table_at(doc, "bus").pop("i2c0")
+    for inst in instances(doc):
+        if inst.get("bus") == "i2c0":
+            inst["bus"] = "i2c1"
+    with pytest.raises(BuildError, match="is wired to i2c0, not i2c1"):
+        _build(tmp_path, src_dir, doc)
 
 
 def test_i2c_pin_belonging_to_the_other_i2c_index_rejected(tmp_path: Path, src_dir: Path) -> None:
@@ -910,6 +924,15 @@ def test_two_fixed_address_instances_same_driver_same_bus_collide(tmp_path: Path
         _build(tmp_path, src_dir, doc)
 
 
+def test_a_fixed_address_collision_is_placed_at_the_last_instance(tmp_path: Path, src_dir: Path) -> None:
+    doc = base_doc()
+    array_at(doc, "instance").append({"driver": "scd30", "name_ext": "second", "bus": "i2c0", "irq_pin": 21, "trigger_s": 3})
+    array_at(doc, "instance").append({"driver": "scd30", "name_ext": "third", "bus": "i2c0", "irq_pin": 22, "trigger_s": 3})
+    with pytest.raises(BuildError, match="can't be told apart") as info:
+        _build(tmp_path, src_dir, doc)
+    assert info.value.instance == "scd30_third"
+
+
 def test_two_fixed_address_different_drivers_same_bus_do_not_collide(tmp_path: Path, src_dir: Path) -> None:
     # scd30 and sgp40 already share bus i2c0 in base_doc() with no explicit address on either -
     # different chip types have different real fixed addresses, so this must NOT raise.
@@ -945,6 +968,26 @@ def test_bmp3xx_trigger_s_outside_legal_range_rejected(tmp_path: Path, src_dir: 
     with pytest.raises(BuildError, match="outside this driver's legal range") as info:
         _build(tmp_path, src_dir, doc)
     assert (info.value.rule, info.value.fix) == ("instance.field-out-of-range", "set trigger_s within 1..3600")
+
+
+@pytest.mark.parametrize("value", ["8", True])
+def test_a_range_limited_field_that_is_no_number_is_refused(tmp_path: Path, src_dir: Path, value: "TomlValue") -> None:
+    # A range tag on a field no earlier pass types (irq_pin here): the limits pass refuses a string or a bool itself.
+    staged = _staged_src(tmp_path, src_dir, "asy_scd30_driver.py", "# @limits trigger_s 1..1800", "# @limits trigger_s 1..1800\n# @limits irq_pin 0..28")
+    doc = base_doc()
+    instance_of(doc, "scd30")["irq_pin"] = value
+    with pytest.raises(BuildError, match="irq_pin must be a number") as info:
+        _build(tmp_path, staged, doc)
+    assert info.value.rule == "instance.field-type"
+
+
+def test_an_unstated_limits_field_leaves_the_next_one_checked(tmp_path: Path, src_dir: Path) -> None:
+    # bmp3xx's address @limits tag comes first; with no address stated, trigger_s is still range-checked.
+    doc = base_doc()
+    array_at(doc, "instance").append({"driver": "bmp3xx", "name_ext": "", "bus": "i2c0", "trigger_s": 0})
+    with pytest.raises(BuildError, match="outside this driver's legal range") as info:
+        _build(tmp_path, src_dir, doc)
+    assert info.value.field == "trigger_s"
 
 
 @pytest.mark.parametrize("legal_trigger", [1, 3600, 60])
@@ -1106,6 +1149,46 @@ def test_signal_sink_default_opt_in_is_fine(tmp_path: Path, src_dir: Path) -> No
     assert "NotificationService(_DefaultSignalSink().request_signal," in source
 
 
+def test_a_kwarg_mode_default_needs_no_target_attribute(tmp_path: Path, src_dir: Path) -> None:
+    # Only attr-mode wiring reads the target off its provider; a kwarg-mode default is passed whole.
+    staged = _staged_src(tmp_path, src_dir, "asy_scd30_driver.py", "\nclass ", "\nclass _DefaultFramTarget:\n    pass\n\n\nclass ")
+    doc = base_doc()
+    instance_of(doc, "scd30")["wiring"] = {"fram_target": {"default": True}}
+    assert _build(tmp_path, staged, doc).instances[("scd30", "")].wiring["fram_target"] == {"default": True}
+
+
+def test_a_warn_signal_name_in_another_driver_s_schema_builds(tmp_path: Path, src_dir: Path) -> None:
+    # The catalog's fields join the notification's schema alone, so only that schema has to stay clear of them.
+    staged = _staged_src(tmp_path, src_dir, "asy_bmp3xx_driver.py", '(("PresOffset", "float"', '(("WarnCO2", "float"')
+    doc = base_doc()
+    array_at(doc, "instance").append({"driver": "bmp3xx", "name_ext": "", "bus": "i2c0", "address": 0x77})
+    assert ("bmp3xx", "") in _build(tmp_path, staged, doc).instances
+
+
+def test_two_warn_signals_sharing_a_name_collide(tmp_path: Path, src_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    signals = dict(WARN_SIGNALS)
+    signals["warn_hum"] = dataclasses.replace(signals["warn_hum"], name=signals["warn_co2"].name)
+    monkeypatch.setattr(validate_mod, "WARN_SIGNALS", signals)
+    with pytest.raises(BuildError, match=r"warn signal field\(s\) \['WarnCO2'\] collide") as info:
+        _build(tmp_path, src_dir, base_doc())
+    assert info.value.rule == "wiring.warn-collision"
+
+
+def test_a_default_key_of_one_is_no_opt_in(tmp_path: Path, src_dir: Path) -> None:
+    # Only the TOML boolean true opts into the default; an integer 1 equals True in Python but is no opt-in.
+    doc = base_doc()
+    table_at(doc, "instance", 4, "wiring")["signal_sink"] = {"default": 1}
+    with pytest.raises(BuildError):
+        _build(tmp_path, src_dir, doc)
+
+
+def test_a_value_wiring_default_key_of_one_is_no_opt_in(tmp_path: Path, src_dir: Path) -> None:
+    doc = base_doc()
+    table_at(doc, "instance", 1, "wiring")["temperature_source"] = {"default": 1}
+    with pytest.raises(BuildError):
+        _build(tmp_path, src_dir, doc)
+
+
 def test_signal_sink_default_with_unknown_key_rejected(tmp_path: Path, src_dir: Path) -> None:
     # _DefaultSignalSink takes zero constructor args - any extra key is unrecognized.
     doc = base_doc()
@@ -1135,6 +1218,19 @@ def test_temperature_source_default_with_unknown_key_rejected(tmp_path: Path, sr
     table_at(doc, "instance", 1, "wiring")["temperature_source"] = {"default": True, "bogus_key": 5}
     with pytest.raises(BuildError, match="unrecognized key"):
         _build(tmp_path, src_dir, doc)
+
+
+def test_an_unknown_default_key_fix_names_the_allowed_keys_or_none(tmp_path: Path, src_dir: Path) -> None:
+    doc = base_doc()
+    table_at(doc, "instance", 1, "wiring")["temperature_source"] = {"default": True, "bogus_key": 5}
+    with pytest.raises(BuildError) as info:
+        _build(tmp_path, src_dir, doc)
+    assert info.value.fix == "use only ['temperature'] beside default"
+    doc = base_doc()
+    table_at(doc, "instance", 4, "wiring")["signal_sink"] = {"default": True, "bogus_key": 5}
+    with pytest.raises(BuildError) as info:
+        _build(tmp_path, src_dir, doc)
+    assert info.value.fix == "leave only default = true in the sub-table"
 
 
 def test_sgp40_without_any_scd30_using_both_defaults(tmp_path: Path, src_dir: Path) -> None:
@@ -1209,6 +1305,17 @@ def test_a_bmp3xx_temperature_source_builds(tmp_path: Path, src_dir: Path) -> No
     table_at(doc, "instance", 1, "wiring")["temperature_source"] = {"source": "bmp3xx", "field": "Temp"}
     model = _build(tmp_path, src_dir, doc)
     assert model.instances[("sgp40", "")].wiring["temperature_source"] == {"source": "bmp3xx", "field": "Temp"}
+
+
+def test_a_stated_device_wiring_field_leaves_the_next_one_checked(tmp_path: Path, src_dir: Path) -> None:
+    # led_target is stated; fram_target, made required by one consumer's tag, must still be found missing.
+    tag = "# @wiring fram_target FRAMManager log optional kwarg"
+    staged = _staged_src(tmp_path, src_dir, "asy_system_service.py", tag, tag.replace("optional", "required"))
+    doc = base_doc()
+    table_at(doc, "device", "wiring").pop("fram_target")
+    with pytest.raises(BuildError, match="missing required field 'fram_target'") as info:
+        _build(tmp_path, staged, doc)
+    assert info.value.rule == "device.wiring-field-missing"
 
 
 def test_device_wiring_is_recorded_per_consumer(tmp_path: Path, src_dir: Path) -> None:
@@ -1689,6 +1796,63 @@ def test_a_uart_idle_poll_outside_its_range_is_rejected(tmp_path: Path, src_dir:
     assert _at(_build(tmp_path, src_dir, doc).doc, "bus", "uart1", "poll_idle_ms") == 5
 
 
+@pytest.mark.parametrize(("baudrate", "wire_ms"), [(53000, 10), (52990, 11), (95400, 6)])
+def test_the_idle_poll_floor_is_one_frame_s_wire_time_rounded_up(tmp_path: Path, src_dir: Path, baudrate: int, wire_ms: int) -> None:
+    # 53 bytes at baudrate / 10 bytes a second: exactly 10 ms at 53000, just over 10 ms at 52990, 5.6 ms at 95400.
+    doc = with_uart_pair(base_doc())
+    table_at(doc, "bus", "uart1")["baudrate"] = baudrate
+    table_at(doc, "bus", "uart1")["poll_idle_ms"] = wire_ms - 1
+    with pytest.raises(BuildError, match=rf"poll_idle_ms {wire_ms - 1} is outside {wire_ms} … .* one frame's {wire_ms} ms on the wire"):
+        _build(tmp_path, src_dir, doc)
+    table_at(doc, "bus", "uart1")["poll_idle_ms"] = wire_ms
+    assert _at(_build(tmp_path, src_dir, doc).doc, "bus", "uart1", "poll_idle_ms") == wire_ms
+
+
+def test_the_reply_timeout_floor_doubles_the_poll_wait(tmp_path: Path, src_dir: Path) -> None:
+    # 2 x 3 + 973 + 21 ms GC pause is exactly the 1000 ms reply timeout; one more idle millisecond is too many.
+    doc = with_uart_pair(base_doc())
+    table_at(doc, "bus", "uart1")["poll_wait_ms"] = 3
+    table_at(doc, "bus", "uart1")["poll_idle_ms"] = 973
+    _build(tmp_path, src_dir, doc)
+    table_at(doc, "bus", "uart1")["poll_idle_ms"] = 974
+    with pytest.raises(BuildError, match="below the 1001ms its polls need") as info:
+        _build(tmp_path, src_dir, doc)
+    assert info.value.rule == "bus.uart-timeout-floor"
+
+
+def test_the_idle_poll_floor_adds_the_header_to_the_payload(tmp_path: Path, src_dir: Path) -> None:
+    # A 49-byte payload makes a 54-byte frame: 54000 / 5300 bytes a second is 10.2 ms, rounded up to 11.
+    staged = _staged_src(tmp_path, src_dir, "asy_uart_comm.py", "_DEFAULT_PAYLOAD_SIZE = const(48)", "_DEFAULT_PAYLOAD_SIZE = const(49)")
+    doc = with_uart_pair(base_doc())
+    table_at(doc, "bus", "uart1")["baudrate"] = 53000
+    table_at(doc, "bus", "uart1")["poll_idle_ms"] = 10
+    with pytest.raises(BuildError, match="one frame's 11 ms on the wire"):
+        _build(tmp_path, staged, doc)
+
+
+def test_the_idle_poll_floor_adds_the_crc_trailer_to_the_payload(tmp_path: Path, src_dir: Path) -> None:
+    # A 50-byte payload and crc16 make a 57-byte frame: 57000 / 5600 bytes a second is 10.2 ms, rounded up to 11.
+    staged = _staged_src(tmp_path, src_dir, "asy_uart_comm.py", "_DEFAULT_PAYLOAD_SIZE = const(48)", "_DEFAULT_PAYLOAD_SIZE = const(50)")
+    doc = with_uart_pair(base_doc())
+    table_at(doc, "instance", -2)["crc"] = table_at(doc, "instance", -1)["crc"] = "crc16"
+    table_at(doc, "bus", "uart1")["baudrate"] = 56000
+    table_at(doc, "bus", "uart1")["poll_idle_ms"] = 10
+    with pytest.raises(BuildError, match="one frame's 11 ms on the wire"):
+        _build(tmp_path, staged, doc)
+
+
+def test_the_idle_poll_floor_counts_the_crc_trailer(tmp_path: Path, src_dir: Path) -> None:
+    # A crc16 frame is 5 + 48 + 2 = 55 bytes: 55000 / 5600 bytes a second is 9.8 ms, rounded up to 10.
+    doc = with_uart_pair(base_doc())
+    table_at(doc, "instance", -2)["crc"] = table_at(doc, "instance", -1)["crc"] = "crc16"
+    table_at(doc, "bus", "uart1")["baudrate"] = 56000
+    table_at(doc, "bus", "uart1")["poll_idle_ms"] = 9
+    with pytest.raises(BuildError, match="one frame's 10 ms on the wire"):
+        _build(tmp_path, src_dir, doc)
+    table_at(doc, "bus", "uart1")["poll_idle_ms"] = 10
+    _build(tmp_path, src_dir, doc)
+
+
 @pytest.mark.parametrize("field", ["rxbuf", "txbuf"])
 @pytest.mark.parametrize("size", [31, 0, 32767])
 def test_a_uart_buffer_outside_the_port_range_is_rejected(tmp_path: Path, src_dir: Path, field: str, size: int) -> None:
@@ -1722,6 +1886,13 @@ def test_module_int_const_reads_a_const_or_a_plain_int_and_names_a_miss(tmp_path
             module_int_const(tmp_path, "m.py", name)
     with pytest.raises(BuildError, match=r"cannot read .*nope\.py"):
         module_int_const(tmp_path, "nope.py", "_A")
+
+
+def test_an_argumentless_const_or_another_call_is_a_named_miss(tmp_path: Path) -> None:
+    (tmp_path / "m.py").write_text("_E = const()\n_G = abs(7)\n_H = int(7)\n", encoding="utf-8")
+    for name in ("_E", "_G", "_H"):
+        with pytest.raises(BuildError, match=f"no longer has a readable int {name}"):
+            module_int_const(tmp_path, "m.py", name)
 
 
 def test_module_float_and_str_consts_read_only_their_own_literal_type(tmp_path: Path) -> None:
@@ -1891,6 +2062,83 @@ def test_the_rx_ring_floor_follows_the_flash_hold_read_from_source(tmp_path: Pat
     assert _at(_build(tmp_path, staged, _ring(with_uart_pair(base_doc()), 1024)).doc, "bus", "uart1", "rx_ring") == 1024
 
 
+def test_a_rx_ring_equal_to_a_power_of_two_need_builds(tmp_path: Path, src_dir: Path) -> None:
+    # At 182860 baud one poll's arrivals are 18286 x 7 // 1000 = 128 bytes: a floor of exactly 128.
+    doc = _ring(with_uart_pair(base_doc()), 128)
+    table_at(doc, "bus", "uart0")["baudrate"] = 182860
+    assert _at(_build(tmp_path, src_dir, doc).doc, "bus", "uart0", "rx_ring") == 128
+
+
+@pytest.mark.parametrize(("baudrate", "floor"), [(142720, 99), (142860, 100)])
+def test_a_rxbuf_at_its_floor_builds(tmp_path: Path, src_dir: Path, baudrate: int, floor: int) -> None:
+    # One poll's arrivals, rounded down: 14272 x 7 = 99904 bytes per 1000 ms is 99, 14286 x 7 = 100002 is 100.
+    doc = with_uart_pair(base_doc())
+    table_at(doc, "bus", "uart0")["baudrate"] = baudrate
+    table_at(doc, "bus", "uart0")["rxbuf"] = floor
+    assert _at(_build(tmp_path, src_dir, doc).doc, "bus", "uart0", "rxbuf") == floor
+    table_at(doc, "bus", "uart0")["rxbuf"] = floor - 1
+    with pytest.raises(BuildError, match=f"rxbuf {floor - 1} is below the {floor} bytes"):
+        _build(tmp_path, src_dir, doc)
+
+
+def test_the_rxbuf_floor_adds_the_poll_wait_to_the_jitter(tmp_path: Path, src_dir: Path) -> None:
+    # poll_wait_ms 4 + 5 ms jitter at 115200 baud: 11520 x 9 // 1000 = 103 bytes.
+    doc = with_uart_pair(base_doc())
+    table_at(doc, "bus", "uart0")["poll_wait_ms"] = 4
+    table_at(doc, "bus", "uart0")["rxbuf"] = 102
+    with pytest.raises(BuildError, match="rxbuf 102 is below the 103 bytes"):
+        _build(tmp_path, src_dir, doc)
+
+
+def test_the_frame_adds_the_crc_trailer_to_header_and_payload(tmp_path: Path, src_dir: Path) -> None:
+    # A 50-byte payload: 5 + 50 + 2 = 57 bytes a crc16 frame, above one poll's 6 bytes at 9600 baud.
+    staged = _staged_src(tmp_path, src_dir, "asy_uart_comm.py", "_DEFAULT_PAYLOAD_SIZE = const(48)", "_DEFAULT_PAYLOAD_SIZE = const(50)")
+    doc = with_uart_pair(base_doc())
+    table_at(doc, "bus", "uart0")["baudrate"] = 9600
+    table_at(doc, "bus", "uart0")["poll_idle_ms"] = 60
+    table_at(doc, "bus", "uart0")["rxbuf"] = 56
+    table_at(doc, "instance", -2)["crc"] = table_at(doc, "instance", -1)["crc"] = "crc16"
+    with pytest.raises(BuildError, match="rxbuf 56 is below the 57 bytes"):
+        _build(tmp_path, staged, doc)
+
+
+def test_a_rx_ring_with_no_two_adjacent_bits_is_still_no_power_of_two(tmp_path: Path, src_dir: Path) -> None:
+    with pytest.raises(BuildError, match=r"rx_ring 640 is not a power of two"):
+        _build(tmp_path, src_dir, _ring(with_uart_pair(base_doc()), 640))
+
+
+def test_the_largest_train_follows_the_chunk_limit_read_from_source(tmp_path: Path, src_dir: Path) -> None:
+    # 128 chunks: a train of 127 payloads of 48 bytes, 6096 bytes.
+    staged = _staged_src(tmp_path, src_dir, "asy_uart_comm.py", "_CHUNKS_MAX = const(0xFF)", "_CHUNKS_MAX = const(128)")
+    doc = with_uart_pair(base_doc())
+    table_at(doc, "instance", -2)["max_transfer_bytes"] = table_at(doc, "instance", -1)["max_transfer_bytes"] = 6096
+    _build(tmp_path, staged, doc)
+    table_at(doc, "instance", -1)["max_transfer_bytes"] = 6097
+    with pytest.raises(BuildError, match=r"6097 is outside 48 … 6096 - .* \(127 chunks\)"):
+        _build(tmp_path, staged, doc)
+
+
+def test_the_rx_ring_floor_spaces_re_initiations_four_timeouts_apart(tmp_path: Path, src_dir: Path) -> None:
+    # A 72 s hold fits 18 re-initiations 4 x 1000 ms apart plus the first frame: 53 x 19 = 1007 bytes, under 1024.
+    staged = _staged_src(tmp_path, src_dir, "asy_uart_comm.py", "_FLASH_HOLD_MAX_MS = const(2129)", "_FLASH_HOLD_MAX_MS = const(72000)")
+    assert _at(_build(tmp_path, staged, _ring(with_uart_pair(base_doc()), 1024)).doc, "bus", "uart0", "rx_ring") == 1024
+
+
+def test_a_need_one_past_a_power_of_two_doubles_the_rx_ring_floor(tmp_path: Path, src_dir: Path) -> None:
+    # At 184290 baud one poll's arrivals are 18429 x 7 // 1000 = 129 bytes: the floor is 256, not 128.
+    doc = _ring(with_uart_pair(base_doc()), 128)
+    table_at(doc, "bus", "uart0")["baudrate"] = 184290
+    with pytest.raises(BuildError, match="rx_ring 128 is below the 256-byte floor"):
+        _build(tmp_path, src_dir, doc)
+
+
+def test_the_rx_ring_floor_counts_the_first_frame_beside_the_re_initiations(tmp_path: Path, src_dir: Path) -> None:
+    # A 36 s hold fits nine re-initiations plus the first frame: 53 x 10 = 530 bytes, one past 512.
+    staged = _staged_src(tmp_path, src_dir, "asy_uart_comm.py", "_FLASH_HOLD_MAX_MS = const(2129)", "_FLASH_HOLD_MAX_MS = const(36000)")
+    with pytest.raises(BuildError, match="rx_ring 512 is below the 1024-byte floor"):
+        _build(tmp_path, staged, _ring(with_uart_pair(base_doc()), 512))
+
+
 def test_an_unstated_rx_ring_is_read_from_the_driver_source(tmp_path: Path, src_dir: Path) -> None:
     staged = _staged_src(tmp_path, src_dir, "asy_uart_driver.py", "rx_ring: int = 512,", "rx_ring: int = 64,")
     with pytest.raises(BuildError, match="rx_ring 64 is below the 128-byte floor") as info:
@@ -1908,6 +2156,13 @@ def test_a_uart_transfer_cap_outside_its_range_is_rejected(tmp_path: Path, src_d
     with pytest.raises(BuildError, match=rf"uart_link_resp\.max_transfer_bytes {cap} is outside 48 … 12192") as info:
         _build(tmp_path, src_dir, doc)
     assert (info.value.rule, info.value.field, info.value.instance) == ("instance.uart-transfer-cap", "max_transfer_bytes", "uart_link_resp")
+
+
+def test_the_transfer_cap_message_names_the_largest_train_in_chunks(tmp_path: Path, src_dir: Path) -> None:
+    doc = with_uart_pair(base_doc())
+    table_at(doc, "instance", -1)["max_transfer_bytes"] = 12193
+    with pytest.raises(BuildError, match=r"at most the protocol's largest train \(254 chunks\)"):
+        _build(tmp_path, src_dir, doc)
 
 
 @pytest.mark.parametrize("cap", [48, 12192])
@@ -2023,6 +2278,30 @@ def test_uart_link_invalid_role_value_rejected(tmp_path: Path, src_dir: Path) ->
         _build(tmp_path, src_dir, doc)
 
 
+def test_the_pair_check_matches_each_role_exactly(tmp_path: Path, src_dir: Path) -> None:
+    # Role strings are read from source, so an initiator string sorting after the responder's still counts once.
+    staged = _staged_src(tmp_path, src_dir, "asy_uart_comm.py", 'ROLE_INITIATOR = const("initiator")', 'ROLE_INITIATOR = const("zz_initiator")')
+    doc = with_uart_pair(base_doc())
+    table_at(doc, "instance", -2)["role"] = "zz_initiator"
+    assert [s.fields["role"] for s in _build(tmp_path, staged, doc).instances.values() if s.driver == "uart_link"] == ["zz_initiator", "responder"]
+
+
+def test_two_initiators_beside_one_responder_are_refused(tmp_path: Path, src_dir: Path) -> None:
+    doc = with_uart_pair(base_doc())
+    array_at(doc, "instance").append({"driver": "uart_link", "name_ext": "init2", "bus": "uart0", "role": "initiator"})
+    with pytest.raises(BuildError, match=r"found 2 initiator\(s\)") as info:
+        _build(tmp_path, src_dir, doc)
+    assert info.value.rule == "instance.uart-link-pair"
+
+
+def test_uart_link_role_fix_names_both_roles(tmp_path: Path, src_dir: Path) -> None:
+    doc = with_uart_pair(base_doc())
+    table_at(doc, "instance", -1)["role"] = "peer"
+    with pytest.raises(BuildError) as info:
+        _build(tmp_path, src_dir, doc)
+    assert info.value.fix == "set role to 'initiator' or 'responder'"
+
+
 # ---------------------------------------------------------------------------
 # [device].max_connections / backlog, and the firmware ceiling they must fit under
 # (SPECIFICATION.md Parts H.7 and B.14.2)
@@ -2059,6 +2338,13 @@ def test_a_max_connections_leaving_fewer_than_three_spare_pcbs_is_rejected(tmp_p
         _build(tmp_path, src_dir, doc)
 
 
+def test_a_max_connections_of_one_builds(tmp_path: Path, src_dir: Path) -> None:
+    doc = base_doc()
+    table_at(doc, "device")["max_connections"] = 1
+    assert device_max_connections(write_doc(tmp_path, "one", doc), src_dir) == 1
+    _build(tmp_path, src_dir, doc)
+
+
 def test_a_max_connections_below_one_is_rejected(tmp_path: Path, src_dir: Path) -> None:
     doc = base_doc()
     table_at(doc, "device")["max_connections"] = 0
@@ -2092,8 +2378,9 @@ def test_a_backlog_above_one_over_max_connections_is_rejected(tmp_path: Path, sr
     table_at(doc, "device")["backlog"] = 4
     _build(tmp_path, src_dir, doc)
     table_at(doc, "device")["backlog"] = 5
-    with pytest.raises(BuildError, match=r"above max_connections \+ 1 \(4\)"):
+    with pytest.raises(BuildError, match=r"above max_connections \+ 1 \(4\)") as info:
         _build(tmp_path, src_dir, doc)
+    assert info.value.fix == "set backlog to at most 4, or leave it out"
 
 
 @pytest.mark.parametrize(
@@ -2183,6 +2470,16 @@ def test_init_int_default_reads_the_named_class_in_the_named_file_only(tmp_path:
         init_int_default(tmp_path, "asy_ntp_client.py", "Missing", "retry_s")
     with pytest.raises(BuildError, match=r"cannot read .*nope\.py to resolve NTPClient's own retry_s default"):
         init_int_default(tmp_path, "nope.py", "NTPClient", "retry_s")
+
+
+def test_init_int_default_skips_a_class_whose_name_sorts_first(tmp_path: Path) -> None:
+    (tmp_path / "m.py").write_text("class Early:\n    def __init__(self, retry_s=99): ...\n\nclass NTPClient:\n    def __init__(self, retry_s=10): ...\n", encoding="utf-8")
+    assert init_int_default(tmp_path, "m.py", "NTPClient", "retry_s") == 10
+
+
+def test_init_int_default_reads_only_the_init_method(tmp_path: Path) -> None:
+    (tmp_path / "m.py").write_text("class NTPClient:\n    def again(self, retry_s=99): ...\n\n    def __init__(self, retry_s=10): ...\n", encoding="utf-8")
+    assert init_int_default(tmp_path, "m.py", "NTPClient", "retry_s") == 10
 
 
 @pytest.mark.parametrize("content", [None, "class WebserverService(:\n"])
