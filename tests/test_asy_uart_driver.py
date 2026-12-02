@@ -3344,6 +3344,67 @@ def test_a_ring_stop_changes_only_the_data_channels_chain_field() -> None:
     assert after["chain_to"] == data.channel
 
 
+def test_a_ring_stop_starts_no_transfer() -> None:
+    uart = _make_uart()
+    fake(uart).feed_rx(b"abc")
+    data = uart._rx_dma
+    assert data is not None
+    count = data.count
+    assert uart.deinit() is True
+    assert data.count == count
+
+
+def test_a_line_holding_control_bytes_is_cut_only_at_its_lf() -> None:
+    uart = _make_uart()
+    fake(uart).feed_rx(b"a\t\x00b\nc")
+
+    async def scenario() -> bytes | None:
+        async with uart:
+            return await uart.readline(timeout_ms=_DATA_TIMEOUT_MS)
+
+    assert run(scenario()) == b"a\t\x00b\n"
+
+
+def test_a_zero_timeout_readiness_wait_polls_at_the_idle_rate() -> None:
+    uart = _make_uart(poll_wait_ms=_FAST_POLL_WAIT_MS, poll_idle_ms=_IDLE_POLL_MS)
+    levels = [0, 1]
+    uart._rx_level = lambda: levels.pop(0) if len(levels) > 1 else levels[0]  # type: ignore[method-assign]
+
+    async def scenario() -> int:
+        async with uart:
+            clock = asy_uart_driver.time
+            t0 = clock.ticks_ms()
+            assert await uart.ready(select.POLLIN, timeout_ms=0) is True
+            return clock.ticks_diff(clock.ticks_ms(), t0)
+
+    with PollRoundClock():
+        assert run(scenario()) >= _IDLE_POLL_MS
+
+
+def test_a_receive_error_makes_a_bounded_wait_ready_at_once() -> None:
+    uart = _make_uart(poll_wait_ms=_IDLE_POLL_MS)
+    plant_rx_errors(uart, _RSR_OE)
+
+    async def scenario() -> int:
+        async with uart:
+            clock = asy_uart_driver.time
+            t0 = clock.ticks_ms()
+            assert await uart.ready(select.POLLIN, timeout_ms=1000) is True
+            return clock.ticks_diff(clock.ticks_ms(), t0)
+
+    with PollRoundClock():
+        assert run(scenario()) < _IDLE_POLL_MS
+
+
+def test_a_lap_on_a_lines_third_piece_counts_the_two_pieces_before_it() -> None:
+    uart = _make_uart()
+    fake(uart).feed_rx(b"abcd\n")
+    _lap_on_copy(uart, 3)
+    before = uart.discarded_bytes
+    assert run(_failed_then_next(uart, "line")) == (None, b"wxyz")
+    assert uart.discarded_bytes == before + 4
+
+
 if __name__ == "__main__":
     import microtest
 
