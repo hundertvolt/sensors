@@ -7825,4 +7825,130 @@ original = "@functools.lru_cache(maxsize=1024)"
 mutated = "# themselves, so every family and device scanning one unchanged driver pays once."
 reason = "a pure function: without its cache every call computes the same result again"
 
+[[equivalent]]
+module = "buildgen/api_reference.py"
+function = "_route_groups"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if method == \"GET\" and group[\"key\"] == _ERRCOUNT_GROUP:"
+mutated = "if method <= \"GET\" and group[\"key\"] == _ERRCOUNT_GROUP:"
+before = "if method"
+reason = "method is GET or PUT, and only GET sorts <= GET"
+
+[[equivalent]]
+module = "buildgen/api_reference.py"
+function = "_route_groups"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "wanted = [field for field in fields if not field.get(\"dispatch\") and not (field.get(\"alwaysExecuted\") and field[\"kind\"] == \"toggle\")] if method == \"GET\" else [field for field in fields if field[\"kind\"] != \"readonly\"]"
+mutated = "wanted = [field for field in fields if not field.get(\"dispatch\") and not (field.get(\"alwaysExecuted\") and field[\"kind\"] == \"toggle\")] if method <= \"GET\" else [field for field in fields if field[\"kind\"] != \"readonly\"]"
+before = "wanted = [field for field in fields if not field.get(\"dispatch\") and not (field.get(\"alwaysExecuted\") and field[\"kind\"] == \"toggle\")] if method"
+reason = "method is GET or PUT, and only GET sorts <= GET"
+
+[[equivalent]]
+module = "buildgen/api_reference.py"
+function = "_route_groups"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "if method == \"GET\" and group[\"key\"] == _ERRCOUNT_GROUP:"
+mutated = "if method == \"GET\" and group[\"key\"] >= _ERRCOUNT_GROUP:"
+before = "if method == \"GET\" and group[\"key\"]"
+reason = "the errcount-kind groups are errcount and dnsErrors, and dnsErrors sorts before errcount"
+
+[[equivalent]]
+module = "buildgen/api_reference.py"
+function = "_route_groups"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "wanted = [field for field in fields if not field.get(\"dispatch\") and not (field.get(\"alwaysExecuted\") and field[\"kind\"] == \"toggle\")] if method == \"GET\" else [field for field in fields if field[\"kind\"] != \"readonly\"]"
+mutated = "wanted = [field for field in fields if not field.get(\"dispatch\") and not (field.get(\"alwaysExecuted\") and field[\"kind\"] >= \"toggle\")] if method == \"GET\" else [field for field in fields if field[\"kind\"] != \"readonly\"]"
+before = "wanted = [field for field in fields if not field.get(\"dispatch\") and not (field.get(\"alwaysExecuted\") and field[\"kind\"]"
+reason = "web_tag admits five kinds, and none sorts after toggle"
+
+[[equivalent]]
+module = "buildgen/api_reference.py"
+function = "generate_api_reference"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "if any(spec.driver == \"uart_link\" for spec in model.instances.values()):"
+mutated = "if any(spec.driver >= \"uart_link\" for spec in model.instances.values()):"
+before = "if any(spec.driver"
+reason = "uart_link sorts last of buildspec's eight drivers"
+
+[[equivalent]]
+module = "buildgen/api_reference.py"
+function = "_module_literal"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if not any(isinstance(target, ast.Name) and target.id == name for target in targets):"
+mutated = "if not any(isinstance(target, ast.Name) and target.id is name for target in targets):"
+before = "if not any(isinstance(target, ast.Name) and target.id"
+reason = "target.id is a parsed identifier, interned by CPython's parser, and every caller passes a literal name, interned too"
+
+[[equivalent]]
+module = "buildgen/api_reference.py"
+function = "_module_literal"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if isinstance(value, ast.Call) and isinstance(value.func, ast.Name) and value.func.id == \"const\" and len(value.args) == 1:"
+mutated = "if isinstance(value, ast.Call) and isinstance(value.func, ast.Name) and value.func.id is \"const\" and len(value.args) == 1:"
+before = "if isinstance(value, ast.Call) and isinstance(value.func, ast.Name) and value.func.id"
+reason = "value.func.id is a parsed identifier, interned by CPython's parser like the literal"
+
+[[equivalent]]
+module = "buildgen/api_reference.py"
+function = "_read_routes"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if not (isinstance(row, tuple) and len(row) == _ROUTE_ROW_LEN and all(isinstance(part, str) for part in row) and row[0] in _METHODS and row[1].startswith(\"/\")):"
+mutated = "if not (isinstance(row, tuple) and len(row) is _ROUTE_ROW_LEN and all(isinstance(part, str) for part in row) and row[0] in _METHODS and row[1].startswith(\"/\")):"
+before = "if not (isinstance(row, tuple) and len(row)"
+reason = "row lengths are small ints, which CPython caches"
+
+[[equivalent]]
+module = "buildgen/api_reference.py"
+function = "_route_groups"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if group.get(\"kind\") == \"errcount\":"
+mutated = "if group.get(\"kind\") is \"errcount\":"
+before = "if group.get(\"kind\")"
+reason = "the definitions build this kind from the literal errcount, interned like this one"
+
+[[equivalent]]
+module = "buildgen/api_reference.py"
+function = "_route_groups"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if method == \"GET\" and group[\"key\"] == _ERRCOUNT_GROUP:"
+mutated = "if method == \"GET\" and group[\"key\"] is _ERRCOUNT_GROUP:"
+before = "if method == \"GET\" and group[\"key\"]"
+reason = "the definitions build this key from the literal errcount, interned like _ERRCOUNT_GROUP"
+
+[[equivalent]]
+module = "buildgen/api_reference.py"
+function = "generate_api_reference"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "errcount_groups += [(group[\"key\"], _items(group[\"modules\"], \"modules\", model.device)) for group in _items(section[\"groups\"], \"groups\", model.device) if group.get(\"kind\") == \"errcount\"]"
+mutated = "errcount_groups += [(group[\"key\"], _items(group[\"modules\"], \"modules\", model.device)) for group in _items(section[\"groups\"], \"groups\", model.device) if group.get(\"kind\") is \"errcount\"]"
+before = "errcount_groups += [(group[\"key\"], _items(group[\"modules\"], \"modules\", model.device)) for group in _items(section[\"groups\"], \"groups\", model.device) if group.get(\"kind\")"
+reason = "the definitions build this kind from the literal errcount, interned like this one"
+
+[[equivalent]]
+module = "buildgen/api_reference.py"
+function = "generate_api_reference"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "for _key, modules in sorted(errcount_groups, key=lambda key_modules: key_modules[0] != _ERRCOUNT_GROUP):"
+mutated = "for _key, modules in sorted(errcount_groups, key=lambda key_modules: key_modules[0] < _ERRCOUNT_GROUP):"
+before = "for _key, modules in sorted(errcount_groups, key=lambda key_modules: key_modules[0]"
+reason = "the errcount-kind groups are errcount and dnsErrors: both keys sort the two the same way"
+
+[[equivalent]]
+module = "buildgen/api_reference.py"
+function = "generate_api_reference"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "for _key, modules in sorted(errcount_groups, key=lambda key_modules: key_modules[0] != _ERRCOUNT_GROUP):"
+mutated = "for _key, modules in sorted(errcount_groups, key=lambda key_modules: key_modules[0] is not _ERRCOUNT_GROUP):"
+before = "for _key, modules in sorted(errcount_groups, key=lambda key_modules: key_modules[0]"
+reason = "the definitions build the errcount key from the literal errcount, interned like _ERRCOUNT_GROUP"
+
+[[equivalent]]
+module = "buildgen/api_reference.py"
+function = "_module_literal"
+operator = "core/NumberReplacer"
+original = "value = value.args[0]"
+mutated = "value = value.args[ -1]"
+before = "value = value.args["
+reason = "the line before checks len(value.args) == 1, so the last argument is the first"
+
 # ---- drivers lane ----
