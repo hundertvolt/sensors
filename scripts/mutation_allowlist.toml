@@ -8151,4 +8151,2559 @@ reason = "small ints compare by identity in MicroPython"
 
 # ---- buildgen lane ----
 
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "_check_all_buses_used"
+operator = "core/ReplaceBinaryOperator_Sub_BitXor"
+original = "orphans = set(buses) - used"
+mutated = "orphans = set(buses) ^ used"
+before = "orphans = set(buses)"
+reason = "used is a subset of buses: _check_instance_bus refuses an undeclared bus and the unknown-field check a bus field on any other driver, both earlier"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "_check_default_provider_params"
+operator = "core/ReplaceBinaryOperator_Sub_BitXor"
+original = "given = set(value) - {\"default\"}"
+mutated = "given = set(value) ^ {\"default\"}"
+before = "given = set(value)"
+reason = "every caller passes a default sub-table, so default is in value and ^ removes it as - does"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "init_int_default"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "pairs: list[tuple[ast.arg, ast.expr | None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=True))"
+mutated = "pairs: list[tuple[ast.arg, ast.expr + None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=True))"
+before = "pairs: list[tuple[ast.arg, ast.expr"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "init_int_default"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "pairs: list[tuple[ast.arg, ast.expr | None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=True))"
+mutated = "pairs: list[tuple[ast.arg, ast.expr - None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=True))"
+before = "pairs: list[tuple[ast.arg, ast.expr"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "init_int_default"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "pairs: list[tuple[ast.arg, ast.expr | None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=True))"
+mutated = "pairs: list[tuple[ast.arg, ast.expr * None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=True))"
+before = "pairs: list[tuple[ast.arg, ast.expr"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "init_int_default"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "pairs: list[tuple[ast.arg, ast.expr | None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=True))"
+mutated = "pairs: list[tuple[ast.arg, ast.expr / None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=True))"
+before = "pairs: list[tuple[ast.arg, ast.expr"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "init_int_default"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "pairs: list[tuple[ast.arg, ast.expr | None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=True))"
+mutated = "pairs: list[tuple[ast.arg, ast.expr // None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=True))"
+before = "pairs: list[tuple[ast.arg, ast.expr"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "init_int_default"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "pairs: list[tuple[ast.arg, ast.expr | None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=True))"
+mutated = "pairs: list[tuple[ast.arg, ast.expr % None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=True))"
+before = "pairs: list[tuple[ast.arg, ast.expr"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "init_int_default"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "pairs: list[tuple[ast.arg, ast.expr | None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=True))"
+mutated = "pairs: list[tuple[ast.arg, ast.expr ** None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=True))"
+before = "pairs: list[tuple[ast.arg, ast.expr"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "init_int_default"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "pairs: list[tuple[ast.arg, ast.expr | None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=True))"
+mutated = "pairs: list[tuple[ast.arg, ast.expr >> None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=True))"
+before = "pairs: list[tuple[ast.arg, ast.expr"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "init_int_default"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "pairs: list[tuple[ast.arg, ast.expr | None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=True))"
+mutated = "pairs: list[tuple[ast.arg, ast.expr << None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=True))"
+before = "pairs: list[tuple[ast.arg, ast.expr"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "init_int_default"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "pairs: list[tuple[ast.arg, ast.expr | None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=True))"
+mutated = "pairs: list[tuple[ast.arg, ast.expr & None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=True))"
+before = "pairs: list[tuple[ast.arg, ast.expr"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "\"i2c\": frozenset(_BUS_WIRE_FIELDS[\"i2c\"]) | {\"frequency\", \"timeout\"},"
+mutated = "\"i2c\": frozenset(_BUS_WIRE_FIELDS[\"i2c\"]) ^ {\"frequency\", \"timeout\"},"
+before = "\"i2c\": frozenset(_BUS_WIRE_FIELDS[\"i2c\"])"
+reason = "the i2c wire fields (scl_pin, sda_pin) and frequency/timeout are disjoint, so ^ is |"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "\"uart\": frozenset(_BUS_WIRE_FIELDS[\"uart\"]) | {\"baudrate\", \"rxbuf\", \"txbuf\", \"rx_ring\", \"poll_wait_ms\", \"poll_idle_ms\"},"
+mutated = "\"uart\": frozenset(_BUS_WIRE_FIELDS[\"uart\"]) ^ {\"baudrate\", \"rxbuf\", \"txbuf\", \"rx_ring\", \"poll_wait_ms\", \"poll_idle_ms\"},"
+before = "\"uart\": frozenset(_BUS_WIRE_FIELDS[\"uart\"])"
+reason = "the uart wire fields (tx_pin, rx_pin) and the six link knobs are disjoint, so ^ is |"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "_ALLOWED_DEVICE_FIELDS = frozenset(_REQUIRED_DEVICE_FIELDS) | frozenset(_OPTIONAL_DEVICE_INT_FIELDS) | {\"wiring\", \"hardware_family\", \"bench\"}"
+mutated = "_ALLOWED_DEVICE_FIELDS = frozenset(_REQUIRED_DEVICE_FIELDS) ^ frozenset(_OPTIONAL_DEVICE_INT_FIELDS) | {\"wiring\", \"hardware_family\", \"bench\"}"
+before = "_ALLOWED_DEVICE_FIELDS = frozenset(_REQUIRED_DEVICE_FIELDS)"
+reason = "the required, optional-int and wiring/hardware_family/bench field sets are pairwise disjoint, so ^ is |"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "_ALLOWED_DEVICE_FIELDS = frozenset(_REQUIRED_DEVICE_FIELDS) | frozenset(_OPTIONAL_DEVICE_INT_FIELDS) | {\"wiring\", \"hardware_family\", \"bench\"}"
+mutated = "_ALLOWED_DEVICE_FIELDS = frozenset(_REQUIRED_DEVICE_FIELDS) | frozenset(_OPTIONAL_DEVICE_INT_FIELDS) ^ {\"wiring\", \"hardware_family\", \"bench\"}"
+before = "_ALLOWED_DEVICE_FIELDS = frozenset(_REQUIRED_DEVICE_FIELDS) | frozenset(_OPTIONAL_DEVICE_INT_FIELDS)"
+reason = "the required, optional-int and wiring/hardware_family/bench field sets are pairwise disjoint, so ^ is |"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "init_int_default"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "pairs: list[tuple[ast.arg, ast.expr | None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=True))"
+mutated = "pairs: list[tuple[ast.arg, ast.expr ^ None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=True))"
+before = "pairs: list[tuple[ast.arg, ast.expr"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "_check_bus_tables"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if kind == \"i2c\":"
+mutated = "if kind <= \"i2c\":"
+before = "if kind"
+reason = "kind is i2c, spi or uart (_VALID_BUS_IDS), and only i2c sorts <= i2c"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "_check_default_selection"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if wf.mode == \"attr\" and not default_class_defines_attr(class_node, wf.target):"
+mutated = "if wf.mode <= \"attr\" and not default_class_defines_attr(class_node, wf.target):"
+before = "if wf.mode"
+reason = "wiring's tag pattern admits only kwarg or attr, and only attr sorts <= attr"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "_check_bus_tables"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "if kind == \"uart\":"
+mutated = "if kind >= \"uart\":"
+before = "if kind"
+reason = "kind is i2c, spi or uart (_VALID_BUS_IDS), and only uart sorts >= uart"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "_check_required_fields"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "if spec.driver == \"uart_link\":"
+mutated = "if spec.driver >= \"uart_link\":"
+before = "if spec.driver"
+reason = "the same loop refuses a driver outside buildspec's eight first, and uart_link sorts last of them"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "_uart_links"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "return [spec for spec in model.instances.values() if spec.driver == \"uart_link\"]"
+mutated = "return [spec for spec in model.instances.values() if spec.driver >= \"uart_link\"]"
+before = "return [spec for spec in model.instances.values() if spec.driver"
+reason = "an instance's driver is one of buildspec's eight (others are refused before any caller), and uart_link sorts last of them"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "_check_bus_tables"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if kind == \"i2c\":"
+mutated = "if kind is \"i2c\":"
+before = "if kind"
+reason = "kind is a _VALID_BUS_IDS literal value; CPython interns it and this identifier-like literal, so is agrees with =="
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "_check_bus_tables"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if kind == \"uart\":"
+mutated = "if kind is \"uart\":"
+before = "if kind"
+reason = "kind is a _VALID_BUS_IDS literal value; CPython interns it and this identifier-like literal, so is agrees with =="
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "_module_const"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if isinstance(value, ast.Call) and isinstance(value.func, ast.Name) and value.func.id == \"const\" and len(value.args) == 1:"
+mutated = "if isinstance(value, ast.Call) and isinstance(value.func, ast.Name) and value.func.id is \"const\" and len(value.args) == 1:"
+before = "if isinstance(value, ast.Call) and isinstance(value.func, ast.Name) and value.func.id"
+reason = "value.func.id is a parsed identifier, interned by CPython's parser like the literal"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "init_int_default"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "for cls in (n for n in ast.walk(tree) if isinstance(n, ast.ClassDef) and n.name == class_name):"
+mutated = "for cls in (n for n in ast.walk(tree) if isinstance(n, ast.ClassDef) and n.name is class_name):"
+before = "for cls in (n for n in ast.walk(tree) if isinstance(n, ast.ClassDef) and n.name"
+reason = "n.name is a parsed identifier, interned by CPython's parser, and every caller passes a literal class name, interned too"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "init_int_default"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "for fn in (n for n in cls.body if isinstance(n, ast.FunctionDef) and n.name == \"__init__\"):"
+mutated = "for fn in (n for n in cls.body if isinstance(n, ast.FunctionDef) and n.name is \"__init__\"):"
+before = "for fn in (n for n in cls.body if isinstance(n, ast.FunctionDef) and n.name"
+reason = "n.name is a parsed identifier, interned by CPython's parser like the literal"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "init_int_default"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if arg.arg == name and isinstance(default, ast.Constant) and _is_int(default.value):"
+mutated = "if arg.arg is name and isinstance(default, ast.Constant) and _is_int(default.value):"
+before = "if arg.arg"
+reason = "arg.arg is a parsed identifier, interned by CPython's parser, and every caller passes a literal name, interned too"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "_check_bus_tables"
+operator = "core/ReplaceComparisonOperator_NotEq_Gt"
+original = "if kind != \"i2c\" and \"frequency\" in bus_table:"
+mutated = "if kind > \"i2c\" and \"frequency\" in bus_table:"
+before = "if kind"
+reason = "kind is i2c, spi or uart (_VALID_BUS_IDS); spi and uart both sort after i2c"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "_check_bus_pin_role"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if actual_role != expected_role:"
+mutated = "if actual_role is not expected_role:"
+before = "if actual_role"
+reason = "both roles are literals of pico_gpio's _TABLE_279 and validate's _BUS_PIN_ROLE, interned by CPython"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "_check_bus_tables"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if kind != \"i2c\" and \"frequency\" in bus_table:"
+mutated = "if kind is not \"i2c\" and \"frequency\" in bus_table:"
+before = "if kind"
+reason = "kind is a _VALID_BUS_IDS literal value; CPython interns it and this identifier-like literal, so is not agrees with !="
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "_check_instance_bus"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if actual_kind != expected_kind:"
+mutated = "if actual_kind is not expected_kind:"
+before = "if actual_kind"
+reason = "both kinds are literal values of _VALID_BUS_IDS and BUS_KIND_BY_DRIVER, interned by CPython"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "_check_address_collisions"
+operator = "core/ReplaceComparisonOperator_Gt_NotEq"
+original = "if len(labels) > 1:"
+mutated = "if len(labels) != 1:"
+before = "if len(labels)"
+reason = "each labels list is created by setdefault and appended to at once, so it is never empty and != 1 is > 1"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "_check_warn_catalog"
+operator = "core/ReplaceComparisonOperator_Gt_NotEq"
+original = "clashes = sorted({name for name in names if names.count(name) > 1} | (set(names) & set(extract_field_schemas(source_path, device=model.device, instance_label=spec.label))))"
+mutated = "clashes = sorted({name for name in names if names.count(name) != 1} | (set(names) & set(extract_field_schemas(source_path, device=model.device, instance_label=spec.label))))"
+before = "clashes = sorted({name for name in names if names.count(name)"
+reason = "every name is drawn from names, so its count is at least 1 and != 1 is > 1"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "_check_bus_pin_role"
+operator = "core/ReplaceComparisonOperator_Is_Eq"
+original = "kind = \"I2C\" if role_table is I2C_ROLE else \"SPI\" if role_table is SPI_ROLE else \"UART\""
+mutated = "kind = \"I2C\" if role_table == I2C_ROLE else \"SPI\" if role_table is SPI_ROLE else \"UART\""
+before = "kind = \"I2C\" if role_table"
+reason = "role_table is one of I2C_ROLE, SPI_ROLE, UART_ROLE, three pairwise unequal dicts, so == picks the same one as is"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "_check_bus_pin_role"
+operator = "core/ReplaceComparisonOperator_Is_Eq"
+original = "kind = \"I2C\" if role_table is I2C_ROLE else \"SPI\" if role_table is SPI_ROLE else \"UART\""
+mutated = "kind = \"I2C\" if role_table is I2C_ROLE else \"SPI\" if role_table == SPI_ROLE else \"UART\""
+before = "kind = \"I2C\" if role_table is I2C_ROLE else \"SPI\" if role_table"
+reason = "role_table is one of I2C_ROLE, SPI_ROLE, UART_ROLE, three pairwise unequal dicts, so == picks the same one as is"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "_module_const"
+operator = "core/ReplaceComparisonOperator_Is_Eq"
+original = "if isinstance(value, ast.Constant) and type(value.value) is kind and isinstance(value.value, kind):"
+mutated = "if isinstance(value, ast.Constant) and type(value.value) == kind and isinstance(value.value, kind):"
+before = "if isinstance(value, ast.Constant) and type(value.value)"
+reason = "type objects compare by identity, so == is is"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "init_int_default"
+operator = "core/ReplaceTrueWithFalse"
+original = "pairs: list[tuple[ast.arg, ast.expr | None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=True))"
+mutated = "pairs: list[tuple[ast.arg, ast.expr | None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=False))"
+before = "pairs: list[tuple[ast.arg, ast.expr | None]] = list(zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict="
+reason = "the AST keeps one kw_defaults entry (None for none) per keyword-only argument, so the lengths always agree"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "init_int_default"
+operator = "core/ReplaceTrueWithFalse"
+original = "pairs += list(zip(positional, fn.args.defaults, strict=True))"
+mutated = "pairs += list(zip(positional, fn.args.defaults, strict=False))"
+before = "pairs += list(zip(positional, fn.args.defaults, strict="
+reason = "positional is sliced to exactly len(fn.args.defaults), so the lengths always agree"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "_check_uart_link_receive"
+operator = "core/NumberReplacer"
+original = "if ring & (ring - 1):"
+mutated = "if ring & (ring - 2):"
+before = "if ring & (ring -"
+reason = "ring & (ring - 2) is zero exactly for the powers of two over 2..32768 (checked by enumeration), the range the check before admits"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "_module_const"
+operator = "core/NumberReplacer"
+original = "value = value.args[0]"
+mutated = "value = value.args[ -1]"
+before = "value = value.args["
+reason = "the line before checks len(value.args) == 1, so the last argument is the first"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "generate_boot_entry_source"
+operator = "core/ReplaceBinaryOperator_Mul_Div"
+original = "def generate_boot_entry_source(device: str, *, autostart: bool = True) -> str:"
+mutated = "def generate_boot_entry_source(device: str, /, autostart: bool = True) -> str:"
+before = "def generate_boot_entry_source(device: str,"
+reason = "the keyword-only marker made positional-only: every caller passes autostart by keyword or not at all"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "generate_module_source"
+operator = "core/ReplaceBinaryOperator_Mul_Div"
+original = "def generate_module_source(model: DeviceModel, construction_order: \"list[str | tuple[str, str]]\", build_date: str, src_dir: Path, *, test_overrides: \"tuple[str, ...]\" = ()) -> str:"
+mutated = "def generate_module_source(model: DeviceModel, construction_order: \"list[str | tuple[str, str]]\", build_date: str, src_dir: Path, /, test_overrides: \"tuple[str, ...]\" = ()) -> str:"
+before = "def generate_module_source(model: DeviceModel, construction_order: \"list[str | tuple[str, str]]\", build_date: str, src_dir: Path,"
+reason = "the keyword-only marker made positional-only: every caller passes test_overrides by keyword or not at all"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_bus_crc_class"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "links = [s for s in model.instances.values() if s.driver == \"uart_link\" and s.fields.get(\"bus\") == bus_id]"
+mutated = "links = [s for s in model.instances.values() if s.driver <= \"uart_link\" and s.fields.get(\"bus\") == bus_id]"
+before = "links = [s for s in model.instances.values() if s.driver"
+reason = "no other driver may state a crc field, so another instance on the bus yields mode none and None, as no link does"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_emit_build_system"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if spec.driver == \"fram\" and var in ctx.log_vars:"
+mutated = "if spec.driver <= \"fram\" and var in ctx.log_vars:"
+before = "if spec.driver"
+reason = "ctx.log_vars holds only FRAM instance variables (fram_target resolves to a fram), so the var test alone selects fram"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_emit_build_system"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "(ctx.instance_var(n) for n in construction_order if isinstance(n, tuple) and instances[n].driver == \"uart_link\" and instances[n].fields.get(\"role\") == \"initiator\"),"
+mutated = "(ctx.instance_var(n) for n in construction_order if isinstance(n, tuple) and instances[n].driver <= \"uart_link\" and instances[n].fields.get(\"role\") == \"initiator\"),"
+before = "(ctx.instance_var(n) for n in construction_order if isinstance(n, tuple) and instances[n].driver"
+reason = "only uart_link may state a role field, so the role test alone selects a uart_link"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_emit_build_system"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "(ctx.instance_var(n) for n in construction_order if isinstance(n, tuple) and instances[n].driver == \"uart_link\" and instances[n].fields.get(\"role\") == \"initiator\"),"
+mutated = "(ctx.instance_var(n) for n in construction_order if isinstance(n, tuple) and instances[n].driver == \"uart_link\" and instances[n].fields.get(\"role\") <= \"initiator\"),"
+before = "(ctx.instance_var(n) for n in construction_order if isinstance(n, tuple) and instances[n].driver == \"uart_link\" and instances[n].fields.get(\"role\")"
+reason = "role is initiator or responder (validated), and responder sorts after initiator"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_emit_webserver"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "lines.append(f\"            reset_refusals=({', '.join(refusals)}{',' if len(refusals) == 1 else ''}),\")"
+mutated = "lines.append(f\"            reset_refusals=({', '.join(refusals)}{',' if len(refusals) <= 1 else ''}),\")"
+before = "lines.append(f\"            reset_refusals=({', '.join(refusals)}{',' if len(refusals)"
+reason = "refusals always holds sysfunct.is_reset_decided, so its length is never 0"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_settings_group_lines"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "keys = \"(\" + \", \".join(f'\"{name}\"' for name in fields) + (\",\" if len(fields) == 1 else \"\") + \")\""
+mutated = "keys = \"(\" + \", \".join(f'\"{name}\"' for name in fields) + (\",\" if len(fields) <= 1 else \"\") + \")\""
+before = "keys = \"(\" + \", \".join(f'\"{name}\"' for name in fields) + (\",\" if len(fields)"
+reason = "every SETTINGS_GROUPS row has at least one field, so its length is never 0"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_tuple"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "return \"(\" + \", \".join(items) + (\",\" if len(items) == 1 else \"\") + \")\""
+mutated = "return \"(\" + \", \".join(items) + (\",\" if len(items) <= 1 else \"\") + \")\""
+before = "return \"(\" + \", \".join(items) + (\",\" if len(items)"
+reason = "both callers pass non-empty lists (module names start with conn and ntp; the trigger order is guarded), so the length is never 0"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "generate_module_source"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "sensor_specs = sorted((s for s in instances.values() if s.driver_info and s.driver_info.kind == \"sensor\"), key=lambda s: order_position[s.key])"
+mutated = "sensor_specs = sorted((s for s in instances.values() if s.driver_info and s.driver_info.kind <= \"sensor\"), key=lambda s: order_position[s.key])"
+before = "sensor_specs = sorted((s for s in instances.values() if s.driver_info and s.driver_info.kind"
+reason = "a driver's kind is sensor or service, and service sorts after sensor"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_Ctx.wiring_expr"
+operator = "core/ReplaceComparisonOperator_Eq_Gt"
+original = "return provider_expr if wf.mode == \"kwarg\" else f\"{provider_expr}.{wf.target}\""
+mutated = "return provider_expr if wf.mode > \"kwarg\" else f\"{provider_expr}.{wf.target}\""
+before = "return provider_expr if wf.mode"
+reason = "no src driver defines a default provider for a kwarg-mode field (fram_target, led_target), so this default branch only sees attr mode"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_Ctx.wiring_expr"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "return provider_expr if wf.mode == \"kwarg\" else f\"{provider_expr}.{wf.target}\""
+mutated = "return provider_expr if wf.mode >= \"kwarg\" else f\"{provider_expr}.{wf.target}\""
+before = "return provider_expr if wf.mode"
+reason = "wiring's tag pattern admits only kwarg or attr, and attr sorts before kwarg"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_Ctx.wiring_expr"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "return var if wf.mode == \"kwarg\" else f\"{var}.{wf.target}\""
+mutated = "return var if wf.mode >= \"kwarg\" else f\"{var}.{wf.target}\""
+before = "return var if wf.mode"
+reason = "wiring's tag pattern admits only kwarg or attr, and attr sorts before kwarg"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_bus_crc_class"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "links = [s for s in model.instances.values() if s.driver == \"uart_link\" and s.fields.get(\"bus\") == bus_id]"
+mutated = "links = [s for s in model.instances.values() if s.driver >= \"uart_link\" and s.fields.get(\"bus\") == bus_id]"
+before = "links = [s for s in model.instances.values() if s.driver"
+reason = "uart_link sorts last of buildspec's eight drivers, the only ones that reach codegen"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_bus_crc_class"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "return None if mode == \"none\" else UART_CRC_MODES[mode][0]"
+mutated = "return None if mode >= \"none\" else UART_CRC_MODES[mode][0]"
+before = "return None if mode"
+reason = "mode is none or crc16 (validated against UART_CRC_MODES), and crc16 sorts before none"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_emit_build_system"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "if spec.driver == \"fram\" and var in ctx.log_vars:"
+mutated = "if spec.driver >= \"fram\" and var in ctx.log_vars:"
+before = "if spec.driver"
+reason = "ctx.log_vars holds only FRAM instance variables (fram_target resolves to a fram), so the var test alone selects fram"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_emit_build_system"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "(ctx.instance_var(n) for n in construction_order if isinstance(n, tuple) and instances[n].driver == \"uart_link\" and instances[n].fields.get(\"role\") == \"initiator\"),"
+mutated = "(ctx.instance_var(n) for n in construction_order if isinstance(n, tuple) and instances[n].driver >= \"uart_link\" and instances[n].fields.get(\"role\") == \"initiator\"),"
+before = "(ctx.instance_var(n) for n in construction_order if isinstance(n, tuple) and instances[n].driver"
+reason = "uart_link sorts last of buildspec's eight drivers, the only ones that reach codegen"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_emit_webserver"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "lines.append(f\"            sensors=({', '.join(sensor_vars)}{',' if len(sensor_vars) == 1 else ''}),\")"
+mutated = "lines.append(f\"            sensors=({', '.join(sensor_vars)}{',' if len(sensor_vars) >= 1 else ''}),\")"
+before = "lines.append(f\"            sensors=({', '.join(sensor_vars)}{',' if len(sensor_vars)"
+reason = "a trailing comma after two or more items is the same tuple, and none stays ()"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_emit_webserver"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "lines.append(f\"            reset_refusals=({', '.join(refusals)}{',' if len(refusals) == 1 else ''}),\")"
+mutated = "lines.append(f\"            reset_refusals=({', '.join(refusals)}{',' if len(refusals) >= 1 else ''}),\")"
+before = "lines.append(f\"            reset_refusals=({', '.join(refusals)}{',' if len(refusals)"
+reason = "a trailing comma after two or more items is the same tuple, and refusals always holds sysfunct.is_reset_decided"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_emit_webserver"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "comma = \",\" if len(maintenance_entries) == 1 else \"\""
+mutated = "comma = \",\" if len(maintenance_entries) >= 1 else \"\""
+before = "comma = \",\" if len(maintenance_entries)"
+reason = "a trailing comma after two or more items is the same tuple, and none stays ()"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_notification_signals"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "return \"(\" + \", \".join(signals) + (\",\" if len(signals) == 1 else \"\") + \")\""
+mutated = "return \"(\" + \", \".join(signals) + (\",\" if len(signals) >= 1 else \"\") + \")\""
+before = "return \"(\" + \", \".join(signals) + (\",\" if len(signals)"
+reason = "a trailing comma after two or more items is the same tuple, and none stays ()"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_settings_group_lines"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "keys = \"(\" + \", \".join(f'\"{name}\"' for name in fields) + (\",\" if len(fields) == 1 else \"\") + \")\""
+mutated = "keys = \"(\" + \", \".join(f'\"{name}\"' for name in fields) + (\",\" if len(fields) >= 1 else \"\") + \")\""
+before = "keys = \"(\" + \", \".join(f'\"{name}\"' for name in fields) + (\",\" if len(fields)"
+reason = "a trailing comma after two or more items is the same tuple; every SETTINGS_GROUPS row has fields"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_tuple"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "return \"(\" + \", \".join(items) + (\",\" if len(items) == 1 else \"\") + \")\""
+mutated = "return \"(\" + \", \".join(items) + (\",\" if len(items) >= 1 else \"\") + \")\""
+before = "return \"(\" + \", \".join(items) + (\",\" if len(items)"
+reason = "a trailing comma after two or more items is the same tuple, and none stays ()"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_settings_group_lines"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if row_section == section:"
+mutated = "if row_section is section:"
+before = "if row_section"
+reason = "section is drawn from these same rows' row[0] objects, so is agrees with =="
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_member_rank"
+operator = "core/ReplaceComparisonOperator_Gt_NotEq"
+original = "if len(name) > 1 and name.isupper():"
+mutated = "if len(name) != 1 and name.isupper():"
+before = "if len(name)"
+reason = "differs from > 1 only for an empty name, and an import member is never empty"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_Ctx.value_ref"
+operator = "core/ReplaceComparisonOperator_Is_Eq"
+original = "if reference.get(\"default\") is True:"
+mutated = "if reference.get(\"default\") == True:"
+before = "if reference.get(\"default\")"
+reason = "validate lets a value-wiring sub-table through only with default is True, so codegen sees no other default value"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_Ctx.wiring_expr"
+operator = "core/ReplaceComparisonOperator_Is_Eq"
+original = "if isinstance(value, dict) and value.get(\"default\") is True:"
+mutated = "if isinstance(value, dict) and value.get(\"default\") == True:"
+before = "if isinstance(value, dict) and value.get(\"default\")"
+reason = "validate lets a wiring sub-table through only with default is True, so codegen sees no other default value"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_defaulted_wiring_fields"
+operator = "core/ReplaceComparisonOperator_Is_Eq"
+original = "return [f for f, v in spec.wiring.items() if isinstance(v, dict) and v.get(\"default\") is True]"
+mutated = "return [f for f, v in spec.wiring.items() if isinstance(v, dict) and v.get(\"default\") == True]"
+before = "return [f for f, v in spec.wiring.items() if isinstance(v, dict) and v.get(\"default\")"
+reason = "validate lets a wiring sub-table through only with default is True, so codegen sees no other default value"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_Ctx.wiring_expr"
+operator = "core/ReplaceComparisonOperator_Is_LtE"
+original = "if isinstance(value, dict) and value.get(\"default\") is True:"
+mutated = "if isinstance(value, dict) and value.get(\"default\") <= True:"
+before = "if isinstance(value, dict) and value.get(\"default\")"
+reason = "validate lets a wiring sub-table through only with default is True, so codegen sees no other default value"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_Ctx.wiring_expr"
+operator = "core/ReplaceComparisonOperator_Is_GtE"
+original = "if isinstance(value, dict) and value.get(\"default\") is True:"
+mutated = "if isinstance(value, dict) and value.get(\"default\") >= True:"
+before = "if isinstance(value, dict) and value.get(\"default\")"
+reason = "validate lets a wiring sub-table through only with default is True, so codegen sees no other default value"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "<module>"
+operator = "core/AddNot"
+original = "if TYPE_CHECKING:"
+mutated = "if not TYPE_CHECKING:"
+before = "if"
+reason = "the block imports only collections.abc's Callable, which a run-time import also finds, and nothing reads it at run time"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_emit_build_system"
+operator = "core/AddNot"
+original = "if any(bus_id.startswith(\"i2c\") for bus_id in buses):"
+mutated = "if not any(bus_id.startswith(\"i2c\") for bus_id in buses):"
+before = "if"
+reason = "the branch emits one comment line only, so the generated module runs the same"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_Ctx.instance_var"
+operator = "core/NumberReplacer"
+original = "return _identifier(label, self.model.device, instance=label, field=\"driver\" if not key[1] else \"name_ext\")"
+mutated = "return _identifier(label, self.model.device, instance=label, field=\"driver\" if not key[ 0] else \"name_ext\")"
+before = "return _identifier(label, self.model.device, instance=label, field=\"driver\" if not key["
+reason = "an empty name_ext labels the instance by its driver, one of buildspec's eight identifier names, so _identifier never raises with field driver"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_bus_crc_class"
+operator = "core/NumberReplacer"
+original = "mode = _text(links[0].fields.get(\"crc\", \"none\"))"
+mutated = "mode = _text(links[ -1].fields.get(\"crc\", \"none\"))"
+before = "mode = _text(links["
+reason = "a bus carries at most one uart_link (two on one bus are a fixed-address collision), so the last link is the first"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_bus_crc_class"
+operator = "core/NumberReplacer"
+original = "raise BuildInternalError(f\"[{model.device}/{links[0].label}.crc] crc mode {mode!r} reached codegen unchecked\")"
+mutated = "raise BuildInternalError(f\"[{model.device}/{links[ -1].label}.crc] crc mode {mode!r} reached codegen unchecked\")"
+before = "raise BuildInternalError(f\"[{model.device}/{links["
+reason = "a bus carries at most one uart_link (two on one bus are a fixed-address collision), so the last link is the first"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_member_rank"
+operator = "core/NumberReplacer"
+original = "return 0"
+mutated = "return -1"
+before = "return"
+reason = "the ranks are sort keys only: -1, 1, 2 order as 0, 1, 2"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_member_rank"
+operator = "core/NumberReplacer"
+original = "return 1 if name[:1].isupper() else 2"
+mutated = "return 1 if name[:1].isupper() else 3"
+before = "return 1 if name[:1].isupper() else"
+reason = "the ranks are sort keys only: 0, 1, 3 order as 0, 1, 2"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_natural"
+operator = "core/NumberReplacer"
+original = "return tuple((0, int(part)) if part.isdigit() else (1, part.lower()) for part in re.findall(r\"\\d+|\\D+\", text))"
+mutated = "return tuple(( -1, int(part)) if part.isdigit() else (1, part.lower()) for part in re.findall(r\"\\d+|\\D+\", text))"
+before = "return tuple(("
+reason = "the run ranks are sort keys only: -1 still sorts before the text rank 1"
+
+[[equivalent]]
+module = "buildgen/codegen.py"
+function = "_natural"
+operator = "core/NumberReplacer"
+original = "return tuple((0, int(part)) if part.isdigit() else (1, part.lower()) for part in re.findall(r\"\\d+|\\D+\", text))"
+mutated = "return tuple((0, int(part)) if part.isdigit() else ( 2, part.lower()) for part in re.findall(r\"\\d+|\\D+\", text))"
+before = "return tuple((0, int(part)) if part.isdigit() else ("
+reason = "the run ranks are sort keys only: 2 still sorts after the digit rank 0"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_enum_field"
+operator = "core/ReplaceBinaryOperator_Sub_BitXor"
+original = "extra = set(tag_meanings) - {str(v) for v in special}"
+mutated = "extra = set(tag_meanings) ^ {str(v) for v in special}"
+before = "extra = set(tag_meanings)"
+reason = "the loop above already refused a schema value with no tag label, so every schema value is a tag key and ^ removes them as - does"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_group_shell"
+operator = "core/ReplaceBinaryOperator_Mul_Div"
+original = "def _group_shell(group_tag: WebGroupTag, *, key: str, label: str) -> JsonDict:"
+mutated = "def _group_shell(group_tag: WebGroupTag, /, key: str, label: str) -> JsonDict:"
+before = "def _group_shell(group_tag: WebGroupTag,"
+reason = "the keyword-only marker made positional-only: both callers pass key and label by keyword"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_build_field_def"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "elif kind == \"enum\":"
+mutated = "elif kind <= \"enum\":"
+before = "elif kind"
+reason = "after the toggle and string branches, of enum, number and readonly only enum sorts <= enum"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_build_field_def"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "elif kind == \"number\":"
+mutated = "elif kind <= \"number\":"
+before = "elif kind"
+reason = "after the toggle, string and enum branches, of number and readonly only number sorts <= number"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_build_field_def"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "elif kind == \"readonly\" and tag.special:"
+mutated = "elif kind <= \"readonly\" and tag.special:"
+before = "elif kind"
+reason = "only readonly is left once the toggle, string, enum and number branches are past"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_infer_kind"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if field_type == \"bool\":"
+mutated = "if field_type <= \"bool\":"
+before = "if field_type"
+reason = "field_type is bool, float, int or str here (None raised above), and bool sorts first"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_instance_group"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "group_tag = next((g for g in tags.group_tags if g.section == section and g.submit_group == SELF_GROUP), None)"
+mutated = "group_tag = next((g for g in tags.group_tags if g.section == section and g.submit_group <= SELF_GROUP), None)"
+before = "group_tag = next((g for g in tags.group_tags if g.section == section and g.submit_group"
+reason = "every @web-group tag in a driver file is a self group, so the section test alone picks the same tag"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_mandatory_group"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if len(declaring) == 0:"
+mutated = "if len(declaring) <= 0:"
+before = "if len(declaring)"
+reason = "a length is never negative"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_sgp40_maintenance_fields"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "maintenance = [t for t in tags.field_tags if t.hidden is None and t.section == \"status\" and t.submit_group == \"maintenance\"]"
+mutated = "maintenance = [t for t in tags.field_tags if t.hidden is None and t.section <= \"status\" and t.submit_group == \"maintenance\"]"
+before = "maintenance = [t for t in tags.field_tags if t.hidden is None and t.section"
+reason = "of the SGP40 driver's field tags only its two status ones name submitGroup=maintenance"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_warn_field"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if signal.field_type == \"float\":"
+mutated = "if signal.field_type <= \"float\":"
+before = "if signal.field_type"
+reason = "WarnSignal field types are int or float, and int sorts after float"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "uart_initiator_name"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "spec = next(s for s in model.instances.values() if s.driver == \"uart_link\" and s.fields.get(\"role\") == \"initiator\")"
+mutated = "spec = next(s for s in model.instances.values() if s.driver <= \"uart_link\" and s.fields.get(\"role\") == \"initiator\")"
+before = "spec = next(s for s in model.instances.values() if s.driver"
+reason = "only uart_link may carry a role field, so the role test alone selects it"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "uart_initiator_name"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "spec = next(s for s in model.instances.values() if s.driver == \"uart_link\" and s.fields.get(\"role\") == \"initiator\")"
+mutated = "spec = next(s for s in model.instances.values() if s.driver == \"uart_link\" and s.fields.get(\"role\") <= \"initiator\")"
+before = "spec = next(s for s in model.instances.values() if s.driver == \"uart_link\" and s.fields.get(\"role\")"
+reason = "role is initiator or responder (validated), and responder sorts after initiator"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_build_field_def"
+operator = "core/ReplaceComparisonOperator_Eq_Gt"
+original = "if kind == \"toggle\":"
+mutated = "if kind > \"toggle\":"
+before = "if kind"
+reason = "web_tag admits five kinds (enum, number, readonly, string, toggle) and none sorts after toggle"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_build_field_def"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "if kind == \"toggle\":"
+mutated = "if kind >= \"toggle\":"
+before = "if kind"
+reason = "web_tag admits five kinds (enum, number, readonly, string, toggle) and only toggle sorts >= toggle"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_build_field_def"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "elif kind == \"string\":"
+mutated = "elif kind >= \"string\":"
+before = "elif kind"
+reason = "after the toggle branch, of string, enum, number and readonly only string sorts >= string"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_build_field_def"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "elif kind == \"readonly\" and tag.special:"
+mutated = "elif kind >= \"readonly\" and tag.special:"
+before = "elif kind"
+reason = "only readonly is left once the toggle, string, enum and number branches are past"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_errcount_group"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "webserver_label = next(label for key, label, _has_cfgmgr in _ERRCOUNT_CATALOG if key == \"webserver\")"
+mutated = "webserver_label = next(label for key, label, _has_cfgmgr in _ERRCOUNT_CATALOG if key >= \"webserver\")"
+before = "webserver_label = next(label for key, label, _has_cfgmgr in _ERRCOUNT_CATALOG if key"
+reason = "no catalog key ahead of webserver sorts >= webserver, so the first match is webserver"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_infer_kind"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "if field_type == \"str\":"
+mutated = "if field_type >= \"str\":"
+before = "if field_type"
+reason = "field_type is bool, float, int or str here (None raised above), and none sorts after str"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_instance_group"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "group_tag = next((g for g in tags.group_tags if g.section == section and g.submit_group == SELF_GROUP), None)"
+mutated = "group_tag = next((g for g in tags.group_tags if g.section == section and g.submit_group >= SELF_GROUP), None)"
+before = "group_tag = next((g for g in tags.group_tags if g.section == section and g.submit_group"
+reason = "every @web-group tag in a driver file is a self group, so the section test alone picks the same tag"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_networking_section"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "dns_label = next(label for key, label, _has_cfgmgr in _ERRCOUNT_CATALOG if key == \"dns\")"
+mutated = "dns_label = next(label for key, label, _has_cfgmgr in _ERRCOUNT_CATALOG if key >= \"dns\")"
+before = "dns_label = next(label for key, label, _has_cfgmgr in _ERRCOUNT_CATALOG if key"
+reason = "conn, the one catalog key ahead of dns, sorts before it, so the first match is dns"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_sgp40_maintenance_fields"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "maintenance = [t for t in tags.field_tags if t.hidden is None and t.section == \"status\" and t.submit_group == \"maintenance\"]"
+mutated = "maintenance = [t for t in tags.field_tags if t.hidden is None and t.section >= \"status\" and t.submit_group == \"maintenance\"]"
+before = "maintenance = [t for t in tags.field_tags if t.hidden is None and t.section"
+reason = "of the SGP40 driver's field tags only its two status ones name submitGroup=maintenance"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_sgp40_maintenance_fields"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "maintenance = [t for t in tags.field_tags if t.hidden is None and t.section == \"status\" and t.submit_group == \"maintenance\"]"
+mutated = "maintenance = [t for t in tags.field_tags if t.hidden is None and t.section == \"status\" and t.submit_group >= \"maintenance\"]"
+before = "maintenance = [t for t in tags.field_tags if t.hidden is None and t.section == \"status\" and t.submit_group"
+reason = "the SGP40 driver's two status field tags both name submitGroup=maintenance"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "uart_initiator_name"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "spec = next(s for s in model.instances.values() if s.driver == \"uart_link\" and s.fields.get(\"role\") == \"initiator\")"
+mutated = "spec = next(s for s in model.instances.values() if s.driver >= \"uart_link\" and s.fields.get(\"role\") == \"initiator\")"
+before = "spec = next(s for s in model.instances.values() if s.driver"
+reason = "uart_link sorts last of buildspec's eight drivers"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_errcount_group"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "webserver_label = next(label for key, label, _has_cfgmgr in _ERRCOUNT_CATALOG if key == \"webserver\")"
+mutated = "webserver_label = next(label for key, label, _has_cfgmgr in _ERRCOUNT_CATALOG if key is \"webserver\")"
+before = "webserver_label = next(label for key, label, _has_cfgmgr in _ERRCOUNT_CATALOG if key"
+reason = "the catalog keys are literals, interned by CPython like this one"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_unquoted"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "return raw[1:-1] if len(raw) > 1 and raw[0] == raw[-1] == '\"' else None"
+mutated = "return raw[1:-1] if len(raw) > 1 and raw[0] is raw[-1] == '\"' else None"
+before = "return raw[1:-1] if len(raw) > 1 and raw[0]"
+reason = "CPython keeps every one-character latin-1 string as a singleton, so is agrees with =="
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_unquoted"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "return raw[1:-1] if len(raw) > 1 and raw[0] == raw[-1] == '\"' else None"
+mutated = "return raw[1:-1] if len(raw) > 1 and raw[0] == raw[-1] is '\"' else None"
+before = "return raw[1:-1] if len(raw) > 1 and raw[0] == raw[-1]"
+reason = "CPython keeps every one-character latin-1 string as a singleton, so is agrees with =="
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_warn_field"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if signal.field_type == \"float\":"
+mutated = "if signal.field_type is \"float\":"
+before = "if signal.field_type"
+reason = "WarnSignal field types are literals in buildgen/signals.py, interned by CPython like this one"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_instance_group"
+operator = "core/ReplaceComparisonOperator_Eq_IsNot"
+original = "group_tag = next((g for g in tags.group_tags if g.section == section and g.submit_group == SELF_GROUP), None)"
+mutated = "group_tag = next((g for g in tags.group_tags if g.section == section and g.submit_group is not SELF_GROUP), None)"
+before = "group_tag = next((g for g in tags.group_tags if g.section == section and g.submit_group"
+reason = "every @web-group tag in a driver file is a self group, and a parsed one is never the interned literal, so the section test alone picks the same tag"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_sgp40_maintenance_fields"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "if spec.driver != \"sgp40\":"
+mutated = "if spec.driver < \"sgp40\":"
+before = "if spec.driver"
+reason = "the sensor drivers are bmp3xx, isl29125, scd30 and sgp40: none sorts after sgp40"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_sensor_instance_specs"
+operator = "core/ReplaceComparisonOperator_NotEq_Gt"
+original = "if spec.driver_info.kind != \"sensor\":"
+mutated = "if spec.driver_info.kind > \"sensor\":"
+before = "if spec.driver_info.kind"
+reason = "a driver's kind is sensor or service, and service sorts after sensor, so > is !="
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_mandatory_group"
+operator = "core/ReplaceComparisonOperator_Gt_NotEq"
+original = "if len(declaring) > 1:"
+mutated = "if len(declaring) != 1:"
+before = "if len(declaring)"
+reason = "a length of 0 raised just before, so != 1 is > 1"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_mandatory_group"
+operator = "core/NumberReplacer"
+original = "group_tag = next(g for g in declaring[0].group_tags if g.section == section and g.submit_group == submit_group)"
+mutated = "group_tag = next(g for g in declaring[ -1].group_tags if g.section == section and g.submit_group == submit_group)"
+before = "group_tag = next(g for g in declaring["
+reason = "exactly one file declares the group (0 and more than 1 raised just before), so the last is the first"
+
+[[equivalent]]
+module = "buildgen/definitions.py"
+function = "_load_catalog"
+operator = "core/RemoveDecorator"
+original = "@functools.cache"
+mutated = "catalog: _Catalog = json.loads(_CATALOG_PATH.read_text(encoding=\"utf-8\"))"
+reason = "the cache only saves rereading the same committed catalog file, whose content the build never changes"
+
+[[equivalent]]
+module = "buildgen/web_tag.py"
+function = "_check_hidden_alone"
+operator = "core/ReplaceBinaryOperator_Sub_BitXor"
+original = "others = sorted(set(plain) - {\"hidden\"}) + [f\"special:{key}\" for key, _ in special]"
+mutated = "others = sorted(set(plain) ^ {\"hidden\"}) + [f\"special:{key}\" for key, _ in special]"
+before = "others = sorted(set(plain)"
+reason = "its one caller runs it only when hidden is in plain, so ^ removes hidden as - does"
+
+[[equivalent]]
+module = "buildgen/web_tag.py"
+function = "_coerce_bool"
+operator = "core/ReplaceBinaryOperator_Mul_Div"
+original = "def _coerce_bool(raw: str, *, device: str, path: Path, lineno: int, instance_label: str, key: str) -> bool:"
+mutated = "def _coerce_bool(raw: str, /, device: str, path: Path, lineno: int, instance_label: str, key: str) -> bool:"
+before = "def _coerce_bool(raw: str,"
+reason = "the keyword-only marker made positional-only: every caller passes the rest by keyword"
+
+[[equivalent]]
+module = "buildgen/web_tag.py"
+function = "_coerce_decimals"
+operator = "core/ReplaceBinaryOperator_Mul_Div"
+original = "def _coerce_decimals(raw: str, *, device: str, path: Path, lineno: int, instance_label: str, field_name: str) -> int:"
+mutated = "def _coerce_decimals(raw: str, /, device: str, path: Path, lineno: int, instance_label: str, field_name: str) -> int:"
+before = "def _coerce_decimals(raw: str,"
+reason = "the keyword-only marker made positional-only: every caller passes the rest by keyword"
+
+[[equivalent]]
+module = "buildgen/web_tag.py"
+function = "_coerce_path"
+operator = "core/ReplaceBinaryOperator_Mul_Div"
+original = "def _coerce_path(raw: str, *, device: str, path: Path, lineno: int, instance_label: str, field_name: str) -> \"tuple[str, ...]\":"
+mutated = "def _coerce_path(raw: str, /, device: str, path: Path, lineno: int, instance_label: str, field_name: str) -> \"tuple[str, ...]\":"
+before = "def _coerce_path(raw: str,"
+reason = "the keyword-only marker made positional-only: every caller passes the rest by keyword"
+
+[[equivalent]]
+module = "buildgen/web_tag.py"
+function = "_parse_kv_pairs"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "while pos < n:"
+mutated = "while pos != n:"
+before = "while pos"
+reason = "pos never passes n, so != n is < n"
+
+[[equivalent]]
+module = "buildgen/web_tag.py"
+function = "_parse_kv_pairs"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "while pos < n and rest[pos].isspace():"
+mutated = "while pos != n and rest[pos].isspace():"
+before = "while pos"
+reason = "pos never passes n, so != n is < n"
+
+[[equivalent]]
+module = "buildgen/web_tag.py"
+function = "_parse_kv_pairs"
+operator = "core/ReplaceComparisonOperator_Lt_LtE"
+original = "while pos < n:"
+mutated = "while pos <= n:"
+before = "while pos"
+reason = "at pos == n another pass finds pos >= n and breaks, so the loop ends the same way"
+
+[[equivalent]]
+module = "buildgen/web_tag.py"
+function = "_parse_kv_pairs"
+operator = "core/ReplaceComparisonOperator_Lt_LtE"
+original = "while pos < n and rest[pos].isspace():"
+mutated = "while pos <= n and rest[pos].isspace():"
+before = "while pos"
+reason = "the tag text is stripped, so the skip ends on a non-space before n and never indexes rest[n]"
+
+[[equivalent]]
+module = "buildgen/web_tag.py"
+function = "_parse_kv_pairs"
+operator = "core/ReplaceComparisonOperator_Lt_IsNot"
+original = "while pos < n:"
+mutated = "while pos is not n:"
+before = "while pos"
+reason = "at pos == n another pass finds pos >= n and breaks, so the loop ends the same way"
+
+[[equivalent]]
+module = "buildgen/web_tag.py"
+function = "_parse_kv_pairs"
+operator = "core/ReplaceComparisonOperator_Lt_IsNot"
+original = "while pos < n and rest[pos].isspace():"
+mutated = "while pos is not n and rest[pos].isspace():"
+before = "while pos"
+reason = "the tag text is stripped, so the skip ends on a non-space before n and pos < n holds throughout"
+
+[[equivalent]]
+module = "buildgen/web_tag.py"
+function = "_parse_kv_pairs"
+operator = "core/ReplaceComparisonOperator_GtE_Eq"
+original = "if pos >= n:"
+mutated = "if pos == n:"
+before = "if pos"
+reason = "pos never passes n: the skip stops at n and a match ends inside rest"
+
+[[equivalent]]
+module = "buildgen/web_tag.py"
+function = "_parse_kv_pairs"
+operator = "core/ReplaceComparisonOperator_GtE_Gt"
+original = "if pos >= n:"
+mutated = "if pos > n:"
+before = "if pos"
+reason = "the tag text is stripped, so rest has no trailing whitespace and the skip never reaches n: neither test is ever true"
+
+[[equivalent]]
+module = "buildgen/web_tag.py"
+function = "_parse_kv_pairs"
+operator = "core/ReplaceComparisonOperator_GtE_Is"
+original = "if pos >= n:"
+mutated = "if pos is n:"
+before = "if pos"
+reason = "the tag text is stripped, so rest has no trailing whitespace and the skip never reaches n: neither test is ever true"
+
+[[equivalent]]
+module = "buildgen/web_tag.py"
+function = "check_ignored_when_set"
+operator = "core/ReplaceComparisonOperator_IsNot_NotEq"
+original = "siblings = {t.field_name for t in tags if t.hidden is None and (t.section, t.submit_group) == (tag.section, tag.submit_group) and t is not tag}"
+mutated = "siblings = {t.field_name for t in tags if t.hidden is None and (t.section, t.submit_group) == (tag.section, tag.submit_group) and t != tag}"
+before = "siblings = {t.field_name for t in tags if t.hidden is None and (t.section, t.submit_group) == (tag.section, tag.submit_group) and t"
+reason = "the duplicate check refuses two tags alike in field, section and group, so distinct tags never compare equal"
+
+[[equivalent]]
+module = "buildgen/web_tag.py"
+function = "WebFieldTag"
+operator = "core/ReplaceTrueWithFalse"
+original = "@dataclass(frozen=True)"
+mutated = "@dataclass(frozen=False)"
+before = "@dataclass(frozen="
+reason = "nothing hashes a tag or assigns to one, so a mutable dataclass behaves the same"
+
+[[equivalent]]
+module = "buildgen/web_tag.py"
+function = "WebGroupTag"
+operator = "core/ReplaceTrueWithFalse"
+original = "@dataclass(frozen=True)"
+mutated = "@dataclass(frozen=False)"
+before = "@dataclass(frozen="
+reason = "nothing hashes a group tag or assigns to one, so a mutable dataclass behaves the same"
+
+[[equivalent]]
+module = "buildgen/web_tag.py"
+function = "TagSite"
+operator = "core/ReplaceTrueWithFalse"
+original = "@dataclass(frozen=True)"
+mutated = "@dataclass(frozen=False)"
+before = "@dataclass(frozen="
+reason = "nothing hashes a TagSite or assigns to one, so a mutable dataclass behaves the same"
+
+[[equivalent]]
+module = "buildgen/web_tag.py"
+function = "WebFieldTag"
+operator = "core/ReplaceFalseWithTrue"
+original = "mask: bool = False"
+mutated = "mask: bool = True"
+before = "mask: bool ="
+reason = "parse_web_tags passes mask for every non-hidden tag, and a hidden tag never reaches the definitions"
+
+[[equivalent]]
+module = "buildgen/web_tag.py"
+function = "WebFieldTag"
+operator = "core/ReplaceFalseWithTrue"
+original = "dispatch: bool = False"
+mutated = "dispatch: bool = True"
+before = "dispatch: bool ="
+reason = "parse_web_tags passes dispatch for every non-hidden tag, and a hidden tag never reaches the definitions"
+
+[[equivalent]]
+module = "buildgen/web_tag.py"
+function = "WebFieldTag"
+operator = "core/ReplaceFalseWithTrue"
+original = "always_executed: bool = False"
+mutated = "always_executed: bool = True"
+before = "always_executed: bool ="
+reason = "parse_web_tags passes always_executed for every non-hidden tag, and a hidden tag never reaches the definitions"
+
+[[equivalent]]
+module = "buildgen/web_tag.py"
+function = "WebGroupTag"
+operator = "core/ReplaceFalseWithTrue"
+original = "submit: bool = False"
+mutated = "submit: bool = True"
+before = "submit: bool ="
+reason = "parse_web_group_tags passes submit for every group tag it builds"
+
+[[equivalent]]
+module = "buildgen/web_tag.py"
+function = "_parse_kv_pairs"
+operator = "core/ReplaceBreakWithContinue"
+original = "break"
+mutated = "continue"
+reason = "pos is n there, so the loop condition ends the loop as break does"
+
+[[equivalent]]
+module = "buildgen/web_tag.py"
+function = "resolution_decimals"
+operator = "core/NumberReplacer"
+original = "return max(0, -exponent) if isinstance(exponent, int) else 0"
+mutated = "return max(0, -exponent) if isinstance(exponent, int) else 1"
+before = "return max(0, -exponent) if isinstance(exponent, int) else"
+reason = "exponent is a str only for NaN and the infinities, and every resolution reaching here is finite (_coerce_resolution refuses the rest)"
+
+[[equivalent]]
+module = "buildgen/web_tag.py"
+function = "resolution_decimals"
+operator = "core/NumberReplacer"
+original = "return max(0, -exponent) if isinstance(exponent, int) else 0"
+mutated = "return max(0, -exponent) if isinstance(exponent, int) else -1"
+before = "return max(0, -exponent) if isinstance(exponent, int) else"
+reason = "exponent is a str only for NaN and the infinities, and every resolution reaching here is finite (_coerce_resolution refuses the rest)"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "_levenshtein"
+operator = "core/ReplaceBinaryOperator_Add_LShift"
+original = "prev = list(range(len(b) + 1))"
+mutated = "prev = list(range(len(b) << 1))"
+before = "prev = list(range(len(b)"
+reason = "b is not empty here, so the range is at least len(b) + 1 long with the same prefix, and only that prefix is read"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "_looks_like_limits_payload"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if len(words) == 1:"
+mutated = "if len(words) <= 1:"
+before = "if len(words)"
+reason = "words is not empty there (checked above)"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "_looks_like_web_payload"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if len(words) == 1:"
+mutated = "if len(words) <= 1:"
+before = "if len(words)"
+reason = "words is not empty there (checked above)"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "_comment_tokens"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if not depth and tok.start[1] == 0:"
+mutated = "if not depth and tok.start[1] <= 0:"
+before = "if not depth and tok.start[1]"
+reason = "a column is never negative"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "check_for_near_miss_tags"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if kind == \"malformed\":"
+mutated = "if kind <= \"malformed\":"
+before = "if kind"
+reason = "kind is malformed, missing-sigil or misspelled, and only malformed sorts <= malformed"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "check_for_near_miss_tags"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if kind == \"missing-sigil\":"
+mutated = "if kind <= \"missing-sigil\":"
+before = "if kind"
+reason = "after the malformed branch kind is missing-sigil or misspelled, and misspelled sorts after missing-sigil"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "_comment_tokens"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if tok.type == tokenize.COMMENT:"
+mutated = "if tok.type is tokenize.COMMENT:"
+before = "if tok.type"
+reason = "token types are small ints, which CPython caches, so is agrees with =="
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "_comment_tokens"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if tok.type == tokenize.OP and tok.string in \"()[]{}\":"
+mutated = "if tok.type is tokenize.OP and tok.string in \"()[]{}\":"
+before = "if tok.type"
+reason = "token types are small ints, which CPython caches, so is agrees with =="
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "_levenshtein"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if a == b:"
+mutated = "if a is b:"
+before = "if a"
+reason = "two equal strings that are not one object fall through to the table, which returns 0 for them"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "check_for_near_miss_tags"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if kind == \"malformed\":"
+mutated = "if kind is \"malformed\":"
+before = "if kind"
+reason = "kind is one of _first_near_miss's literals, interned by CPython like this one"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "check_for_near_miss_tags"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if kind == \"missing-sigil\":"
+mutated = "if kind is \"missing-sigil\":"
+before = "if kind"
+reason = "kind is one of _first_near_miss's literals, interned by CPython like this one"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "specs_for"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "if len(specs) != 1:"
+mutated = "if len(specs) < 1:"
+before = "if len(specs)"
+reason = "KNOWN_TAGS names are distinct, so at most one spec matches"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "_levenshtein"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "cur[j] = min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb))"
+mutated = "cur[j] = min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca is not cb))"
+before = "cur[j] = min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca"
+reason = "b is a known tag name (ASCII), so equal characters are one-character ASCII strings, CPython singletons"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "_max_typo_distance"
+operator = "core/ReplaceComparisonOperator_LtE_Lt"
+original = "return 1 if len(tag_name) <= _SHORT_TAG_NAME_LEN else 2"
+mutated = "return 1 if len(tag_name) < _SHORT_TAG_NAME_LEN else 2"
+before = "return 1 if len(tag_name)"
+reason = "no known tag name is 4 letters long (3, 6, 8, 9, 12)"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "<module>"
+operator = "core/AddNot"
+original = "if TYPE_CHECKING:"
+mutated = "if not TYPE_CHECKING:"
+before = "if"
+reason = "the block imports only collections.abc's Callable, which a run-time import also finds, and annotations name it as strings"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "_comment_tokens"
+operator = "core/AddNot"
+original = "depth += 1 if tok.string in \"([{\" else -1"
+mutated = "depth += 1 if not tok.string in \"([{\" else -1"
+before = "depth += 1 if"
+reason = "only depth's truthiness is read, and counting brackets negatively keeps it zero exactly where it was zero"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "_comment_tokens"
+operator = "core/ReplaceFalseWithTrue"
+original = "stmt_indented = False"
+mutated = "stmt_indented = True"
+before = "stmt_indented ="
+reason = "never read before the first statement token sets it: depth > 0 needs an operator token, itself a statement token"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "_first_near_miss"
+operator = "core/ReplaceBreakWithContinue"
+original = "break  # prose merely naming this tag - and not a typo of any other one either"
+mutated = "continue  # prose merely naming this tag - and not a typo of any other one either"
+reason = "the known tag names are at least 4 edits apart, so a word equal to one is no typo of another (at most 2 edits)"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "_looks_like_web_payload"
+operator = "core/NumberReplacer"
+original = "return bool(_PAYLOAD_KV_RE.search(\" \".join(words[1:])))"
+mutated = "return bool(_PAYLOAD_KV_RE.search(\" \".join(words[ 0:])))"
+before = "return bool(_PAYLOAD_KV_RE.search(\" \".join(words["
+reason = "words[0] matched the bare-word pattern, which admits no =, so it adds no key=value match"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "<module>"
+operator = "core/NumberReplacer"
+original = "_SHORT_TAG_NAME_LEN = 4  # 3-4 letters (the planned \"@web\") only tolerates one typo, see below"
+mutated = "_SHORT_TAG_NAME_LEN = 5  # 3-4 letters (the planned \"@web\") only tolerates one typo, see below"
+before = "_SHORT_TAG_NAME_LEN ="
+reason = "no known tag name is 4 or 5 letters long (3, 6, 8, 9, 12), so 5 splits them the same way"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "<module>"
+operator = "core/NumberReplacer"
+original = "_SHORT_TAG_NAME_LEN = 4  # 3-4 letters (the planned \"@web\") only tolerates one typo, see below"
+mutated = "_SHORT_TAG_NAME_LEN = 3  # 3-4 letters (the planned \"@web\") only tolerates one typo, see below"
+before = "_SHORT_TAG_NAME_LEN ="
+reason = "no known tag name is 4 letters long (3, 6, 8, 9, 12), so 3 splits them the same way"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "_comment_tokens"
+operator = "core/NumberReplacer"
+original = "@functools.lru_cache(maxsize=1024)"
+mutated = "@functools.lru_cache(maxsize= 1025)"
+before = "@functools.lru_cache(maxsize="
+reason = "the cache size changes how many sources stay cached, never a result"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "_comment_tokens"
+operator = "core/NumberReplacer"
+original = "@functools.lru_cache(maxsize=1024)"
+mutated = "@functools.lru_cache(maxsize= 1023)"
+before = "@functools.lru_cache(maxsize="
+reason = "the cache size changes how many sources stay cached, never a result"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "_first_near_miss"
+operator = "core/NumberReplacer"
+original = "@functools.lru_cache(maxsize=1024)"
+mutated = "@functools.lru_cache(maxsize= 1025)"
+before = "@functools.lru_cache(maxsize="
+reason = "the cache size changes how many scans stay cached, never a result"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "_first_near_miss"
+operator = "core/NumberReplacer"
+original = "@functools.lru_cache(maxsize=1024)"
+mutated = "@functools.lru_cache(maxsize= 1023)"
+before = "@functools.lru_cache(maxsize="
+reason = "the cache size changes how many scans stay cached, never a result"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "_levenshtein"
+operator = "core/NumberReplacer"
+original = "prev = list(range(len(b) + 1))"
+mutated = "prev = list(range(len(b) + 2))"
+before = "prev = list(range(len(b) +"
+reason = "the first row reads prev[0..len(b)] only (a is not empty here), so a longer range adds unread entries"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "_levenshtein"
+operator = "core/NumberReplacer"
+original = "cur = [i] + [0] * len(b)"
+mutated = "cur = [i] + [ 1] * len(b)"
+before = "cur = [i] + ["
+reason = "each cur[j] is written before it is read, so its starting value never matters"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "_levenshtein"
+operator = "core/NumberReplacer"
+original = "cur = [i] + [0] * len(b)"
+mutated = "cur = [i] + [ -1] * len(b)"
+before = "cur = [i] + ["
+reason = "each cur[j] is written before it is read, so its starting value never matters"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "_first_near_miss"
+operator = "core/RemoveDecorator"
+original = "@functools.lru_cache(maxsize=1024)"
+mutated = "# themselves, so every family and device scanning one unchanged driver pays once."
+reason = "a pure function: without its cache every call computes the same result again"
+
+[[equivalent]]
+module = "buildgen/api_reference.py"
+function = "_route_groups"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if method == \"GET\" and group[\"key\"] == _ERRCOUNT_GROUP:"
+mutated = "if method <= \"GET\" and group[\"key\"] == _ERRCOUNT_GROUP:"
+before = "if method"
+reason = "method is GET or PUT, and only GET sorts <= GET"
+
+[[equivalent]]
+module = "buildgen/api_reference.py"
+function = "_route_groups"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "wanted = [field for field in fields if not field.get(\"dispatch\") and not (field.get(\"alwaysExecuted\") and field[\"kind\"] == \"toggle\")] if method == \"GET\" else [field for field in fields if field[\"kind\"] != \"readonly\"]"
+mutated = "wanted = [field for field in fields if not field.get(\"dispatch\") and not (field.get(\"alwaysExecuted\") and field[\"kind\"] == \"toggle\")] if method <= \"GET\" else [field for field in fields if field[\"kind\"] != \"readonly\"]"
+before = "wanted = [field for field in fields if not field.get(\"dispatch\") and not (field.get(\"alwaysExecuted\") and field[\"kind\"] == \"toggle\")] if method"
+reason = "method is GET or PUT, and only GET sorts <= GET"
+
+[[equivalent]]
+module = "buildgen/api_reference.py"
+function = "_route_groups"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "if method == \"GET\" and group[\"key\"] == _ERRCOUNT_GROUP:"
+mutated = "if method == \"GET\" and group[\"key\"] >= _ERRCOUNT_GROUP:"
+before = "if method == \"GET\" and group[\"key\"]"
+reason = "the errcount-kind groups are errcount and dnsErrors, and dnsErrors sorts before errcount"
+
+[[equivalent]]
+module = "buildgen/api_reference.py"
+function = "_route_groups"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "wanted = [field for field in fields if not field.get(\"dispatch\") and not (field.get(\"alwaysExecuted\") and field[\"kind\"] == \"toggle\")] if method == \"GET\" else [field for field in fields if field[\"kind\"] != \"readonly\"]"
+mutated = "wanted = [field for field in fields if not field.get(\"dispatch\") and not (field.get(\"alwaysExecuted\") and field[\"kind\"] >= \"toggle\")] if method == \"GET\" else [field for field in fields if field[\"kind\"] != \"readonly\"]"
+before = "wanted = [field for field in fields if not field.get(\"dispatch\") and not (field.get(\"alwaysExecuted\") and field[\"kind\"]"
+reason = "web_tag admits five kinds, and none sorts after toggle"
+
+[[equivalent]]
+module = "buildgen/api_reference.py"
+function = "generate_api_reference"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "if any(spec.driver == \"uart_link\" for spec in model.instances.values()):"
+mutated = "if any(spec.driver >= \"uart_link\" for spec in model.instances.values()):"
+before = "if any(spec.driver"
+reason = "uart_link sorts last of buildspec's eight drivers"
+
+[[equivalent]]
+module = "buildgen/api_reference.py"
+function = "_module_literal"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if not any(isinstance(target, ast.Name) and target.id == name for target in targets):"
+mutated = "if not any(isinstance(target, ast.Name) and target.id is name for target in targets):"
+before = "if not any(isinstance(target, ast.Name) and target.id"
+reason = "target.id is a parsed identifier, interned by CPython's parser, and every caller passes a literal name, interned too"
+
+[[equivalent]]
+module = "buildgen/api_reference.py"
+function = "_module_literal"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if isinstance(value, ast.Call) and isinstance(value.func, ast.Name) and value.func.id == \"const\" and len(value.args) == 1:"
+mutated = "if isinstance(value, ast.Call) and isinstance(value.func, ast.Name) and value.func.id is \"const\" and len(value.args) == 1:"
+before = "if isinstance(value, ast.Call) and isinstance(value.func, ast.Name) and value.func.id"
+reason = "value.func.id is a parsed identifier, interned by CPython's parser like the literal"
+
+[[equivalent]]
+module = "buildgen/api_reference.py"
+function = "_read_routes"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if not (isinstance(row, tuple) and len(row) == _ROUTE_ROW_LEN and all(isinstance(part, str) for part in row) and row[0] in _METHODS and row[1].startswith(\"/\")):"
+mutated = "if not (isinstance(row, tuple) and len(row) is _ROUTE_ROW_LEN and all(isinstance(part, str) for part in row) and row[0] in _METHODS and row[1].startswith(\"/\")):"
+before = "if not (isinstance(row, tuple) and len(row)"
+reason = "row lengths are small ints, which CPython caches"
+
+[[equivalent]]
+module = "buildgen/api_reference.py"
+function = "_route_groups"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if group.get(\"kind\") == \"errcount\":"
+mutated = "if group.get(\"kind\") is \"errcount\":"
+before = "if group.get(\"kind\")"
+reason = "the definitions build this kind from the literal errcount, interned like this one"
+
+[[equivalent]]
+module = "buildgen/api_reference.py"
+function = "_route_groups"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if method == \"GET\" and group[\"key\"] == _ERRCOUNT_GROUP:"
+mutated = "if method == \"GET\" and group[\"key\"] is _ERRCOUNT_GROUP:"
+before = "if method == \"GET\" and group[\"key\"]"
+reason = "the definitions build this key from the literal errcount, interned like _ERRCOUNT_GROUP"
+
+[[equivalent]]
+module = "buildgen/api_reference.py"
+function = "generate_api_reference"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "errcount_groups += [(group[\"key\"], _items(group[\"modules\"], \"modules\", model.device)) for group in _items(section[\"groups\"], \"groups\", model.device) if group.get(\"kind\") == \"errcount\"]"
+mutated = "errcount_groups += [(group[\"key\"], _items(group[\"modules\"], \"modules\", model.device)) for group in _items(section[\"groups\"], \"groups\", model.device) if group.get(\"kind\") is \"errcount\"]"
+before = "errcount_groups += [(group[\"key\"], _items(group[\"modules\"], \"modules\", model.device)) for group in _items(section[\"groups\"], \"groups\", model.device) if group.get(\"kind\")"
+reason = "the definitions build this kind from the literal errcount, interned like this one"
+
+[[equivalent]]
+module = "buildgen/api_reference.py"
+function = "generate_api_reference"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "for _key, modules in sorted(errcount_groups, key=lambda key_modules: key_modules[0] != _ERRCOUNT_GROUP):"
+mutated = "for _key, modules in sorted(errcount_groups, key=lambda key_modules: key_modules[0] < _ERRCOUNT_GROUP):"
+before = "for _key, modules in sorted(errcount_groups, key=lambda key_modules: key_modules[0]"
+reason = "the errcount-kind groups are errcount and dnsErrors: both keys sort the two the same way"
+
+[[equivalent]]
+module = "buildgen/api_reference.py"
+function = "generate_api_reference"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "for _key, modules in sorted(errcount_groups, key=lambda key_modules: key_modules[0] != _ERRCOUNT_GROUP):"
+mutated = "for _key, modules in sorted(errcount_groups, key=lambda key_modules: key_modules[0] is not _ERRCOUNT_GROUP):"
+before = "for _key, modules in sorted(errcount_groups, key=lambda key_modules: key_modules[0]"
+reason = "the definitions build the errcount key from the literal errcount, interned like _ERRCOUNT_GROUP"
+
+[[equivalent]]
+module = "buildgen/api_reference.py"
+function = "_module_literal"
+operator = "core/NumberReplacer"
+original = "value = value.args[0]"
+mutated = "value = value.args[ -1]"
+before = "value = value.args["
+reason = "the line before checks len(value.args) == 1, so the last argument is the first"
+
+[[equivalent]]
+module = "buildgen/model.py"
+function = "<module>"
+operator = "core/AddNot"
+original = "if TYPE_CHECKING:"
+mutated = "if not TYPE_CHECKING:"
+before = "if"
+reason = "the four modules it imports import only errors and tag_comments, never model, so a run-time import succeeds; annotations name them as strings"
+
+[[equivalent]]
+module = "buildgen/driver_registry.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_Sub_BitXor"
+original = "SINGLETON_SERVICE_DRIVERS = SERVICE_DRIVERS - {\"uart_link\"}"
+mutated = "SINGLETON_SERVICE_DRIVERS = SERVICE_DRIVERS ^ {\"uart_link\"}"
+before = "SINGLETON_SERVICE_DRIVERS = SERVICE_DRIVERS"
+reason = "uart_link is in SERVICE_DRIVERS, so ^ removes it as - does"
+
+[[equivalent]]
+module = "buildgen/driver_registry.py"
+function = "parse_source_file"
+operator = "core/ReplaceBinaryOperator_Mul_Div"
+original = "def parse_source_file(path: Path, device: str, label: \"str | None\", *, field: \"str | None\" = None) -> \"tuple[str, ast.Module]\":"
+mutated = "def parse_source_file(path: Path, device: str, label: \"str | None\", /, field: \"str | None\" = None) -> \"tuple[str, ast.Module]\":"
+before = "def parse_source_file(path: Path, device: str, label: \"str | None\","
+reason = "the keyword-only marker made positional-only: every caller passes field by keyword or not at all"
+
+[[equivalent]]
+module = "buildgen/driver_registry.py"
+function = "read_source_text"
+operator = "core/ReplaceBinaryOperator_Mul_Div"
+original = "def read_source_text(path: Path, device: str, label: \"str | None\", *, field: \"str | None\" = None) -> str:"
+mutated = "def read_source_text(path: Path, device: str, label: \"str | None\", /, field: \"str | None\" = None) -> str:"
+before = "def read_source_text(path: Path, device: str, label: \"str | None\","
+reason = "the keyword-only marker made positional-only: every caller passes field by keyword or not at all"
+
+[[equivalent]]
+module = "buildgen/driver_registry.py"
+function = "_class_needs_setup"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if isinstance(node, ast.ClassDef) and node.name == class_name:"
+mutated = "if isinstance(node, ast.ClassDef) and node.name is class_name:"
+before = "if isinstance(node, ast.ClassDef) and node.name"
+reason = "node.name is a parsed identifier, interned by CPython's parser, and class_name is a table literal or another parsed class name, interned too"
+
+[[equivalent]]
+module = "buildgen/driver_registry.py"
+function = "_class_needs_setup"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "return any(isinstance(item, ast.AsyncFunctionDef) and item.name == \"setup\" for item in node.body)"
+mutated = "return any(isinstance(item, ast.AsyncFunctionDef) and item.name is \"setup\" for item in node.body)"
+before = "return any(isinstance(item, ast.AsyncFunctionDef) and item.name"
+reason = "item.name is a parsed identifier, interned by CPython's parser like the literal"
+
+[[equivalent]]
+module = "buildgen/driver_registry.py"
+function = "_declares_read_triggers"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if isinstance(node, ast.ClassDef) and node.name == class_name:"
+mutated = "if isinstance(node, ast.ClassDef) and node.name is class_name:"
+before = "if isinstance(node, ast.ClassDef) and node.name"
+reason = "node.name is a parsed identifier, interned by CPython's parser, and class_name is a table literal or another parsed class name, interned too"
+
+[[equivalent]]
+module = "buildgen/driver_registry.py"
+function = "_declares_read_triggers"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "return any(isinstance(item, ast.FunctionDef) and item.name == \"get_trigger_starters\" for item in node.body)"
+mutated = "return any(isinstance(item, ast.FunctionDef) and item.name is \"get_trigger_starters\" for item in node.body)"
+before = "return any(isinstance(item, ast.FunctionDef) and item.name"
+reason = "item.name is a parsed identifier, interned by CPython's parser like the literal"
+
+[[equivalent]]
+module = "buildgen/driver_registry.py"
+function = "_name_constant"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == \"_NAME\" for t in node.targets):"
+mutated = "if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id is \"_NAME\" for t in node.targets):"
+before = "if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id"
+reason = "t.id is a parsed identifier, interned by CPython's parser like the literal"
+
+[[equivalent]]
+module = "buildgen/driver_registry.py"
+function = "_name_constant"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if isinstance(value, ast.Call) and isinstance(value.func, ast.Name) and value.func.id == \"const\" and value.args:"
+mutated = "if isinstance(value, ast.Call) and isinstance(value.func, ast.Name) and value.func.id is \"const\" and value.args:"
+before = "if isinstance(value, ast.Call) and isinstance(value.func, ast.Name) and value.func.id"
+reason = "value.func.id is a parsed identifier, interned by CPython's parser like the literal"
+
+[[equivalent]]
+module = "buildgen/driver_registry.py"
+function = "resolve_driver"
+operator = "core/ReplaceComparisonOperator_Gt_NotEq"
+original = "if len(found) > 1:"
+mutated = "if len(found) != 1:"
+before = "if len(found)"
+reason = "an empty list raised just before, so != 1 is > 1"
+
+[[equivalent]]
+module = "buildgen/driver_registry.py"
+function = "DriverInfo"
+operator = "core/ReplaceTrueWithFalse"
+original = "@dataclass(frozen=True)"
+mutated = "@dataclass(frozen=False)"
+before = "@dataclass(frozen="
+reason = "nothing hashes a DriverInfo or assigns to one, so a mutable dataclass behaves the same"
+
+[[equivalent]]
+module = "buildgen/driver_registry.py"
+function = "_declares_read_triggers"
+operator = "core/NumberReplacer"
+original = "@functools.lru_cache(maxsize=256)"
+mutated = "@functools.lru_cache(maxsize= 257)"
+before = "@functools.lru_cache(maxsize="
+reason = "the cache size changes how many results stay cached, never a result"
+
+[[equivalent]]
+module = "buildgen/driver_registry.py"
+function = "_declares_read_triggers"
+operator = "core/NumberReplacer"
+original = "@functools.lru_cache(maxsize=256)"
+mutated = "@functools.lru_cache(maxsize= 255)"
+before = "@functools.lru_cache(maxsize="
+reason = "the cache size changes how many results stay cached, never a result"
+
+[[equivalent]]
+module = "buildgen/driver_registry.py"
+function = "_name_constant"
+operator = "core/NumberReplacer"
+original = "@functools.lru_cache(maxsize=256)"
+mutated = "@functools.lru_cache(maxsize= 257)"
+before = "@functools.lru_cache(maxsize="
+reason = "the cache size changes how many results stay cached, never a result"
+
+[[equivalent]]
+module = "buildgen/driver_registry.py"
+function = "_name_constant"
+operator = "core/NumberReplacer"
+original = "@functools.lru_cache(maxsize=256)"
+mutated = "@functools.lru_cache(maxsize= 255)"
+before = "@functools.lru_cache(maxsize="
+reason = "the cache size changes how many results stay cached, never a result"
+
+[[equivalent]]
+module = "buildgen/driver_registry.py"
+function = "_needs_setup"
+operator = "core/NumberReplacer"
+original = "@functools.lru_cache(maxsize=256)"
+mutated = "@functools.lru_cache(maxsize= 257)"
+before = "@functools.lru_cache(maxsize="
+reason = "the cache size changes how many results stay cached, never a result"
+
+[[equivalent]]
+module = "buildgen/driver_registry.py"
+function = "_needs_setup"
+operator = "core/NumberReplacer"
+original = "@functools.lru_cache(maxsize=256)"
+mutated = "@functools.lru_cache(maxsize= 255)"
+before = "@functools.lru_cache(maxsize="
+reason = "the cache size changes how many results stay cached, never a result"
+
+[[equivalent]]
+module = "buildgen/driver_registry.py"
+function = "_reader_classes"
+operator = "core/NumberReplacer"
+original = "@functools.lru_cache(maxsize=256)"
+mutated = "@functools.lru_cache(maxsize= 257)"
+before = "@functools.lru_cache(maxsize="
+reason = "the cache size changes how many results stay cached, never a result"
+
+[[equivalent]]
+module = "buildgen/driver_registry.py"
+function = "_reader_classes"
+operator = "core/NumberReplacer"
+original = "@functools.lru_cache(maxsize=256)"
+mutated = "@functools.lru_cache(maxsize= 255)"
+before = "@functools.lru_cache(maxsize="
+reason = "the cache size changes how many results stay cached, never a result"
+
+[[equivalent]]
+module = "buildgen/driver_registry.py"
+function = "resolve_driver"
+operator = "core/NumberReplacer"
+original = "found_class_name = found[0]"
+mutated = "found_class_name = found[ -1]"
+before = "found_class_name = found["
+reason = "exactly one reader class remains (none and more than one raised just before), so the last is the first"
+
+[[equivalent]]
+module = "buildgen/driver_registry.py"
+function = "_declares_read_triggers"
+operator = "core/RemoveDecorator"
+original = "@functools.lru_cache(maxsize=256)"
+mutated = "if isinstance(node, ast.ClassDef) and node.name == class_name:"
+reason = "a pure function of its arguments: without its cache every call computes the same result again"
+
+[[equivalent]]
+module = "buildgen/driver_registry.py"
+function = "_name_constant"
+operator = "core/RemoveDecorator"
+original = "@functools.lru_cache(maxsize=256)"
+mutated = "for node in ast.walk(parse_source(text, filename)):"
+reason = "a pure function of its arguments: without its cache every call computes the same result again"
+
+[[equivalent]]
+module = "buildgen/driver_registry.py"
+function = "_needs_setup"
+operator = "core/RemoveDecorator"
+original = "@functools.lru_cache(maxsize=256)"
+mutated = "*"
+reason = "a pure function of its arguments: without its cache every call computes the same result again"
+
+[[equivalent]]
+module = "buildgen/driver_registry.py"
+function = "_reader_classes"
+operator = "core/RemoveDecorator"
+original = "@functools.lru_cache(maxsize=256)"
+mutated = "*"
+reason = "a pure function of its arguments: without its cache every call computes the same result again"
+
+[[equivalent]]
+module = "buildgen/limits.py"
+function = "_parse_payload"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "low = None if low_raw == \"*\" else _number(low_raw, path, lineno, device, driver, \"min\")"
+mutated = "low = None if low_raw is \"*\" else _number(low_raw, path, lineno, device, driver, \"min\")"
+before = "low = None if low_raw"
+reason = "CPython keeps every one-character latin-1 string as a singleton, so a parsed \"*\" is the literal's object"
+
+[[equivalent]]
+module = "buildgen/limits.py"
+function = "_parse_payload"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "high = None if high_raw == \"*\" else _number(high_raw, path, lineno, device, driver, \"max\")"
+mutated = "high = None if high_raw is \"*\" else _number(high_raw, path, lineno, device, driver, \"max\")"
+before = "high = None if high_raw"
+reason = "CPython keeps every one-character latin-1 string as a singleton, so a parsed \"*\" is the literal's object"
+
+[[equivalent]]
+module = "buildgen/limits.py"
+function = "_parse_payload"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if len(parts) != _RANGE_PARTS:"
+mutated = "if len(parts) is not _RANGE_PARTS:"
+before = "if len(parts)"
+reason = "lengths are small ints, which CPython caches"
+
+[[equivalent]]
+module = "buildgen/limits.py"
+function = "LimitField"
+operator = "core/ReplaceTrueWithFalse"
+original = "@dataclass(frozen=True)"
+mutated = "@dataclass(frozen=False)"
+before = "@dataclass(frozen="
+reason = "nothing hashes a LimitField or assigns to one, so a mutable dataclass behaves the same"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "fixed_address"
+operator = "core/ReplaceBinaryOperator_Mul_Div"
+original = "def fixed_address(info: DriverInfo, *, device: str = \"<src>\", instance: str | None = None) -> int:"
+mutated = "def fixed_address(info: DriverInfo, /, device: str = \"<src>\", instance: str | None = None) -> int:"
+before = "def fixed_address(info: DriverInfo,"
+reason = "the keyword-only marker made positional-only: every caller passes device and instance by keyword or not at all"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_pins"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "pins: dict[str, I2CPins | SpiPins | UartPins] = {}"
+mutated = "pins: dict[str, I2CPins + SpiPins | UartPins] = {}"
+before = "pins: dict[str, I2CPins"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_pins"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "pins: dict[str, I2CPins | SpiPins | UartPins] = {}"
+mutated = "pins: dict[str, I2CPins | SpiPins + UartPins] = {}"
+before = "pins: dict[str, I2CPins | SpiPins"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_pins"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "pins: dict[str, I2CPins | SpiPins | UartPins] = {}"
+mutated = "pins: dict[str, I2CPins - SpiPins | UartPins] = {}"
+before = "pins: dict[str, I2CPins"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_pins"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "pins: dict[str, I2CPins | SpiPins | UartPins] = {}"
+mutated = "pins: dict[str, I2CPins | SpiPins - UartPins] = {}"
+before = "pins: dict[str, I2CPins | SpiPins"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_pins"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "pins: dict[str, I2CPins | SpiPins | UartPins] = {}"
+mutated = "pins: dict[str, I2CPins * SpiPins | UartPins] = {}"
+before = "pins: dict[str, I2CPins"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_pins"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "pins: dict[str, I2CPins | SpiPins | UartPins] = {}"
+mutated = "pins: dict[str, I2CPins | SpiPins * UartPins] = {}"
+before = "pins: dict[str, I2CPins | SpiPins"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_pins"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "pins: dict[str, I2CPins | SpiPins | UartPins] = {}"
+mutated = "pins: dict[str, I2CPins / SpiPins | UartPins] = {}"
+before = "pins: dict[str, I2CPins"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_pins"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "pins: dict[str, I2CPins | SpiPins | UartPins] = {}"
+mutated = "pins: dict[str, I2CPins | SpiPins / UartPins] = {}"
+before = "pins: dict[str, I2CPins | SpiPins"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_pins"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "pins: dict[str, I2CPins | SpiPins | UartPins] = {}"
+mutated = "pins: dict[str, I2CPins // SpiPins | UartPins] = {}"
+before = "pins: dict[str, I2CPins"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_pins"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "pins: dict[str, I2CPins | SpiPins | UartPins] = {}"
+mutated = "pins: dict[str, I2CPins | SpiPins // UartPins] = {}"
+before = "pins: dict[str, I2CPins | SpiPins"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_pins"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "pins: dict[str, I2CPins | SpiPins | UartPins] = {}"
+mutated = "pins: dict[str, I2CPins % SpiPins | UartPins] = {}"
+before = "pins: dict[str, I2CPins"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_pins"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "pins: dict[str, I2CPins | SpiPins | UartPins] = {}"
+mutated = "pins: dict[str, I2CPins | SpiPins % UartPins] = {}"
+before = "pins: dict[str, I2CPins | SpiPins"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_pins"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "pins: dict[str, I2CPins | SpiPins | UartPins] = {}"
+mutated = "pins: dict[str, I2CPins ** SpiPins | UartPins] = {}"
+before = "pins: dict[str, I2CPins"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_pins"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "pins: dict[str, I2CPins | SpiPins | UartPins] = {}"
+mutated = "pins: dict[str, I2CPins | SpiPins ** UartPins] = {}"
+before = "pins: dict[str, I2CPins | SpiPins"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_pins"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "pins: dict[str, I2CPins | SpiPins | UartPins] = {}"
+mutated = "pins: dict[str, I2CPins >> SpiPins | UartPins] = {}"
+before = "pins: dict[str, I2CPins"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_pins"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "pins: dict[str, I2CPins | SpiPins | UartPins] = {}"
+mutated = "pins: dict[str, I2CPins | SpiPins >> UartPins] = {}"
+before = "pins: dict[str, I2CPins | SpiPins"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_pins"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "pins: dict[str, I2CPins | SpiPins | UartPins] = {}"
+mutated = "pins: dict[str, I2CPins << SpiPins | UartPins] = {}"
+before = "pins: dict[str, I2CPins"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_pins"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "pins: dict[str, I2CPins | SpiPins | UartPins] = {}"
+mutated = "pins: dict[str, I2CPins | SpiPins << UartPins] = {}"
+before = "pins: dict[str, I2CPins | SpiPins"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_pins"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "pins: dict[str, I2CPins | SpiPins | UartPins] = {}"
+mutated = "pins: dict[str, I2CPins & SpiPins | UartPins] = {}"
+before = "pins: dict[str, I2CPins"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_pins"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "pins: dict[str, I2CPins | SpiPins | UartPins] = {}"
+mutated = "pins: dict[str, I2CPins | SpiPins & UartPins] = {}"
+before = "pins: dict[str, I2CPins | SpiPins"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_pins"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "pins: dict[str, I2CPins | SpiPins | UartPins] = {}"
+mutated = "pins: dict[str, I2CPins ^ SpiPins | UartPins] = {}"
+before = "pins: dict[str, I2CPins"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_pins"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "pins: dict[str, I2CPins | SpiPins | UartPins] = {}"
+mutated = "pins: dict[str, I2CPins | SpiPins ^ UartPins] = {}"
+before = "pins: dict[str, I2CPins | SpiPins"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_uart_wiring"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if spec.fields.get(\"role\") == \"initiator\":"
+mutated = "if spec.fields.get(\"role\") <= \"initiator\":"
+before = "if spec.fields.get(\"role\")"
+reason = "role is initiator or responder (validated), and only initiator sorts <= initiator"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_uart_wiring"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "elif spec.fields.get(\"role\") == \"responder\":"
+mutated = "elif spec.fields.get(\"role\") <= \"responder\":"
+before = "elif spec.fields.get(\"role\")"
+reason = "role is initiator or responder (validated), and the initiator took the branch before"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_uart_wiring"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "elif spec.fields.get(\"role\") == \"responder\":"
+mutated = "elif spec.fields.get(\"role\") >= \"responder\":"
+before = "elif spec.fields.get(\"role\")"
+reason = "role is initiator or responder (validated), and the initiator took the branch before"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "compute_twin_wiring"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "if spec.driver == \"uart_link\":"
+mutated = "if spec.driver >= \"uart_link\":"
+before = "if spec.driver"
+reason = "uart_link sorts last of buildspec's eight drivers"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_uart_wiring"
+operator = "core/ReplaceComparisonOperator_Eq_IsNot"
+original = "elif spec.fields.get(\"role\") == \"responder\":"
+mutated = "elif spec.fields.get(\"role\") is not \"responder\":"
+before = "elif spec.fields.get(\"role\")"
+reason = "role is initiator or responder (validated), and the initiator took the branch before, so only responder reaches here"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_uart_wiring"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "if spec.driver != \"uart_link\":"
+mutated = "if spec.driver < \"uart_link\":"
+before = "if spec.driver"
+reason = "only a uart_link may carry a role field, so another instance falls through both role branches unchanged"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_uart_wiring"
+operator = "core/ReplaceComparisonOperator_NotEq_Gt"
+original = "if spec.driver != \"uart_link\":"
+mutated = "if spec.driver > \"uart_link\":"
+before = "if spec.driver"
+reason = "only a uart_link may carry a role field, so another instance falls through both role branches unchanged"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_uart_wiring"
+operator = "core/ReplaceComparisonOperator_NotEq_Is"
+original = "if spec.driver != \"uart_link\":"
+mutated = "if spec.driver is \"uart_link\":"
+before = "if spec.driver"
+reason = "only a uart_link may carry a role field, so whichever instances skip or fall through, the same two buses are recorded"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "compute_twin_wiring"
+operator = "core/ReplaceAndWithOr"
+original = "elif spec.driver in FIXED_ADDRESS_DRIVERS and spec.driver_info is not None:"
+mutated = "elif spec.driver in FIXED_ADDRESS_DRIVERS or spec.driver_info is not None:"
+before = "elif spec.driver in FIXED_ADDRESS_DRIVERS"
+reason = "build_model resolves every instance's driver_info, so the second test is always true and or keeps the first's answer"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_uart_wiring"
+operator = "core/ReplaceOrWithAnd"
+original = "if initiator_bus is None or responder_bus is None:"
+mutated = "if initiator_bus is None and responder_bus is None:"
+before = "if initiator_bus is None"
+reason = "build_model refuses a device with links unless exactly one initiator and one responder exist, so both buses are set or neither"
+
+[[equivalent]]
+module = "buildgen/requires_tag.py"
+function = "<module>"
+operator = "core/AddNot"
+original = "if TYPE_CHECKING:"
+mutated = "if not TYPE_CHECKING:"
+before = "if"
+reason = "the block imports buildgen.model's TomlDoc alias; model imports this module only under TYPE_CHECKING, so a run-time import succeeds, and annotations name it as a string"
+
+[[equivalent]]
+module = "buildgen/requires_tag.py"
+function = "RequiresTag"
+operator = "core/ReplaceTrueWithFalse"
+original = "@dataclass(frozen=True)"
+mutated = "@dataclass(frozen=False)"
+before = "@dataclass(frozen="
+reason = "nothing hashes a RequiresTag or assigns to one, so a mutable dataclass behaves the same"
+
+[[equivalent]]
+module = "buildgen/graph.py"
+function = "build_construction_order"
+operator = "core/ReplaceBinaryOperator_Add_LShift"
+original = "priority.update({spec.key: len(_FIXED_INFRA_ORDER) + spec.order_index for spec in model.instances.values()})"
+mutated = "priority.update({spec.key: len(_FIXED_INFRA_ORDER) << spec.order_index for spec in model.instances.values()})"
+before = "priority.update({spec.key: len(_FIXED_INFRA_ORDER)"
+reason = "3 << i grows strictly with i and stays above the infra priorities 0..2, and priorities are only compared, so the order is the same"
+
+[[equivalent]]
+module = "buildgen/graph.py"
+function = "_urgency.visit"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "best = min(best, visit(d, path | {n}))"
+mutated = "best = min(best, visit(d, path ^ {n}))"
+before = "best = min(best, visit(d, path"
+reason = "n is never in path: the top call passes an empty set and every recursion adds the node it visits, which was not in path"
+
+[[equivalent]]
+module = "buildgen/graph.py"
+function = "build_construction_order"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "ready = sorted((n for n in nodes if in_degree[n] == 0), key=sort_key)"
+mutated = "ready = sorted((n for n in nodes if in_degree[n] <= 0), key=sort_key)"
+before = "ready = sorted((n for n in nodes if in_degree[n]"
+reason = "an in-degree is a set's length, never negative"
+
+[[equivalent]]
+module = "buildgen/graph.py"
+function = "build_construction_order"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if in_degree[dep] == 0:"
+mutated = "if in_degree[dep] <= 0:"
+before = "if in_degree[dep]"
+reason = "an in-degree only falls to 0, one edge at a time, never below"
+
+[[equivalent]]
+module = "buildgen/graph.py"
+function = "build_construction_order"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "if len(order) != len(nodes):"
+mutated = "if len(order) < len(nodes):"
+before = "if len(order)"
+reason = "order holds each node at most once, so it is never longer than nodes"
+
+[[equivalent]]
+module = "buildgen/graph.py"
+function = "build_construction_order"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if len(order) != len(nodes):"
+mutated = "if len(order) is not len(nodes):"
+before = "if len(order)"
+reason = "node counts are small ints, which CPython caches"
+
+[[equivalent]]
+module = "buildgen/generate.py"
+function = "<module>"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if __name__ == \"__main__\":"
+mutated = "if __name__ <= \"__main__\":"
+before = "if __name__"
+reason = "imported, __name__ is buildgen.generate, which sorts after __main__; run as a script it is __main__"
+
+[[equivalent]]
+module = "buildgen/generate.py"
+function = "_write_outputs"
+operator = "core/ReplaceTrueWithFalse"
+original = "tmp.unlink(missing_ok=True)"
+mutated = "tmp.unlink(missing_ok=False)"
+before = "tmp.unlink(missing_ok="
+reason = "the unlink sits in contextlib.suppress(OSError), which swallows the FileNotFoundError missing_ok=False raises"
+
+[[equivalent]]
+module = "buildgen/generate.py"
+function = "main"
+operator = "core/ReplaceTrueWithFalse"
+original = "_write_outputs(result.model.device, args.out_dir, dict(zip(names, (result.module_source, result.boot_entry_source, result.boot_entry_noautostart_source), strict=True)))"
+mutated = "_write_outputs(result.model.device, args.out_dir, dict(zip(names, (result.module_source, result.boot_entry_source, result.boot_entry_noautostart_source), strict=False)))"
+before = "_write_outputs(result.model.device, args.out_dir, dict(zip(names, (result.module_source, result.boot_entry_source, result.boot_entry_noautostart_source), strict="
+reason = "names and the sources are both three long by construction"
+
+[[equivalent]]
+module = "buildgen/frozen_modules.py"
+function = "compute_frozen_modules"
+operator = "core/ReplaceBinaryOperator_Sub_BitOr"
+original = "frontier |= _local_imports_of(module, roots, device) - closure"
+mutated = "frontier |= _local_imports_of(module, roots, device) | closure"
+before = "frontier |= _local_imports_of(module, roots, device)"
+reason = "a closure member put back into the frontier is skipped at its pop, so the closure ends the same"
+
+[[equivalent]]
+module = "buildgen/frozen_modules.py"
+function = "compute_frozen_modules"
+operator = "core/ReplaceBinaryOperator_Sub_BitXor"
+original = "frontier |= _local_imports_of(module, roots, device) - closure"
+mutated = "frontier |= _local_imports_of(module, roots, device) ^ closure"
+before = "frontier |= _local_imports_of(module, roots, device)"
+reason = "a closure member put back into the frontier is skipped at its pop, so the closure ends the same"
+
+[[equivalent]]
+module = "buildgen/frozen_modules.py"
+function = "compute_frozen_modules"
+operator = "core/ReplaceBinaryOperator_Mul_Div"
+original = "def compute_frozen_modules(module_source: str, src_dir: Path, ext_dir: Path, *, device: str = \"<src>\") -> \"frozenset[str]\":"
+mutated = "def compute_frozen_modules(module_source: str, src_dir: Path, ext_dir: Path, /, device: str = \"<src>\") -> \"frozenset[str]\":"
+before = "def compute_frozen_modules(module_source: str, src_dir: Path, ext_dir: Path,"
+reason = "the keyword-only marker made positional-only: every caller passes device by keyword or not at all"
+
+[[equivalent]]
+module = "buildgen/frozen_modules.py"
+function = "_collect_imports"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if node.module and node.level == 0:  # level>0 (relative) doesn't occur in this flat layout"
+mutated = "if node.module and node.level <= 0:  # level>0 (relative) doesn't occur in this flat layout"
+before = "if node.module and node.level"
+reason = "an import's level is never negative"
+
+[[equivalent]]
+module = "buildgen/frozen_modules.py"
+function = "compute_frozen_modules"
+operator = "core/ReplaceContinueWithBreak"
+original = "continue"
+mutated = "break"
+reason = "the frontier is a set fed only with modules outside the closure, so a popped module is never in it and the branch never runs"
+
+[[equivalent]]
+module = "buildgen/frozen_modules.py"
+function = "_imports_in"
+operator = "core/NumberReplacer"
+original = "@functools.lru_cache(maxsize=256)"
+mutated = "@functools.lru_cache(maxsize= 257)"
+before = "@functools.lru_cache(maxsize="
+reason = "the cache size changes how many results stay cached, never a result"
+
+[[equivalent]]
+module = "buildgen/frozen_modules.py"
+function = "_imports_in"
+operator = "core/NumberReplacer"
+original = "@functools.lru_cache(maxsize=256)"
+mutated = "@functools.lru_cache(maxsize= 255)"
+before = "@functools.lru_cache(maxsize="
+reason = "the cache size changes how many results stay cached, never a result"
+
+[[equivalent]]
+module = "buildgen/frozen_modules.py"
+function = "_imports_in"
+operator = "core/RemoveDecorator"
+original = "@functools.lru_cache(maxsize=256)"
+mutated = "# closure step; an edited file is a new key, so never answered stale."
+reason = "a pure function of its text: without its cache every call computes the same result again"
+
+[[equivalent]]
+module = "buildgen/buildspec.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_Sub_BitOr"
+original = "FIXED_ADDRESS_DRIVERS = BUS_ATTACHED_DRIVERS - ADDRESS_CAPABLE_DRIVERS - {\"fram\"}"
+mutated = "FIXED_ADDRESS_DRIVERS = BUS_ATTACHED_DRIVERS - ADDRESS_CAPABLE_DRIVERS | {\"fram\"}"
+before = "FIXED_ADDRESS_DRIVERS = BUS_ATTACHED_DRIVERS - ADDRESS_CAPABLE_DRIVERS"
+reason = "fram is a singleton service: no bus carries two, so counting it fixed-address changes no collision check, and the twin plan places fram before reading this set"
+
+[[equivalent]]
+module = "buildgen/buildspec.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_Sub_BitXor"
+original = "BUS_ATTACHED_DRIVERS = frozenset(REQUIRED_TOML_FIELDS) - {\"neopixel\", \"notification\"}"
+mutated = "BUS_ATTACHED_DRIVERS = frozenset(REQUIRED_TOML_FIELDS) ^ {\"neopixel\", \"notification\"}"
+before = "BUS_ATTACHED_DRIVERS = frozenset(REQUIRED_TOML_FIELDS)"
+reason = "both are REQUIRED_TOML_FIELDS keys, so ^ removes them as - does"
+
+[[equivalent]]
+module = "buildgen/buildspec.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_Sub_BitXor"
+original = "FIXED_ADDRESS_DRIVERS = BUS_ATTACHED_DRIVERS - ADDRESS_CAPABLE_DRIVERS - {\"fram\"}"
+mutated = "FIXED_ADDRESS_DRIVERS = BUS_ATTACHED_DRIVERS ^ ADDRESS_CAPABLE_DRIVERS - {\"fram\"}"
+before = "FIXED_ADDRESS_DRIVERS = BUS_ATTACHED_DRIVERS"
+reason = "address-capable drivers are all bus-attached, so ^ is -; fram then stays, which is harmless: fram is a singleton service and the twin plan places it first"
+
+[[equivalent]]
+module = "buildgen/buildspec.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_Sub_BitXor"
+original = "FIXED_ADDRESS_DRIVERS = BUS_ATTACHED_DRIVERS - ADDRESS_CAPABLE_DRIVERS - {\"fram\"}"
+mutated = "FIXED_ADDRESS_DRIVERS = BUS_ATTACHED_DRIVERS - ADDRESS_CAPABLE_DRIVERS ^ {\"fram\"}"
+before = "FIXED_ADDRESS_DRIVERS = BUS_ATTACHED_DRIVERS - ADDRESS_CAPABLE_DRIVERS"
+reason = "fram is bus-attached and not address-capable, so ^ removes it as - does"
+
+[[equivalent]]
+module = "buildgen/buildspec.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "driver: frozenset(REQUIRED_TOML_FIELDS[driver]) | frozenset(OPTIONAL_TOML_FIELDS[driver]) for driver in REQUIRED_TOML_FIELDS"
+mutated = "driver: frozenset(REQUIRED_TOML_FIELDS[driver]) ^ frozenset(OPTIONAL_TOML_FIELDS[driver]) for driver in REQUIRED_TOML_FIELDS"
+before = "driver: frozenset(REQUIRED_TOML_FIELDS[driver])"
+reason = "each driver's required and optional fields are disjoint, so ^ is |"
+
+[[equivalent]]
+module = "buildgen/pico_gpio.py"
+function = "gpio_exists"
+operator = "core/ReplaceComparisonOperator_LtE_Lt"
+original = "return _GPIO_MIN <= pin <= _GPIO_MAX and pin not in WIRELESS_RESERVED_GPIOS"
+mutated = "return _GPIO_MIN <= pin < _GPIO_MAX and pin not in WIRELESS_RESERVED_GPIOS"
+before = "return _GPIO_MIN <= pin"
+reason = "the bound GP29 is wireless-reserved, so it is refused either way"
+
+[[equivalent]]
+module = "buildgen/pico_gpio.py"
+function = "<module>"
+operator = "core/NumberReplacer"
+original = "_GPIO_MAX = 29"
+mutated = "_GPIO_MAX = 28"
+before = "_GPIO_MAX ="
+reason = "GP29 is wireless-reserved, so gpio_exists() refuses it under either bound"
+
+[[equivalent]]
+module = "buildgen/pico_gpio.py"
+function = "<module>"
+operator = "core/NumberReplacer"
+original = "(23, \"spi0\", \"mosi\", \"uart1\", \"rts\", \"i2c1\", \"scl\"),"
+mutated = "( 24, \"spi0\", \"mosi\", \"uart1\", \"rts\", \"i2c1\", \"scl\"),"
+before = "("
+reason = "GP23 and GP24 are both wireless-reserved, so either row is dropped from every role table"
+
+[[equivalent]]
+module = "buildgen/pico_gpio.py"
+function = "<module>"
+operator = "core/NumberReplacer"
+original = "(24, \"spi1\", \"miso\", \"uart1\", \"tx\", \"i2c0\", \"sda\"),"
+mutated = "( 25, \"spi1\", \"miso\", \"uart1\", \"tx\", \"i2c0\", \"sda\"),"
+before = "("
+reason = "GP24 and GP25 are both wireless-reserved, so either row is dropped from every role table"
+
+[[equivalent]]
+module = "buildgen/pico_gpio.py"
+function = "<module>"
+operator = "core/NumberReplacer"
+original = "(24, \"spi1\", \"miso\", \"uart1\", \"tx\", \"i2c0\", \"sda\"),"
+mutated = "( 23, \"spi1\", \"miso\", \"uart1\", \"tx\", \"i2c0\", \"sda\"),"
+before = "("
+reason = "GP24 and GP23 are both wireless-reserved, so either row is dropped from every role table"
+
+[[equivalent]]
+module = "buildgen/pico_gpio.py"
+function = "<module>"
+operator = "core/NumberReplacer"
+original = "(25, \"spi1\", \"csn\", \"uart1\", \"rx\", \"i2c0\", \"scl\"),"
+mutated = "( 24, \"spi1\", \"csn\", \"uart1\", \"rx\", \"i2c0\", \"scl\"),"
+before = "("
+reason = "GP25 and GP24 are both wireless-reserved, so either row is dropped from every role table"
+
+[[equivalent]]
+module = "buildgen/pico_gpio.py"
+function = "<module>"
+operator = "core/NumberReplacer"
+original = "(29, \"spi1\", \"csn\", \"uart0\", \"rx\", \"i2c0\", \"scl\"),"
+mutated = "( 30, \"spi1\", \"csn\", \"uart0\", \"rx\", \"i2c0\", \"scl\"),"
+before = "("
+reason = "a GP30 row is only ever looked up for a pin that gpio_exists() already refused (above _GPIO_MAX)"
+
+[[equivalent]]
+module = "buildgen/wiring.py"
+function = "parse_wiring"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "fields.append(WiringField(m.group(\"toml_field\"), m.group(\"producer_class\"), m.group(\"target\"), m.group(\"required\") == \"required\", m.group(\"mode\")))"
+mutated = "fields.append(WiringField(m.group(\"toml_field\"), m.group(\"producer_class\"), m.group(\"target\"), m.group(\"required\") >= \"required\", m.group(\"mode\")))"
+before = "fields.append(WiringField(m.group(\"toml_field\"), m.group(\"producer_class\"), m.group(\"target\"), m.group(\"required\")"
+reason = "the tag pattern admits required or optional, and optional sorts before required"
+
+[[equivalent]]
+module = "buildgen/wiring.py"
+function = "WiringField"
+operator = "core/ReplaceTrueWithFalse"
+original = "@dataclass(frozen=True)"
+mutated = "@dataclass(frozen=False)"
+before = "@dataclass(frozen="
+reason = "nothing hashes a WiringField or assigns to one, so a mutable dataclass behaves the same"
+
+[[equivalent]]
+module = "buildgen/value_wiring.py"
+function = "parse_value_wiring"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "fields.append(ValueWiringField(m.group(\"toml_field\"), m.group(\"kwarg\"), m.group(\"required\") == \"required\"))"
+mutated = "fields.append(ValueWiringField(m.group(\"toml_field\"), m.group(\"kwarg\"), m.group(\"required\") >= \"required\"))"
+before = "fields.append(ValueWiringField(m.group(\"toml_field\"), m.group(\"kwarg\"), m.group(\"required\")"
+reason = "the tag pattern admits required or optional, and optional sorts before required"
+
+[[equivalent]]
+module = "buildgen/value_wiring.py"
+function = "ValueWiringField"
+operator = "core/ReplaceTrueWithFalse"
+original = "@dataclass(frozen=True)"
+mutated = "@dataclass(frozen=False)"
+before = "@dataclass(frozen="
+reason = "nothing hashes a ValueWiringField or assigns to one, so a mutable dataclass behaves the same"
+
+[[equivalent]]
+module = "buildgen/defaults.py"
+function = "default_init_params"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if isinstance(item, ast.FunctionDef) and item.name == \"__init__\":"
+mutated = "if isinstance(item, ast.FunctionDef) and item.name is \"__init__\":"
+before = "if isinstance(item, ast.FunctionDef) and item.name"
+reason = "item.name is a parsed identifier, interned by CPython's parser like the literal"
+
+[[equivalent]]
+module = "buildgen/defaults.py"
+function = "default_init_params"
+operator = "core/ReplaceComparisonOperator_GtE_Is"
+original = "params = [DefaultParam(a.arg, i >= num_required) for i, a in enumerate(positional)]"
+mutated = "params = [DefaultParam(a.arg, i is num_required) for i, a in enumerate(positional)]"
+before = "params = [DefaultParam(a.arg, i"
+reason = "parameter indexes are small ints, which CPython caches"
+
+[[equivalent]]
+module = "buildgen/defaults.py"
+function = "DefaultParam"
+operator = "core/ReplaceTrueWithFalse"
+original = "@dataclass(frozen=True)"
+mutated = "@dataclass(frozen=False)"
+before = "@dataclass(frozen="
+reason = "nothing hashes a DefaultParam or assigns to one, so a mutable dataclass behaves the same"
+
+[[equivalent]]
+module = "buildgen/defaults.py"
+function = "default_init_params"
+operator = "core/ReplaceTrueWithFalse"
+original = "params += [DefaultParam(a.arg, d is not None) for a, d in zip(item.args.kwonlyargs, item.args.kw_defaults, strict=True)]"
+mutated = "params += [DefaultParam(a.arg, d is not None) for a, d in zip(item.args.kwonlyargs, item.args.kw_defaults, strict=False)]"
+before = "params += [DefaultParam(a.arg, d is not None) for a, d in zip(item.args.kwonlyargs, item.args.kw_defaults, strict="
+reason = "the AST keeps one kw_defaults entry (None for none) per keyword-only argument, so the lengths always agree"
+
+[[equivalent]]
+module = "buildgen/signals.py"
+function = "WarnSignal"
+operator = "core/ReplaceTrueWithFalse"
+original = "@dataclass(frozen=True)"
+mutated = "@dataclass(frozen=False)"
+before = "@dataclass(frozen="
+reason = "nothing hashes a WarnSignal or assigns to one (dataclasses.replace builds a new one), so a mutable dataclass behaves the same"
+
+[[equivalent]]
+module = "buildgen/errors.py"
+function = "BuildError.__init__"
+operator = "core/ReplaceBinaryOperator_Mul_Div"
+original = "def __init__(self, device: str, message: str, *, rule: str, fix: str, instance: str | None = None, field: str | None = None) -> None:"
+mutated = "def __init__(self, device: str, message: str, /, rule: str, fix: str, instance: str | None = None, field: str | None = None) -> None:"
+before = "def __init__(self, device: str, message: str,"
+reason = "the keyword-only marker made positional-only: every raise site passes rule, fix, instance and field by keyword"
+
+[[equivalent]]
+module = "buildgen/source_ast.py"
+function = "_parse"
+operator = "core/NumberReplacer"
+original = "@functools.lru_cache(maxsize=1024)"
+mutated = "@functools.lru_cache(maxsize= 1025)"
+before = "@functools.lru_cache(maxsize="
+reason = "the cache size changes how many trees stay cached, never a result"
+
+[[equivalent]]
+module = "buildgen/source_ast.py"
+function = "_parse"
+operator = "core/NumberReplacer"
+original = "@functools.lru_cache(maxsize=1024)"
+mutated = "@functools.lru_cache(maxsize= 1023)"
+before = "@functools.lru_cache(maxsize="
+reason = "the cache size changes how many trees stay cached, never a result"
+
 # ---- drivers lane ----

@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from buildgen.driver_registry import SERVICE_DRIVERS, SINGLETON_SERVICE_DRIVERS, DriverInfo, _class_needs_setup, class_has_read_triggers, parse_name_constant, resolve_driver
+from buildgen.driver_registry import SERVICE_DRIVERS, SINGLETON_SERVICE_DRIVERS, DriverInfo, _class_needs_setup, _declares_read_triggers, class_has_read_triggers, parse_name_constant, resolve_driver
 from buildgen.errors import BuildError
 
 if TYPE_CHECKING:
@@ -45,6 +45,22 @@ def test_a_plain_sensor_reader_subclass_needs_setup(tmp_path: Path) -> None:
     # SensorReader.setup() sets the reader's own logger up, so every reader joins the boot batch.
     (tmp_path / "asy_plain_driver.py").write_text("class Plain_Reader(SensorReader):\n    pass\n", encoding="utf-8")
     assert resolve_driver("plain", tmp_path, "fixture").needs_setup is True
+
+
+@pytest.mark.parametrize(("body", "needed"), [
+    ("    async def setup(self):\n        pass\n", True),
+    ("    async def other(self):\n        pass\n", False),
+    ("    async def start(self):\n        pass\n", False),
+    ("    def setup(self):\n        pass\n", False),
+])
+def test_a_service_needs_setup_only_for_its_own_async_setup(body: str, *, needed: bool) -> None:
+    assert _class_needs_setup(ast.parse(f"class Svc:\n{body}"), "Svc") is needed
+
+
+def test_read_triggers_are_looked_up_on_the_named_class_only(tmp_path: Path) -> None:
+    source = "class A_Reader(SensorReader):\n    def get_trigger_starters(self):\n        return []\n\n\nclass B_Helper:\n    pass\n"
+    assert _declares_read_triggers(source, "m.py", "B_Helper") is False
+    assert _declares_read_triggers(source, "m.py", "Missing") is False
 
 
 def test_read_triggers_are_declared_by_the_reader_class_itself(tmp_path: Path) -> None:
@@ -133,6 +149,18 @@ def test_parse_name_constant_missing(tmp_path: Path) -> None:
     with pytest.raises(BuildError, match="no module-level _NAME") as raised:
         parse_name_constant(path, "fixture", "foo")
     assert raised.value.rule == "source.name-missing"
+
+
+@pytest.mark.parametrize(("value", "expected"), [('const("X", "Y")', "X"), ('str("X")', None), ('abs("X")', None)])
+def test_parse_name_constant_unwraps_only_const(tmp_path: Path, value: str, expected: "str | None") -> None:
+    path = tmp_path / "asy_foo_driver.py"
+    path.write_text(f"_NAME = {value}\n", encoding="utf-8")
+    if expected is not None:
+        assert parse_name_constant(path, "fixture", "foo") == expected
+        return
+    with pytest.raises(BuildError) as raised:
+        parse_name_constant(path, "fixture", "foo")
+    assert raised.value.rule == "source.name-not-literal"
 
 
 def test_parse_name_constant_non_string(tmp_path: Path) -> None:

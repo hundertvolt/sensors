@@ -13,6 +13,7 @@ import pytest
 import tomllib
 from _devices import DEVICE_NAMES, device_toml, devices_with
 from _script_loader import load_script_module
+from _toml_fixtures import array_at, base_doc, instances, with_uart_pair, write_doc
 
 from buildgen import twin_wiring
 from buildgen.buildspec import BUS_KIND_BY_DRIVER, FIXED_ADDRESS_DRIVERS
@@ -74,6 +75,16 @@ def digital_twin_machine(repo_root: Path) -> "Iterator[ModuleType]":
     # bodies do), so loading it under this suite's own CPython/pytest process works.
     with _on_path(str(repo_root / "digital_twin")), _on_path(str(repo_root / "fakes")):  # fakes/: the helpers it imports
         yield load_script_module(repo_root / "digital_twin" / "machine.py", "machine")  # gone again with the path entry
+
+
+def test_the_plan_covers_bus_devices_declared_after_a_link_a_service_and_the_fram(tmp_path: Path, src_dir: Path) -> None:
+    doc = with_uart_pair(base_doc())
+    order = {"uart_link": 0, "neopixel": 1, "fram": 2}
+    ordered = sorted(instances(doc), key=lambda inst: order.get(str(inst["driver"]), 3))
+    array_at(doc, "instance")[:] = ordered
+    plan = compute_twin_wiring(build_model(write_doc(tmp_path, "fixture", doc), src_dir))
+    assert sorted(str(a["driver"]) for a in plan["buses"]["i2c0"]) == ["scd30", "sgp40"]
+    assert list(plan["spi"]) == ["spi0"]
 
 
 @pytest.mark.parametrize("body", ["passes", "raises"])
@@ -218,6 +229,17 @@ def test_bus_attached_driver_with_no_address_rule_fails_loud_not_silently_miswir
     with pytest.raises(BuildError, match=r"^\[test/fakebus\] .*no address rule.* - fix: ") as caught:
         compute_twin_wiring(model)
     assert caught.value.rule == "twin.no-address-rule"
+
+
+def test_a_missing_address_constant_is_placed_at_the_instance_else_the_driver(tmp_path: Path) -> None:
+    (tmp_path / "asy_scd30_driver.py").write_text("_SCD30_TIMEOUT_MS = const(20)\n", encoding="utf-8")
+    info = DriverInfo("scd30", "asy_scd30_driver", "SCD30_Reader", "sensor", tmp_path / "asy_scd30_driver.py", True)
+    with pytest.raises(BuildError) as caught:
+        fixed_address(info)
+    assert caught.value.instance == "scd30"
+    with pytest.raises(BuildError) as caught:
+        fixed_address(info, instance="scd30_b")
+    assert caught.value.instance == "scd30_b"
 
 
 def test_a_fixed_address_driver_without_its_address_constant_fails_the_twin_rule(tmp_path: Path) -> None:
