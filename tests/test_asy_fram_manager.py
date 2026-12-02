@@ -1789,20 +1789,24 @@ def test_get_chunk_negative_size_degrades_to_an_unusable_but_non_crashing_chunk(
     assert data is None
 
 
-def test_get_chunk_negative_verify_triggers_verification_on_every_single_write() -> None:
-    # Surprising but harmless: _verify_counter starts at 0 and is compared with `>=` against
-    # `verify` after incrementing, so a negative verify makes (1 >= negative) true on the first
-    # write and verification runs every time. Locked down as real, non-crashing behavior.
+def test_get_chunk_negative_verify_never_verifies_a_write() -> None:
+    # Only a verify above 0 counts writes toward a read-back check, so a negative one acts as 0 (owner, 2026-12-02).
     manager, _chip = _make_manager()
     run(_setup_manager(manager))
     chunk = manager.get_chunk(4, crc=CRCPass(), verify=-5, owner="T1")
     assert chunk is not None
+    compares: list[int] = []
+    original = chunk._compare_with
 
-    async def scenario() -> bool:
-        return chunk.write(b"data")
+    def counting(buf: bytearray, addr: int) -> tuple[bool, bool, bool, bool]:
+        compares.append(addr)
+        return original(buf, addr)
 
-    assert run(scenario()) is True
-    assert chunk._verify_counter == 0  # verification ran and reset the counter, not left at 1
+    chunk._compare_with = counting  # type: ignore[method-assign]
+    for payload in (b"one!", b"two!", b"thr!"):
+        assert chunk.write(payload) is True
+    assert compares == []
+    assert chunk._verify_counter == 0  # never stepped
 
 
 def test_manager_negative_max_size_degrades_to_always_out_of_memory() -> None:
