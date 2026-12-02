@@ -4573,4 +4573,2434 @@ mutated = "await asyncio.sleep( -1)  # a maximal train is 255 runs; yield so not
 before = "await asyncio.sleep("
 reason = "asyncio.sleep clamps a negative wait to 0"
 
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.setup_rx_ring"
+operator = "core/ReplaceBinaryOperator_Add_Sub"
+original = "self._ring = memoryview(mem)[start : start + size]"
+mutated = "self._ring = memoryview(mem)[start : start - size]"
+before = "self._ring = memoryview(mem)[start : start"
+reason = "mem is 2 * size bytes and 0 <= start < size, so the end start - size counts from the end: 2 * size + start - size is start + size"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.writefrom"
+operator = "core/ReplaceBinaryOperator_Add_Sub"
+original = "if size < 0 or size + self.crc.length() > len(buf):"
+mutated = "if size < 0 or size - self.crc.length() > len(buf):"
+before = "if size < 0 or size"
+reason = "size - k <= size + k, so the mutant only admits more sizes, and crc.add_into() refuses start + size + its length > len(buffer) itself (crc_checks.py:64), so writefrom() still returns False"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._arm_rx"
+operator = "core/ReplaceBinaryOperator_Add_BitOr"
+original = "read=self._rx_word, write=_DMA_BASE + data.channel * _DMA_CH_STRIDE + _DMA_TRANS_COUNT_TRIG, count=1,"
+mutated = "read=self._rx_word, write=_DMA_BASE | data.channel * _DMA_CH_STRIDE + _DMA_TRANS_COUNT_TRIG, count=1,"
+before = "read=self._rx_word, write=_DMA_BASE"
+reason = "_DMA_BASE is 0x50000000 and channel * 0x40 + 0x1C stays below 0x400 for the twelve channels, so | adds bits _DMA_BASE does not have and gives the sum"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._arm_rx"
+operator = "core/ReplaceBinaryOperator_Add_BitOr"
+original = "read=self._rx_word, write=_DMA_BASE + data.channel * _DMA_CH_STRIDE + _DMA_TRANS_COUNT_TRIG, count=1,"
+mutated = "read=self._rx_word, write=_DMA_BASE + data.channel * _DMA_CH_STRIDE | _DMA_TRANS_COUNT_TRIG, count=1,"
+before = "read=self._rx_word, write=_DMA_BASE + data.channel * _DMA_CH_STRIDE"
+reason = "_DMA_BASE + channel * 0x40 has its low six bits clear and _DMA_TRANS_COUNT_TRIG = 0x1C is below 0x40, so |, ^ and + give the same address"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.setup_rx_ring"
+operator = "core/ReplaceBinaryOperator_Add_BitOr"
+original = "self._ring = memoryview(mem)[start : start + size]"
+mutated = "self._ring = memoryview(mem)[start : start | size]"
+before = "self._ring = memoryview(mem)[start : start"
+reason = "size is a power of two and start = -addr & (size - 1) < size, so start | size == start + size"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.writefrom"
+operator = "core/ReplaceBinaryOperator_Add_BitOr"
+original = "if size < 0 or size + self.crc.length() > len(buf):"
+mutated = "if size < 0 or size | self.crc.length() > len(buf):"
+before = "if size < 0 or size"
+reason = "size | k <= size + k, so the mutant only admits more sizes, and crc.add_into() refuses start + size + its length > len(buffer) itself (crc_checks.py:64), so writefrom() still returns False"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.writefrom"
+operator = "core/ReplaceBinaryOperator_Add_BitAnd"
+original = "if size < 0 or size + self.crc.length() > len(buf):"
+mutated = "if size < 0 or size & self.crc.length() > len(buf):"
+before = "if size < 0 or size"
+reason = "crc.add_into() refuses the same sizes itself (start + size + its length > len(buffer), crc_checks.py), so writefrom() still returns False"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._arm_rx"
+operator = "core/ReplaceBinaryOperator_Add_BitXor"
+original = "read=self._rx_word, write=_DMA_BASE + data.channel * _DMA_CH_STRIDE + _DMA_TRANS_COUNT_TRIG, count=1,"
+mutated = "read=self._rx_word, write=_DMA_BASE ^ data.channel * _DMA_CH_STRIDE + _DMA_TRANS_COUNT_TRIG, count=1,"
+before = "read=self._rx_word, write=_DMA_BASE"
+reason = "_DMA_BASE is 0x50000000 and channel * 0x40 + 0x1C stays below 0x400 for the twelve channels, so ^ flips bits _DMA_BASE does not have and gives the sum"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._arm_rx"
+operator = "core/ReplaceBinaryOperator_Add_BitXor"
+original = "read=self._rx_word, write=_DMA_BASE + data.channel * _DMA_CH_STRIDE + _DMA_TRANS_COUNT_TRIG, count=1,"
+mutated = "read=self._rx_word, write=_DMA_BASE + data.channel * _DMA_CH_STRIDE ^ _DMA_TRANS_COUNT_TRIG, count=1,"
+before = "read=self._rx_word, write=_DMA_BASE + data.channel * _DMA_CH_STRIDE"
+reason = "_DMA_BASE + channel * 0x40 has its low six bits clear and _DMA_TRANS_COUNT_TRIG = 0x1C is below 0x40, so |, ^ and + give the same address"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.setup_rx_ring"
+operator = "core/ReplaceBinaryOperator_Add_BitXor"
+original = "self._ring = memoryview(mem)[start : start + size]"
+mutated = "self._ring = memoryview(mem)[start : start ^ size]"
+before = "self._ring = memoryview(mem)[start : start"
+reason = "size is a power of two and start = -addr & (size - 1) < size, so start ^ size == start + size"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.writefrom"
+operator = "core/ReplaceBinaryOperator_Add_BitXor"
+original = "if size < 0 or size + self.crc.length() > len(buf):"
+mutated = "if size < 0 or size ^ self.crc.length() > len(buf):"
+before = "if size < 0 or size"
+reason = "size ^ k <= size + k, so the mutant only admits more sizes, and crc.add_into() refuses start + size + its length > len(buffer) itself (crc_checks.py:64) with nothing acting before it"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._write_all"
+operator = "core/ReplaceBinaryOperator_Sub_Add"
+original = "chunk = min(total - sent, self._txbuf)"
+mutated = "chunk = min(total + sent, self._txbuf)"
+before = "chunk = min(total"
+reason = "the first round has sent == 0, so both forms give the same chunk; a later round's view[sent : sent + chunk] slice is clipped at the end of buf, so the larger chunk writes the same remaining bytes"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._write_all"
+operator = "core/ReplaceBinaryOperator_Sub_LShift"
+original = "chunk = min(total - sent, self._txbuf)"
+mutated = "chunk = min(total << sent, self._txbuf)"
+before = "chunk = min(total"
+reason = "equal while sent is 0; after a short write chunk only bounds the memoryview slice view[sent : sent + chunk], which ends at the buffer whatever larger value it is given"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._write_all"
+operator = "core/ReplaceBinaryOperator_Sub_BitOr"
+original = "chunk = min(total - sent, self._txbuf)"
+mutated = "chunk = min(total | sent, self._txbuf)"
+before = "chunk = min(total"
+reason = "total | sent >= total - sent: above txbuf both give txbuf, below it the slice view[sent : sent + chunk] ends at total either way, and at sent 0 both are total"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._count_discarded"
+operator = "core/ReplaceBinaryOperator_Sub_BitXor"
+original = "self.discarded_bytes = d + n if d <= COUNTER_CAP - n else d - (COUNTER_CAP - n) - 1"
+mutated = "self.discarded_bytes = d + n if d <= COUNTER_CAP ^ n else d - (COUNTER_CAP - n) - 1"
+before = "self.discarded_bytes = d + n if d <= COUNTER_CAP"
+reason = "COUNTER_CAP is 0x3FFFFFFF, all ones, and n <= COUNTER_CAP, so COUNTER_CAP ^ n is COUNTER_CAP - n"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._count_discarded"
+operator = "core/ReplaceBinaryOperator_Sub_BitXor"
+original = "self.discarded_bytes = d + n if d <= COUNTER_CAP - n else d - (COUNTER_CAP - n) - 1"
+mutated = "self.discarded_bytes = d + n if d <= COUNTER_CAP - n else d - (COUNTER_CAP ^ n) - 1"
+before = "self.discarded_bytes = d + n if d <= COUNTER_CAP - n else d - (COUNTER_CAP"
+reason = "COUNTER_CAP is 0x3FFFFFFF, all ones, and n <= COUNTER_CAP, so COUNTER_CAP ^ n is COUNTER_CAP - n"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._count_discarded"
+operator = "core/ReplaceBinaryOperator_Sub_BitXor"
+original = "self.discarded_bytes = d + n if d <= COUNTER_CAP - n else d - (COUNTER_CAP - n) - 1"
+mutated = "self.discarded_bytes = d + n if d <= COUNTER_CAP - n else d - (COUNTER_CAP - n) ^ 1"
+before = "self.discarded_bytes = d + n if d <= COUNTER_CAP - n else d - (COUNTER_CAP - n)"
+reason = "COUNTER_CAP is 0x3FFFFFFF, all ones, and n <= COUNTER_CAP, so COUNTER_CAP ^ n is COUNTER_CAP - n"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._write_all"
+operator = "core/ReplaceBinaryOperator_Sub_BitXor"
+original = "chunk = min(total - sent, self._txbuf)"
+mutated = "chunk = min(total ^ sent, self._txbuf)"
+before = "chunk = min(total"
+reason = "total ^ sent >= total - sent for 0 <= sent <= total: above txbuf both give txbuf, below it the slice view[sent : sent + chunk] ends at total either way, and at sent 0 both are total"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.readline_until_complete"
+operator = "core/ReplaceBinaryOperator_Sub_BitXor"
+original = "size = size + n if size <= COUNTER_CAP - n else COUNTER_CAP"
+mutated = "size = size + n if size <= COUNTER_CAP ^ n else COUNTER_CAP"
+before = "size = size + n if size <= COUNTER_CAP"
+reason = "COUNTER_CAP is 0x3FFFFFFF, all ones, and n <= COUNTER_CAP, so COUNTER_CAP ^ n is COUNTER_CAP - n"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "parity: int | None = None,"
+mutated = "parity: int + None = None,"
+before = "parity: int"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "crc: CRCBase | None = None,"
+mutated = "crc: CRCBase + None = None,"
+before = "crc: CRCBase"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__aexit__"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "exc_type: type[BaseException] | None,"
+mutated = "exc_type: type[BaseException] + None,"
+before = "exc_type: type[BaseException]"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__aexit__"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "exc_val: BaseException | None,"
+mutated = "exc_val: BaseException + None,"
+before = "exc_val: BaseException"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._rx_stop"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "data.ctrl = (data.ctrl & ~_CTRL_CHAIN_TO_MASK) | (data.channel << _CTRL_CHAIN_TO_LSB)"
+mutated = "data.ctrl = (data.ctrl & ~_CTRL_CHAIN_TO_MASK) + (data.channel << _CTRL_CHAIN_TO_LSB)"
+before = "data.ctrl = (data.ctrl & ~_CTRL_CHAIN_TO_MASK)"
+reason = "the left operand has the CHAIN_TO bits masked to 0, so + and | give the same value"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.init"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "parity: int | None = None,"
+mutated = "parity: int + None = None,"
+before = "parity: int"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "parity: int | None = None,"
+mutated = "parity: int - None = None,"
+before = "parity: int"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "crc: CRCBase | None = None,"
+mutated = "crc: CRCBase - None = None,"
+before = "crc: CRCBase"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "framing: FramingBase | None = None,"
+mutated = "framing: FramingBase - None = None,"
+before = "framing: FramingBase"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__aexit__"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "exc_type: type[BaseException] | None,"
+mutated = "exc_type: type[BaseException] - None,"
+before = "exc_type: type[BaseException]"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__aexit__"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "exc_val: BaseException | None,"
+mutated = "exc_val: BaseException - None,"
+before = "exc_val: BaseException"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.init"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "parity: int | None = None,"
+mutated = "parity: int - None = None,"
+before = "parity: int"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "parity: int | None = None,"
+mutated = "parity: int * None = None,"
+before = "parity: int"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "crc: CRCBase | None = None,"
+mutated = "crc: CRCBase * None = None,"
+before = "crc: CRCBase"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "framing: FramingBase | None = None,"
+mutated = "framing: FramingBase * None = None,"
+before = "framing: FramingBase"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__aexit__"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "exc_type: type[BaseException] | None,"
+mutated = "exc_type: type[BaseException] * None,"
+before = "exc_type: type[BaseException]"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__aexit__"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "exc_val: BaseException | None,"
+mutated = "exc_val: BaseException * None,"
+before = "exc_val: BaseException"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.init"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "parity: int | None = None,"
+mutated = "parity: int * None = None,"
+before = "parity: int"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.init"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "mem32[self._reg_dmacr] = mem32[self._reg_dmacr] | _DMACR_RXDMAE"
+mutated = "mem32[self._reg_dmacr] = mem32[self._reg_dmacr] * _DMACR_RXDMAE"
+before = "mem32[self._reg_dmacr] = mem32[self._reg_dmacr]"
+reason = "_DMACR_RXDMAE is 1, so x * 1 is x, and uart_init() leaves DMACR at TXDMAE | RXDMAE = 0x3 (pico-sdk uart.c:88), RXDMAE already set"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "parity: int | None = None,"
+mutated = "parity: int / None = None,"
+before = "parity: int"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "crc: CRCBase | None = None,"
+mutated = "crc: CRCBase / None = None,"
+before = "crc: CRCBase"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "framing: FramingBase | None = None,"
+mutated = "framing: FramingBase / None = None,"
+before = "framing: FramingBase"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__aexit__"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "exc_type: type[BaseException] | None,"
+mutated = "exc_type: type[BaseException] / None,"
+before = "exc_type: type[BaseException]"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__aexit__"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "exc_val: BaseException | None,"
+mutated = "exc_val: BaseException / None,"
+before = "exc_val: BaseException"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.init"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "parity: int | None = None,"
+mutated = "parity: int / None = None,"
+before = "parity: int"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "crc: CRCBase | None = None,"
+mutated = "crc: CRCBase // None = None,"
+before = "crc: CRCBase"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "framing: FramingBase | None = None,"
+mutated = "framing: FramingBase // None = None,"
+before = "framing: FramingBase"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__aexit__"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "exc_type: type[BaseException] | None,"
+mutated = "exc_type: type[BaseException] // None,"
+before = "exc_type: type[BaseException]"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.init"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "parity: int | None = None,"
+mutated = "parity: int // None = None,"
+before = "parity: int"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.init"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "mem32[self._reg_dmacr] = mem32[self._reg_dmacr] | _DMACR_RXDMAE"
+mutated = "mem32[self._reg_dmacr] = mem32[self._reg_dmacr] // _DMACR_RXDMAE"
+before = "mem32[self._reg_dmacr] = mem32[self._reg_dmacr]"
+reason = "uart_init() leaves DMACR at TXDMAE | RXDMAE = 0x3 (pico-sdk uart.c:88), so 0x3 // 1 is 0x3 and 0x3 & 1 still sets RXDMAE; TXDMAE paces nothing, machine.UART sends by interrupt"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "parity: int | None = None,"
+mutated = "parity: int % None = None,"
+before = "parity: int"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "crc: CRCBase | None = None,"
+mutated = "crc: CRCBase % None = None,"
+before = "crc: CRCBase"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "framing: FramingBase | None = None,"
+mutated = "framing: FramingBase % None = None,"
+before = "framing: FramingBase"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__aexit__"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "exc_type: type[BaseException] | None,"
+mutated = "exc_type: type[BaseException] % None,"
+before = "exc_type: type[BaseException]"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.init"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "parity: int | None = None,"
+mutated = "parity: int % None = None,"
+before = "parity: int"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "parity: int | None = None,"
+mutated = "parity: int ** None = None,"
+before = "parity: int"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "crc: CRCBase | None = None,"
+mutated = "crc: CRCBase ** None = None,"
+before = "crc: CRCBase"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "framing: FramingBase | None = None,"
+mutated = "framing: FramingBase ** None = None,"
+before = "framing: FramingBase"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__aexit__"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "exc_type: type[BaseException] | None,"
+mutated = "exc_type: type[BaseException] ** None,"
+before = "exc_type: type[BaseException]"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__aexit__"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "exc_val: BaseException | None,"
+mutated = "exc_val: BaseException ** None,"
+before = "exc_val: BaseException"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.init"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "parity: int | None = None,"
+mutated = "parity: int ** None = None,"
+before = "parity: int"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.init"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "mem32[self._reg_dmacr] = mem32[self._reg_dmacr] | _DMACR_RXDMAE"
+mutated = "mem32[self._reg_dmacr] = mem32[self._reg_dmacr] ** _DMACR_RXDMAE"
+before = "mem32[self._reg_dmacr] = mem32[self._reg_dmacr]"
+reason = "_DMACR_RXDMAE is 1, so x ** 1 is x, and uart_init() leaves DMACR at TXDMAE | RXDMAE = 0x3 (pico-sdk uart.c:88), RXDMAE already set"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "parity: int | None = None,"
+mutated = "parity: int >> None = None,"
+before = "parity: int"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "crc: CRCBase | None = None,"
+mutated = "crc: CRCBase >> None = None,"
+before = "crc: CRCBase"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "framing: FramingBase | None = None,"
+mutated = "framing: FramingBase >> None = None,"
+before = "framing: FramingBase"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__aexit__"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "exc_type: type[BaseException] | None,"
+mutated = "exc_type: type[BaseException] >> None,"
+before = "exc_type: type[BaseException]"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__aexit__"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "exc_val: BaseException | None,"
+mutated = "exc_val: BaseException >> None,"
+before = "exc_val: BaseException"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.init"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "parity: int | None = None,"
+mutated = "parity: int >> None = None,"
+before = "parity: int"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.init"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "mem32[self._reg_dmacr] = mem32[self._reg_dmacr] | _DMACR_RXDMAE"
+mutated = "mem32[self._reg_dmacr] = mem32[self._reg_dmacr] >> _DMACR_RXDMAE"
+before = "mem32[self._reg_dmacr] = mem32[self._reg_dmacr]"
+reason = "uart_init() leaves DMACR at TXDMAE | RXDMAE = 0x3 (pico-sdk uart.c:88), so 0x3 >> 1 still sets RXDMAE; TXDMAE paces nothing, machine.UART sends by interrupt"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "parity: int | None = None,"
+mutated = "parity: int << None = None,"
+before = "parity: int"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "crc: CRCBase | None = None,"
+mutated = "crc: CRCBase << None = None,"
+before = "crc: CRCBase"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "framing: FramingBase | None = None,"
+mutated = "framing: FramingBase << None = None,"
+before = "framing: FramingBase"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__aexit__"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "exc_type: type[BaseException] | None,"
+mutated = "exc_type: type[BaseException] << None,"
+before = "exc_type: type[BaseException]"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "crc: CRCBase | None = None,"
+mutated = "crc: CRCBase & None = None,"
+before = "crc: CRCBase"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "framing: FramingBase | None = None,"
+mutated = "framing: FramingBase & None = None,"
+before = "framing: FramingBase"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__aexit__"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "exc_type: type[BaseException] | None,"
+mutated = "exc_type: type[BaseException] & None,"
+before = "exc_type: type[BaseException]"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__aexit__"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "exc_val: BaseException | None,"
+mutated = "exc_val: BaseException & None,"
+before = "exc_val: BaseException"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.init"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "parity: int | None = None,"
+mutated = "parity: int & None = None,"
+before = "parity: int"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.init"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "mem32[self._reg_dmacr] = mem32[self._reg_dmacr] | _DMACR_RXDMAE"
+mutated = "mem32[self._reg_dmacr] = mem32[self._reg_dmacr] & _DMACR_RXDMAE"
+before = "mem32[self._reg_dmacr] = mem32[self._reg_dmacr]"
+reason = "uart_init() leaves DMACR at TXDMAE | RXDMAE = 0x3 (pico-sdk uart.c:88), so 0x3 // 1 is 0x3 and 0x3 & 1 still sets RXDMAE; TXDMAE paces nothing, machine.UART sends by interrupt"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "parity: int | None = None,"
+mutated = "parity: int ^ None = None,"
+before = "parity: int"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "crc: CRCBase | None = None,"
+mutated = "crc: CRCBase ^ None = None,"
+before = "crc: CRCBase"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "framing: FramingBase | None = None,"
+mutated = "framing: FramingBase ^ None = None,"
+before = "framing: FramingBase"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__aexit__"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "exc_type: type[BaseException] | None,"
+mutated = "exc_type: type[BaseException] ^ None,"
+before = "exc_type: type[BaseException]"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__aexit__"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "exc_val: BaseException | None,"
+mutated = "exc_val: BaseException ^ None,"
+before = "exc_val: BaseException"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._rx_stop"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "data.ctrl = (data.ctrl & ~_CTRL_CHAIN_TO_MASK) | (data.channel << _CTRL_CHAIN_TO_LSB)"
+mutated = "data.ctrl = (data.ctrl & ~_CTRL_CHAIN_TO_MASK) ^ (data.channel << _CTRL_CHAIN_TO_LSB)"
+before = "data.ctrl = (data.ctrl & ~_CTRL_CHAIN_TO_MASK)"
+reason = "the left operand has the CHAIN_TO bits masked to 0, so ^ and | give the same value"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.init"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "parity: int | None = None,"
+mutated = "parity: int ^ None = None,"
+before = "parity: int"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.ready"
+operator = "core/ReplaceBinaryOperator_BitAnd_Mul"
+original = "if got & mask:"
+mutated = "if got * mask:"
+before = "if got"
+reason = "every caller passes a single flag (POLLIN or POLLOUT) and got holds only bits of mask, so got is 0 or mask and * gives 0 or mask * mask, the same truth"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.ready"
+operator = "core/ReplaceBinaryOperator_BitAnd_Div"
+original = "if got & mask:"
+mutated = "if got / mask:"
+before = "if got"
+reason = "got holds only bits of mask: POLLIN is added only under mask & POLLIN, and ipoll() reports only POLLOUT, the one flag registered, since rp2's UART poll ioctl answers just the requested flags (machine_uart.c:670-678); so got / mask is truthy exactly when got & mask is"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.ready"
+operator = "core/ReplaceBinaryOperator_BitAnd_FloorDiv"
+original = "if mask & select.POLLOUT:"
+mutated = "if mask // select.POLLOUT:"
+before = "if mask"
+reason = "every caller passes POLLIN (1) or POLLOUT (4) alone (py/stream.h:53-54), and 1 // 4 is 0 and 4 // 4 is 1, the same truth as 1 & 4 and 4 & 4"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.ready"
+operator = "core/ReplaceBinaryOperator_BitAnd_FloorDiv"
+original = "if got & mask:"
+mutated = "if got // mask:"
+before = "if got"
+reason = "every caller passes a single flag (POLLIN or POLLOUT) and got holds only bits of mask, so got is 0 or mask and // gives 0 or 1, the same truth"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.ready"
+operator = "core/ReplaceBinaryOperator_BitAnd_Pow"
+original = "if got & mask:"
+mutated = "if got ** mask:"
+before = "if got"
+reason = "every caller passes a single flag (POLLIN or POLLOUT) and got holds only bits of mask, so got is 0 or mask and ** gives 0 or mask ** mask, the same truth"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.ready"
+operator = "core/ReplaceBinaryOperator_BitAnd_LShift"
+original = "if got & mask:"
+mutated = "if got << mask:"
+before = "if got"
+reason = "got holds only bits of mask: POLLIN is added only when mask asks for it, and the poller registers the UART for POLLOUT alone, which rp2's UART ioctl answers only with requested flags, so got is non-zero exactly when got & mask is"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._write_all"
+operator = "core/ReplaceComparisonOperator_Eq_NotEq"
+original = "n = uart.write(view if sent == 0 and chunk == total else view[sent : sent + chunk])"
+mutated = "n = uart.write(view if sent != 0 and chunk == total else view[sent : sent + chunk])"
+before = "n = uart.write(view if sent"
+reason = "the slice view[sent : sent + chunk] holds the same bytes as view when sent == 0 and chunk == total, and sent > 0 never meets chunk == total; the mutant writes the same bytes through one more memoryview slice"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._read_delimited"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if size == 0:  # two delimiters in a row - an empty frame is skipped, never surfaced"
+mutated = "if size <= 0:  # two delimiters in a row - an empty frame is skipped, never surfaced"
+before = "if size"
+reason = "size starts at 0 and only steps up by one or resets to 0, so it is never negative and <= 0 is == 0"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._write_all"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "n = uart.write(view if sent == 0 and chunk == total else view[sent : sent + chunk])"
+mutated = "n = uart.write(view if sent <= 0 and chunk == total else view[sent : sent + chunk])"
+before = "n = uart.write(view if sent"
+reason = "sent starts at 0 and grows only by write()'s non-negative count (None returns first), so sent <= 0 is sent == 0"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._write_all"
+operator = "core/ReplaceComparisonOperator_Eq_Gt"
+original = "n = uart.write(view if sent == 0 and chunk == total else view[sent : sent + chunk])"
+mutated = "n = uart.write(view if sent > 0 and chunk == total else view[sent : sent + chunk])"
+before = "n = uart.write(view if sent"
+reason = "the slice view[sent : sent + chunk] holds the same bytes as view when sent == 0 and chunk == total, and sent > 0 never meets chunk == total; the mutant writes the same bytes through one more memoryview slice"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._write_all"
+operator = "core/ReplaceComparisonOperator_Eq_Gt"
+original = "n = uart.write(view if sent == 0 and chunk == total else view[sent : sent + chunk])"
+mutated = "n = uart.write(view if sent == 0 and chunk > total else view[sent : sent + chunk])"
+before = "n = uart.write(view if sent == 0 and chunk"
+reason = "chunk = min(total - sent, txbuf) never exceeds total, so the mutant always takes the slice, which holds the same bytes as view"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._write_all"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "n = uart.write(view if sent == 0 and chunk == total else view[sent : sent + chunk])"
+mutated = "n = uart.write(view if sent >= 0 and chunk == total else view[sent : sent + chunk])"
+before = "n = uart.write(view if sent"
+reason = "chunk <= total - sent, so chunk == total holds only at sent 0, and sent is never negative: the two conditions select the same writes"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._write_all"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "n = uart.write(view if sent == 0 and chunk == total else view[sent : sent + chunk])"
+mutated = "n = uart.write(view if sent == 0 and chunk >= total else view[sent : sent + chunk])"
+before = "n = uart.write(view if sent == 0 and chunk"
+reason = "chunk <= total - sent, so chunk == total holds only at sent 0, and sent is never negative: the two conditions select the same writes"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.init"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "uart1 = port_id == 1"
+mutated = "uart1 = port_id >= 1"
+before = "uart1 = port_id"
+reason = "rp2's machine.UART refuses an id >= 2 (machine_uart.c:464-465) in the _UART() construction below, and every register use needs the live _uart a refused construction leaves None"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._rx_line_len"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if ring[(pos + i) & mask] == _LF:"
+mutated = "if ring[(pos + i) & mask] is _LF:"
+before = "if ring[(pos + i) & mask]"
+reason = "a memoryview of a bytearray yields a byte value, a small int, one object per value, so is agrees with =="
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._write_all"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "n = uart.write(view if sent == 0 and chunk == total else view[sent : sent + chunk])"
+mutated = "n = uart.write(view if sent == 0 and chunk is total else view[sent : sent + chunk])"
+before = "n = uart.write(view if sent == 0 and chunk"
+reason = "both operands are small ints, one object per value, so is agrees with =="
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.readline_until_complete"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "ended = self._rx_peek(n - 1) == _LF"
+mutated = "ended = self._rx_peek(n - 1) is _LF"
+before = "ended = self._rx_peek(n - 1)"
+reason = "_rx_peek() returns a byte value, a small int, one object per value, so is agrees with =="
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._read_delimited"
+operator = "core/ReplaceComparisonOperator_NotEq_Gt"
+original = "if buf[size] != delimiter:"
+mutated = "if buf[size] > delimiter:"
+before = "if buf[size]"
+reason = "FramingCOBS is the one delimited codec and its delimiter is 0 (COBS_DELIMITER), so a byte that is not 0 is greater than it"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._read_delimited"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if buf[size] != delimiter:"
+mutated = "if buf[size] is not delimiter:"
+before = "if buf[size]"
+reason = "identity of two small ints is their equality on MicroPython (one immediate object per value); both are byte values 0..255"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.init"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if self._ring is not None and rx_ring != len(self._ring):"
+mutated = "if self._ring is not None and rx_ring is not len(self._ring):"
+before = "if self._ring is not None and rx_ring"
+reason = "both operands are small ints, one object per value, so is not agrees with !="
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.writefrom"
+operator = "core/ReplaceComparisonOperator_Lt_Eq"
+original = "if size < 0 or size + self.crc.length() > len(buf):"
+mutated = "if size == 0 or size + self.crc.length() > len(buf):"
+before = "if size"
+reason = "crc.add_into() refuses size <= 0 and start + size + its length > len(buffer) itself (crc_checks.py:64), and nothing before it acts, so writefrom() returns False for the same sizes"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "PieceBuffer.read_at"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "while done < len(dest):"
+mutated = "while done != len(dest):"
+before = "while done"
+reason = "each round copies n = min(the piece's remainder, len(dest) - done) >= 1 bytes, so done steps to len(dest) exactly and never past it: != stops where < does"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "PieceBuffer.write_at"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "while done < len(view):"
+mutated = "while done != len(view):"
+before = "while done"
+reason = "each round copies n = min(the piece's remainder, len(view) - done) >= 1 bytes, so done steps to len(view) exactly and never past it: != stops where < does"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._arm_rx"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "while (1 << bits) < len(ring):"
+mutated = "while (1 << bits) != len(ring):"
+before = "while (1 << bits)"
+reason = "setup_rx_ring() admits only a power-of-two ring of at least 2 bytes, so the doubling from 2 meets len(ring) exactly: != stops where < does"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._rx_discard"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "self.rx_overruns = n + 1 if n < COUNTER_CAP else 0"
+mutated = "self.rx_overruns = n + 1 if n != COUNTER_CAP else 0"
+before = "self.rx_overruns = n + 1 if n"
+reason = "rx_overruns starts at 0 and steps by this conditional wrap only, so it never passes COUNTER_CAP and < agrees with !="
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._write_all"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "while sent < total:"
+mutated = "while sent != total:"
+before = "while sent"
+reason = "uart.write() returns at most the chunk it was given, and the chunk is at most total - sent, so sent never passes total"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.cancel_read_timeout"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "self._cancel_req = self._cancel_req + 1 if self._cancel_req < COUNTER_CAP else 0"
+mutated = "self._cancel_req = self._cancel_req + 1 if self._cancel_req != COUNTER_CAP else 0"
+before = "self._cancel_req = self._cancel_req + 1 if self._cancel_req"
+reason = "_cancel_req changes only through this conditional wrap, so it never exceeds COUNTER_CAP and != is <"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.cancel_read_timeout"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "while 0 < ((my_req - self._cancel_ack) & COUNTER_CAP) < _SEQ_HALF:"
+mutated = "while 0 != ((my_req - self._cancel_ack) & COUNTER_CAP) < _SEQ_HALF:"
+before = "while 0"
+reason = "the masked distance is never negative, so 0 < d and 0 != d agree"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.read_until_complete"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "while size < nbytes:"
+mutated = "while size != nbytes:"
+before = "while size"
+reason = "each round adds want = _buffered(nbytes - size) <= nbytes - size, and nbytes >= 0 here, so size never passes nbytes"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.readinto_until_complete"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "while size < nbytes:"
+mutated = "while size != nbytes:"
+before = "while size"
+reason = "each round adds want = _buffered(nbytes - size) <= nbytes - size, and nbytes >= 0 here, so size never passes nbytes"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._read_delimited"
+operator = "core/ReplaceComparisonOperator_Lt_LtE"
+original = "if self._rx_copy(buf, size, 1) < 0:"
+mutated = "if self._rx_copy(buf, size, 1) <= 0:"
+before = "if self._rx_copy(buf, size, 1)"
+reason = "_rx_copy() returns its n, 1 here, or -1, never 0"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._rx_copy_line"
+operator = "core/ReplaceComparisonOperator_Lt_LtE"
+original = "if left and offset < end:"
+mutated = "if left and offset <= end:"
+before = "if left and offset"
+reason = "at offset == end the extra round copies min(left, 0) = 0 bytes, changing nothing; its lap check fails only where the next piece, which exists since PieceBuffer holds max_bytes >= size + n, fails it with the same left"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._rx_copy_line"
+operator = "core/ReplaceComparisonOperator_Lt_LtE"
+original = "if self._rx_copy(piece, offset - base, k) < 0:"
+mutated = "if self._rx_copy(piece, offset - base, k) <= 0:"
+before = "if self._rx_copy(piece, offset - base, k)"
+reason = "k >= 1 here (left > 0 and offset < end), and _rx_copy() returns k or -1, never 0"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.cancel_read_timeout"
+operator = "core/ReplaceComparisonOperator_Lt_LtE"
+original = "while 0 < ((my_req - self._cancel_ack) & COUNTER_CAP) < _SEQ_HALF:"
+mutated = "while 0 < ((my_req - self._cancel_ack) & COUNTER_CAP) <= _SEQ_HALF:"
+before = "while 0 < ((my_req - self._cancel_ack) & COUNTER_CAP)"
+reason = "the distance from the acknowledgement to a waiting request is at most the number of cancellers waiting at once, a few tasks, never _SEQ_HALF = 2**29"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.read"
+operator = "core/ReplaceComparisonOperator_Lt_LtE"
+original = "if self._rx_copy(out, 0, want) < 0:"
+mutated = "if self._rx_copy(out, 0, want) <= 0:"
+before = "if self._rx_copy(out, 0, want)"
+reason = "want > 0 here (want <= 0 returned above), and _rx_copy() returns n or -1, never 0"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.read_until_complete"
+operator = "core/ReplaceComparisonOperator_Lt_LtE"
+original = "if self._rx_copy(msg, size, want) < 0:"
+mutated = "if self._rx_copy(msg, size, want) <= 0:"
+before = "if self._rx_copy(msg, size, want)"
+reason = "want >= 1 here (want < 0 and want == 0 leave above), and _rx_copy() returns want or -1, never 0"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.readinto_until_complete"
+operator = "core/ReplaceComparisonOperator_Lt_LtE"
+original = "if self._rx_copy(buf, size, want) < 0:"
+mutated = "if self._rx_copy(buf, size, want) <= 0:"
+before = "if self._rx_copy(buf, size, want)"
+reason = "want >= 1 here (want < 0 and want == 0 leave above), and _rx_copy() returns want or -1, never 0"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.readline"
+operator = "core/ReplaceComparisonOperator_Lt_LtE"
+original = "if self._rx_copy(out, 0, n) < 0:"
+mutated = "if self._rx_copy(out, 0, n) <= 0:"
+before = "if self._rx_copy(out, 0, n)"
+reason = "n >= 1 here (a positive fill level gives a line length of at least 1), and _rx_copy() returns n or -1, never 0"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.readline_until_complete"
+operator = "core/ReplaceComparisonOperator_Lt_LtE"
+original = "if self._rx_copy_line(line, size, n) < 0:"
+mutated = "if self._rx_copy_line(line, size, n) <= 0:"
+before = "if self._rx_copy_line(line, size, n)"
+reason = "n >= 1 here (a positive fill level gives a line length of at least 1), and _rx_copy_line() returns n or -1"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.writefrom"
+operator = "core/ReplaceComparisonOperator_Lt_LtE"
+original = "if size < 0 or size + self.crc.length() > len(buf):"
+mutated = "if size <= 0 or size + self.crc.length() > len(buf):"
+before = "if size"
+reason = "crc.add_into() refuses size <= 0 itself (crc_checks.py:64, every CRC class's), so writefrom() returns False for those sizes either way"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "PieceBuffer.read_at"
+operator = "core/ReplaceComparisonOperator_Lt_IsNot"
+original = "while done < len(dest):"
+mutated = "while done is not len(dest):"
+before = "while done"
+reason = "identity of two small ints is their equality on MicroPython (one immediate object per value); each step adds n <= len(dest) - done, so done never passes len(dest)"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "PieceBuffer.write_at"
+operator = "core/ReplaceComparisonOperator_Lt_IsNot"
+original = "while done < len(view):"
+mutated = "while done is not len(view):"
+before = "while done"
+reason = "identity of two small ints is their equality on MicroPython (one immediate object per value); each step adds n <= len(view) - done, so done never passes len(view)"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._arm_rx"
+operator = "core/ReplaceComparisonOperator_Lt_IsNot"
+original = "while (1 << bits) < len(ring):"
+mutated = "while (1 << bits) is not len(ring):"
+before = "while (1 << bits)"
+reason = "identity of two small ints is their equality on MicroPython (one immediate object per value); the ring is a power of two of at least 2 bytes (setup_rx_ring's check), so < and != stop at the same bits"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._rx_discard"
+operator = "core/ReplaceComparisonOperator_Lt_IsNot"
+original = "self.rx_overruns = n + 1 if n < COUNTER_CAP else 0"
+mutated = "self.rx_overruns = n + 1 if n is not COUNTER_CAP else 0"
+before = "self.rx_overruns = n + 1 if n"
+reason = "identity of two small ints is their equality on MicroPython; rx_overruns starts at 0 and steps by this conditional wrap only, so it never passes COUNTER_CAP and < agrees with !="
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._write_all"
+operator = "core/ReplaceComparisonOperator_Lt_IsNot"
+original = "while sent < total:"
+mutated = "while sent is not total:"
+before = "while sent"
+reason = "write() returns at most the slice it was given, so sent reaches total exactly and never passes it; both are small ints, one object per value, so the identity test agrees with the comparison"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.cancel_read_timeout"
+operator = "core/ReplaceComparisonOperator_Lt_IsNot"
+original = "self._cancel_req = self._cancel_req + 1 if self._cancel_req < COUNTER_CAP else 0"
+mutated = "self._cancel_req = self._cancel_req + 1 if self._cancel_req is not COUNTER_CAP else 0"
+before = "self._cancel_req = self._cancel_req + 1 if self._cancel_req"
+reason = "identity of two small ints is their equality on MicroPython (one immediate object per value); COUNTER_CAP is 2**30 - 1, a small int, and _cancel_req never passes it, so < and != agree"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.cancel_read_timeout"
+operator = "core/ReplaceComparisonOperator_Lt_IsNot"
+original = "while 0 < ((my_req - self._cancel_ack) & COUNTER_CAP) < _SEQ_HALF:"
+mutated = "while 0 is not ((my_req - self._cancel_ack) & COUNTER_CAP) < _SEQ_HALF:"
+before = "while 0"
+reason = "the masked distance is never negative, so 0 < d is d != 0; both are small ints, one object per value, so is not agrees"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.read_until_complete"
+operator = "core/ReplaceComparisonOperator_Lt_IsNot"
+original = "while size < nbytes:"
+mutated = "while size is not nbytes:"
+before = "while size"
+reason = "size grows from 0 by want <= nbytes - size (_buffered()'s clamp) with nbytes >= 0, so it meets nbytes exactly; small ints, one object per value"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.readinto_until_complete"
+operator = "core/ReplaceComparisonOperator_Lt_IsNot"
+original = "while size < nbytes:"
+mutated = "while size is not nbytes:"
+before = "while size"
+reason = "size grows by want <= nbytes - size, so it reaches nbytes exactly and never passes it; both are small ints, one object per value, so the identity test agrees with the comparison"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.readinto"
+operator = "core/ReplaceComparisonOperator_LtE_Lt"
+original = "if want <= 0:"
+mutated = "if want < 0:"
+before = "if want"
+reason = "want == 0 copies nothing: _rx_copy() of 0 bytes returns 0 (its lap check is the level check _rx_level() just passed, with no await between), and readinto() turns 0 into None"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.readline"
+operator = "core/ReplaceComparisonOperator_LtE_Lt"
+original = "if want <= 0:"
+mutated = "if want < 0:"
+before = "if want"
+reason = "want = min(rxbuf, level) after ready() saw a nonzero level with nothing read between, and rxbuf is at least 32 in every build (buildgen bus.uart-rxbuf-range) and 256 by default, so want is never 0"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "PieceBuffer.trim"
+operator = "core/ReplaceComparisonOperator_Gt_NotEq"
+original = "while len(self._pieces) > keep:"
+mutated = "while len(self._pieces) != keep:"
+before = "while len(self._pieces)"
+reason = "length <= size is checked above, so keep never exceeds the piece count and the loop stops at the same point"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._count_discarded"
+operator = "core/ReplaceComparisonOperator_Gt_NotEq"
+original = "if n > 0:"
+mutated = "if n != 0:"
+before = "if n"
+reason = "every caller passes a count >= 0: a size, a consumed count, n - left, or the n of a dropped round"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._count_discarded"
+operator = "core/ReplaceComparisonOperator_Gt_GtE"
+original = "if n > 0:"
+mutated = "if n >= 0:"
+before = "if n"
+reason = "n = 0 adds 0 through the d + n branch (d <= COUNTER_CAP), the value the skipped call leaves"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.readinto"
+operator = "core/ReplaceComparisonOperator_Gt_GtE"
+original = "return n if n > 0 else None"
+mutated = "return n if n >= 0 else None"
+before = "return n if n"
+reason = "want > 0 here (want <= 0 returned above), and _rx_copy() returns n or -1, never 0"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "PieceBuffer.trim"
+operator = "core/ReplaceComparisonOperator_Gt_IsNot"
+original = "while len(self._pieces) > keep:"
+mutated = "while len(self._pieces) is not keep:"
+before = "while len(self._pieces)"
+reason = "identity of two small ints is their equality on MicroPython; length <= size is checked above, so keep never exceeds the piece count and the loop stops at the same point"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._read_delimited"
+operator = "core/ReplaceComparisonOperator_GtE_Eq"
+original = "if size >= bound:"
+mutated = "if size == bound:"
+before = "if size"
+reason = "size starts at 0 and only steps by 1 or resets to 0, and bound = max_encoded(nbytes) >= 1 for nbytes >= 0, so it meets bound before it could pass it"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._read_delimited"
+operator = "core/ReplaceComparisonOperator_GtE_Is"
+original = "if size >= bound:"
+mutated = "if size is bound:"
+before = "if size"
+reason = "size steps up by one from 0 and bound is max_encoded() of a size >= 0, at least 1, so size meets bound exactly before passing it; both are small ints, one object per value, so the identity test agrees with the comparison"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._rx_copy_line"
+operator = "core/ReplaceUnaryOperator_USub_UAdd"
+original = "return -1 if left else n"
+mutated = "return +1 if left else n"
+before = "return"
+reason = "left is always 0 here: readline_until_complete drops a line (None) whose size + n exceeds max_bytes, so its pieces cover offset to offset + n"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.read_until_complete"
+operator = "core/ReplaceUnaryOperator_USub_UAdd"
+original = "self, nbytes: int, start_timeout_ms: int = -1, timeout_ms: int = -1,"
+mutated = "self, nbytes: int, start_timeout_ms: int = +1, timeout_ms: int = -1,"
+before = "self, nbytes: int, start_timeout_ms: int ="
+reason = "no src/ module calls read_until_complete(), so its defaults reach no build"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.read_until_complete"
+operator = "core/ReplaceUnaryOperator_USub_UAdd"
+original = "self, nbytes: int, start_timeout_ms: int = -1, timeout_ms: int = -1,"
+mutated = "self, nbytes: int, start_timeout_ms: int = -1, timeout_ms: int = +1,"
+before = "self, nbytes: int, start_timeout_ms: int = -1, timeout_ms: int ="
+reason = "no src/ module calls read_until_complete(), so its defaults reach no build"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.readinto"
+operator = "core/ReplaceUnaryOperator_USub_UAdd"
+original = "async def readinto(self, buf: bytearray, nbytes: int | None = None, timeout_ms: int = -1) -> int | None:"
+mutated = "async def readinto(self, buf: bytearray, nbytes: int | None = None, timeout_ms: int = +1) -> int | None:"
+before = "async def readinto(self, buf: bytearray, nbytes: int | None = None, timeout_ms: int ="
+reason = "no caller uses the default: asy_uart_comm's drain passes timeout_ms, and no other src/ module calls readinto()"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.readline"
+operator = "core/ReplaceUnaryOperator_USub_UAdd"
+original = "async def readline(self, timeout_ms: int = -1) -> bytes | None:"
+mutated = "async def readline(self, timeout_ms: int = +1) -> bytes | None:"
+before = "async def readline(self, timeout_ms: int ="
+reason = "no src/ module calls readline(), so the default reaches no build"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.readline_until_complete"
+operator = "core/ReplaceUnaryOperator_USub_UAdd"
+original = "self, max_bytes: int, chunk_bytes: int, log: \"PrintLogHistory\", start_timeout_ms: int = -1, timeout_ms: int = -1,"
+mutated = "self, max_bytes: int, chunk_bytes: int, log: \"PrintLogHistory\", start_timeout_ms: int = +1, timeout_ms: int = -1,"
+before = "self, max_bytes: int, chunk_bytes: int, log: \"PrintLogHistory\", start_timeout_ms: int ="
+reason = "no src/ module calls readline_until_complete(), so its defaults reach no build"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.readline_until_complete"
+operator = "core/ReplaceUnaryOperator_USub_UAdd"
+original = "self, max_bytes: int, chunk_bytes: int, log: \"PrintLogHistory\", start_timeout_ms: int = -1, timeout_ms: int = -1,"
+mutated = "self, max_bytes: int, chunk_bytes: int, log: \"PrintLogHistory\", start_timeout_ms: int = -1, timeout_ms: int = +1,"
+before = "self, max_bytes: int, chunk_bytes: int, log: \"PrintLogHistory\", start_timeout_ms: int = -1, timeout_ms: int ="
+reason = "no src/ module calls readline_until_complete(), so its defaults reach no build"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._buffered"
+operator = "core/ReplaceUnaryOperator_USub_Invert"
+original = "return -1"
+mutated = "return ~1"
+before = "return"
+reason = "~1 is -2, and every caller tests the result with < 0 or <= 0"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._rx_copy_line"
+operator = "core/ReplaceUnaryOperator_USub_Invert"
+original = "return -1"
+mutated = "return ~1"
+before = "return"
+reason = "both callers test the result with < 0, and ~1 is -2"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._rx_copy_line"
+operator = "core/ReplaceUnaryOperator_USub_Invert"
+original = "return -1 if left else n"
+mutated = "return ~1 if left else n"
+before = "return"
+reason = "both callers test the result with < 0, and ~1 is -2"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._rx_level"
+operator = "core/ReplaceUnaryOperator_USub_Invert"
+original = "return -1"
+mutated = "return ~1"
+before = "return"
+reason = "every caller tests the result with < 0 or by truth value, and ~1 is -2"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._rx_level"
+operator = "core/ReplaceUnaryOperator_USub_Invert"
+original = "return -1"
+mutated = "return ~1"
+before = "return"
+reason = "every caller tests the result with < 0 or by truth value, and ~1 is -2"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.read"
+operator = "core/ReplaceUnaryOperator_USub_Invert"
+original = "async def read(self, nbytes: int | None = None, timeout_ms: int = -1) -> bytes | None:"
+mutated = "async def read(self, nbytes: int | None = None, timeout_ms: int = ~1) -> bytes | None:"
+before = "async def read(self, nbytes: int | None = None, timeout_ms: int ="
+reason = "~1 is -2, and ready() treats every timeout_ms <= 0 alike, as no deadline at the idle rate"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.read_until_complete"
+operator = "core/ReplaceUnaryOperator_USub_Invert"
+original = "self, nbytes: int, start_timeout_ms: int = -1, timeout_ms: int = -1,"
+mutated = "self, nbytes: int, start_timeout_ms: int = ~1, timeout_ms: int = -1,"
+before = "self, nbytes: int, start_timeout_ms: int ="
+reason = "~1 is -2, and ready() treats every timeout_ms <= 0 alike, as no deadline at the idle rate"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.read_until_complete"
+operator = "core/ReplaceUnaryOperator_USub_Invert"
+original = "self, nbytes: int, start_timeout_ms: int = -1, timeout_ms: int = -1,"
+mutated = "self, nbytes: int, start_timeout_ms: int = -1, timeout_ms: int = ~1,"
+before = "self, nbytes: int, start_timeout_ms: int = -1, timeout_ms: int ="
+reason = "ready() treats every timeout_ms <= 0 alike, as no deadline at the idle rate"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.readinto"
+operator = "core/ReplaceUnaryOperator_USub_Invert"
+original = "async def readinto(self, buf: bytearray, nbytes: int | None = None, timeout_ms: int = -1) -> int | None:"
+mutated = "async def readinto(self, buf: bytearray, nbytes: int | None = None, timeout_ms: int = ~1) -> int | None:"
+before = "async def readinto(self, buf: bytearray, nbytes: int | None = None, timeout_ms: int ="
+reason = "~1 is -2, and ready() treats every timeout_ms <= 0 alike, as no deadline at the idle rate"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.readinto_until_complete"
+operator = "core/ReplaceUnaryOperator_USub_Invert"
+original = "self, buf: bytearray, nbytes: int, start_timeout_ms: int = -1, timeout_ms: int = -1,"
+mutated = "self, buf: bytearray, nbytes: int, start_timeout_ms: int = ~1, timeout_ms: int = -1,"
+before = "self, buf: bytearray, nbytes: int, start_timeout_ms: int ="
+reason = "~1 is -2, and ready() treats every timeout_ms <= 0 alike, as no deadline at the idle rate"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.readinto_until_complete"
+operator = "core/ReplaceUnaryOperator_USub_Invert"
+original = "self, buf: bytearray, nbytes: int, start_timeout_ms: int = -1, timeout_ms: int = -1,"
+mutated = "self, buf: bytearray, nbytes: int, start_timeout_ms: int = -1, timeout_ms: int = ~1,"
+before = "self, buf: bytearray, nbytes: int, start_timeout_ms: int = -1, timeout_ms: int ="
+reason = "~1 is -2, and ready() treats every timeout_ms <= 0 alike, as no deadline at the idle rate"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.readline"
+operator = "core/ReplaceUnaryOperator_USub_Invert"
+original = "async def readline(self, timeout_ms: int = -1) -> bytes | None:"
+mutated = "async def readline(self, timeout_ms: int = ~1) -> bytes | None:"
+before = "async def readline(self, timeout_ms: int ="
+reason = "~1 is -2, and ready() treats every timeout_ms <= 0 alike, as no deadline at the idle rate"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.readline_until_complete"
+operator = "core/ReplaceUnaryOperator_USub_Invert"
+original = "self, max_bytes: int, chunk_bytes: int, log: \"PrintLogHistory\", start_timeout_ms: int = -1, timeout_ms: int = -1,"
+mutated = "self, max_bytes: int, chunk_bytes: int, log: \"PrintLogHistory\", start_timeout_ms: int = ~1, timeout_ms: int = -1,"
+before = "self, max_bytes: int, chunk_bytes: int, log: \"PrintLogHistory\", start_timeout_ms: int ="
+reason = "~1 is -2, and ready() treats every timeout_ms <= 0 alike, as no deadline at the idle rate"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.readline_until_complete"
+operator = "core/ReplaceUnaryOperator_USub_Invert"
+original = "self, max_bytes: int, chunk_bytes: int, log: \"PrintLogHistory\", start_timeout_ms: int = -1, timeout_ms: int = -1,"
+mutated = "self, max_bytes: int, chunk_bytes: int, log: \"PrintLogHistory\", start_timeout_ms: int = -1, timeout_ms: int = ~1,"
+before = "self, max_bytes: int, chunk_bytes: int, log: \"PrintLogHistory\", start_timeout_ms: int = -1, timeout_ms: int ="
+reason = "~1 is -2, and ready() treats every timeout_ms <= 0 alike, as no deadline at the idle rate"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._rx_copy_line"
+operator = "core/ReplaceUnaryOperator_USub_Not"
+original = "return -1 if left else n"
+mutated = "return not 1 if left else n"
+before = "return"
+reason = "left is always 0 here: readline_until_complete drops a line (None) whose size + n exceeds max_bytes, so its pieces cover offset to offset + n"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.read"
+operator = "core/ReplaceUnaryOperator_USub_Not"
+original = "async def read(self, nbytes: int | None = None, timeout_ms: int = -1) -> bytes | None:"
+mutated = "async def read(self, nbytes: int | None = None, timeout_ms: int = not 1) -> bytes | None:"
+before = "async def read(self, nbytes: int | None = None, timeout_ms: int ="
+reason = "not 1 is False, 0; ready() treats every timeout_ms <= 0 alike, as no deadline at the idle rate"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.read_until_complete"
+operator = "core/ReplaceUnaryOperator_USub_Not"
+original = "self, nbytes: int, start_timeout_ms: int = -1, timeout_ms: int = -1,"
+mutated = "self, nbytes: int, start_timeout_ms: int = not 1, timeout_ms: int = -1,"
+before = "self, nbytes: int, start_timeout_ms: int ="
+reason = "not 1 is False, 0, and ready() treats every timeout_ms <= 0 alike, as no deadline at the idle rate"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.read_until_complete"
+operator = "core/ReplaceUnaryOperator_USub_Not"
+original = "self, nbytes: int, start_timeout_ms: int = -1, timeout_ms: int = -1,"
+mutated = "self, nbytes: int, start_timeout_ms: int = -1, timeout_ms: int = not 1,"
+before = "self, nbytes: int, start_timeout_ms: int = -1, timeout_ms: int ="
+reason = "not 1 is False, 0, and ready() treats every timeout_ms <= 0 alike, as no deadline at the idle rate"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.readinto"
+operator = "core/ReplaceUnaryOperator_USub_Not"
+original = "async def readinto(self, buf: bytearray, nbytes: int | None = None, timeout_ms: int = -1) -> int | None:"
+mutated = "async def readinto(self, buf: bytearray, nbytes: int | None = None, timeout_ms: int = not 1) -> int | None:"
+before = "async def readinto(self, buf: bytearray, nbytes: int | None = None, timeout_ms: int ="
+reason = "not 1 is False, 0, and ready() treats every timeout_ms <= 0 alike, as no deadline at the idle rate"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.readinto_until_complete"
+operator = "core/ReplaceUnaryOperator_USub_Not"
+original = "self, buf: bytearray, nbytes: int, start_timeout_ms: int = -1, timeout_ms: int = -1,"
+mutated = "self, buf: bytearray, nbytes: int, start_timeout_ms: int = not 1, timeout_ms: int = -1,"
+before = "self, buf: bytearray, nbytes: int, start_timeout_ms: int ="
+reason = "not 1 is False, 0, and ready() treats every timeout_ms <= 0 alike, as no deadline at the idle rate"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.readinto_until_complete"
+operator = "core/ReplaceUnaryOperator_USub_Not"
+original = "self, buf: bytearray, nbytes: int, start_timeout_ms: int = -1, timeout_ms: int = -1,"
+mutated = "self, buf: bytearray, nbytes: int, start_timeout_ms: int = -1, timeout_ms: int = not 1,"
+before = "self, buf: bytearray, nbytes: int, start_timeout_ms: int = -1, timeout_ms: int ="
+reason = "not 1 is False, 0, and ready() treats every timeout_ms <= 0 alike, as no deadline at the idle rate"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.readline"
+operator = "core/ReplaceUnaryOperator_USub_Not"
+original = "async def readline(self, timeout_ms: int = -1) -> bytes | None:"
+mutated = "async def readline(self, timeout_ms: int = not 1) -> bytes | None:"
+before = "async def readline(self, timeout_ms: int ="
+reason = "not 1 is False, 0, and ready() treats every timeout_ms <= 0 alike, as no deadline at the idle rate"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.readline_until_complete"
+operator = "core/ReplaceUnaryOperator_USub_Not"
+original = "self, max_bytes: int, chunk_bytes: int, log: \"PrintLogHistory\", start_timeout_ms: int = -1, timeout_ms: int = -1,"
+mutated = "self, max_bytes: int, chunk_bytes: int, log: \"PrintLogHistory\", start_timeout_ms: int = not 1, timeout_ms: int = -1,"
+before = "self, max_bytes: int, chunk_bytes: int, log: \"PrintLogHistory\", start_timeout_ms: int ="
+reason = "not 1 is False, 0, and ready() treats every timeout_ms <= 0 alike, as no deadline at the idle rate"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.readline_until_complete"
+operator = "core/ReplaceUnaryOperator_USub_Not"
+original = "self, max_bytes: int, chunk_bytes: int, log: \"PrintLogHistory\", start_timeout_ms: int = -1, timeout_ms: int = -1,"
+mutated = "self, max_bytes: int, chunk_bytes: int, log: \"PrintLogHistory\", start_timeout_ms: int = -1, timeout_ms: int = not 1,"
+before = "self, max_bytes: int, chunk_bytes: int, log: \"PrintLogHistory\", start_timeout_ms: int = -1, timeout_ms: int ="
+reason = "not 1 is False, 0, and ready() treats every timeout_ms <= 0 alike, as no deadline at the idle rate"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._rx_copy_line"
+operator = "core/ReplaceUnaryOperator_Delete_USub"
+original = "return -1 if left else n"
+mutated = "return 1 if left else n"
+before = "return"
+reason = "left is always 0 here: readline_until_complete drops a line (None) whose size + n exceeds max_bytes, so its pieces cover offset to offset + n"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.read"
+operator = "core/ReplaceUnaryOperator_Delete_USub"
+original = "async def read(self, nbytes: int | None = None, timeout_ms: int = -1) -> bytes | None:"
+mutated = "async def read(self, nbytes: int | None = None, timeout_ms: int = 1) -> bytes | None:"
+before = "async def read(self, nbytes: int | None = None, timeout_ms: int ="
+reason = "no src/ module calls read(), so its default reaches no build"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.read_until_complete"
+operator = "core/ReplaceUnaryOperator_Delete_USub"
+original = "self, nbytes: int, start_timeout_ms: int = -1, timeout_ms: int = -1,"
+mutated = "self, nbytes: int, start_timeout_ms: int = 1, timeout_ms: int = -1,"
+before = "self, nbytes: int, start_timeout_ms: int ="
+reason = "no src/ module calls read_until_complete(), so its defaults reach no build"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.read_until_complete"
+operator = "core/ReplaceUnaryOperator_Delete_USub"
+original = "self, nbytes: int, start_timeout_ms: int = -1, timeout_ms: int = -1,"
+mutated = "self, nbytes: int, start_timeout_ms: int = -1, timeout_ms: int = 1,"
+before = "self, nbytes: int, start_timeout_ms: int = -1, timeout_ms: int ="
+reason = "no src/ module calls read_until_complete(), so its defaults reach no build"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.readinto"
+operator = "core/ReplaceUnaryOperator_Delete_USub"
+original = "async def readinto(self, buf: bytearray, nbytes: int | None = None, timeout_ms: int = -1) -> int | None:"
+mutated = "async def readinto(self, buf: bytearray, nbytes: int | None = None, timeout_ms: int = 1) -> int | None:"
+before = "async def readinto(self, buf: bytearray, nbytes: int | None = None, timeout_ms: int ="
+reason = "no caller uses the default: asy_uart_comm's drain passes timeout_ms, and no other src/ module calls readinto()"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.readinto_until_complete"
+operator = "core/ReplaceUnaryOperator_Delete_USub"
+original = "self, buf: bytearray, nbytes: int, start_timeout_ms: int = -1, timeout_ms: int = -1,"
+mutated = "self, buf: bytearray, nbytes: int, start_timeout_ms: int = 1, timeout_ms: int = -1,"
+before = "self, buf: bytearray, nbytes: int, start_timeout_ms: int ="
+reason = "no caller uses the defaults: asy_uart_comm and asy_uart_link_driver pass start_timeout_ms and timeout_ms"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.readinto_until_complete"
+operator = "core/ReplaceUnaryOperator_Delete_USub"
+original = "self, buf: bytearray, nbytes: int, start_timeout_ms: int = -1, timeout_ms: int = -1,"
+mutated = "self, buf: bytearray, nbytes: int, start_timeout_ms: int = -1, timeout_ms: int = 1,"
+before = "self, buf: bytearray, nbytes: int, start_timeout_ms: int = -1, timeout_ms: int ="
+reason = "no caller uses the defaults: asy_uart_comm and asy_uart_link_driver pass start_timeout_ms and timeout_ms"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.readline_until_complete"
+operator = "core/ReplaceUnaryOperator_Delete_USub"
+original = "self, max_bytes: int, chunk_bytes: int, log: \"PrintLogHistory\", start_timeout_ms: int = -1, timeout_ms: int = -1,"
+mutated = "self, max_bytes: int, chunk_bytes: int, log: \"PrintLogHistory\", start_timeout_ms: int = 1, timeout_ms: int = -1,"
+before = "self, max_bytes: int, chunk_bytes: int, log: \"PrintLogHistory\", start_timeout_ms: int ="
+reason = "no src/ module calls readline_until_complete(), so its defaults reach no build"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.readline_until_complete"
+operator = "core/ReplaceUnaryOperator_Delete_USub"
+original = "self, max_bytes: int, chunk_bytes: int, log: \"PrintLogHistory\", start_timeout_ms: int = -1, timeout_ms: int = -1,"
+mutated = "self, max_bytes: int, chunk_bytes: int, log: \"PrintLogHistory\", start_timeout_ms: int = -1, timeout_ms: int = 1,"
+before = "self, max_bytes: int, chunk_bytes: int, log: \"PrintLogHistory\", start_timeout_ms: int = -1, timeout_ms: int ="
+reason = "no src/ module calls readline_until_complete(), so its defaults reach no build"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._write_all"
+operator = "core/AddNot"
+original = "n = uart.write(view if sent == 0 and chunk == total else view[sent : sent + chunk])"
+mutated = "n = uart.write(view if not sent == 0 and chunk == total else view[sent : sent + chunk])"
+before = "n = uart.write(view if"
+reason = "the slice view[sent : sent + chunk] holds the same bytes as view when sent == 0 and chunk == total, and sent > 0 never meets chunk == total; the mutant writes the same bytes through one more memoryview slice"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.deinit"
+operator = "core/ReplaceAndWithOr"
+original = "if self._rx_dma is not None and self._rx_reload is not None:"
+mutated = "if self._rx_dma is not None or self._rx_reload is not None:"
+before = "if self._rx_dma is not None"
+reason = "_rx_dma and _rx_reload are set and cleared together in setup_rx_ring() with no await between, and nothing else assigns them, so they are None together"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._rx_level"
+operator = "core/ReplaceOrWithAnd"
+original = "if ring is None or data is None or self._uart is None:"
+mutated = "if ring is None and data is None or self._uart is None:"
+before = "if ring is None"
+reason = "_ring and _rx_dma are set and cleared together in setup_rx_ring() with no await between, and nothing else assigns them, so they are None together"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._rx_level"
+operator = "core/ReplaceOrWithAnd"
+original = "if ring is None or data is None or self._uart is None:"
+mutated = "if ring is None or data is None and self._uart is None:"
+before = "if ring is None or data is None"
+reason = "_ring and _rx_dma are set and cleared together in setup_rx_ring() with no await between, and nothing else assigns them, so they are None together"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.ready"
+operator = "core/ReplaceOrWithAnd"
+original = "if self._uart is None or self.poller is None:"
+mutated = "if self._uart is None and self.poller is None:"
+before = "if self._uart is None"
+reason = "init() sets _uart and poller in one synchronous stretch and deinit() clears both together; the one split state, a failed select.poll() leaving poller None, returns False at the loop's own poller check before any await"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.writefrom"
+operator = "core/ReplaceOrWithAnd"
+original = "if size < 0 or size + self.crc.length() > len(buf):"
+mutated = "if size < 0 and size + self.crc.length() > len(buf):"
+before = "if size < 0"
+reason = "crc.add_into() refuses size <= 0 and start + size + its length > len(buffer) itself (crc_checks.py:64), and nothing before it acts, so writefrom() returns False for the same sizes"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__init__"
+operator = "core/NumberReplacer"
+original = "rxbuf: int = 256,"
+mutated = "rxbuf: int = 257,"
+before = "rxbuf: int ="
+reason = "dev, the one device with a UART bus, sets rxbuf in both bus tables and buildgen passes it on (codegen.py:181), so the default reaches no build"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__init__"
+operator = "core/NumberReplacer"
+original = "rxbuf: int = 256,"
+mutated = "rxbuf: int = 255,"
+before = "rxbuf: int ="
+reason = "dev, the one device with a UART bus, sets rxbuf in both bus tables and buildgen passes it on (codegen.py:181), so the default reaches no build"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__init__"
+operator = "core/NumberReplacer"
+original = "txbuf: int = 256,"
+mutated = "txbuf: int = 257,"
+before = "txbuf: int ="
+reason = "every build passes txbuf (codegen); the default sizes rp2's TX ring and _write_all()'s chunk bound together, so each write still fits an empty ring"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__init__"
+operator = "core/NumberReplacer"
+original = "txbuf: int = 256,"
+mutated = "txbuf: int = 255,"
+before = "txbuf: int ="
+reason = "every build passes txbuf (codegen); the default sizes rp2's TX ring and _write_all()'s chunk bound together, so each write still fits an empty ring"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__init__"
+operator = "core/NumberReplacer"
+original = "timeout: int = 0,"
+mutated = "timeout: int = 1,"
+before = "timeout: int ="
+reason = "rp2's machine.UART reads timeout only in read(), which this driver never calls, and in write()'s wait for TX ring space, which _write_all() never reaches: it writes at most txbuf bytes into an empty ring that holds txbuf (machine_uart.c:441, ringbuf.h:90)"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__init__"
+operator = "core/NumberReplacer"
+original = "timeout: int = 0,"
+mutated = "timeout: int = -1,"
+before = "timeout: int ="
+reason = "rp2's machine.UART reads timeout only in read(), which this driver never calls, and in write()'s wait for TX ring space (machine_uart.c:596, 628-646), which _write_all() never reaches: it writes at most txbuf bytes into an empty ring that holds txbuf"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__init__"
+operator = "core/NumberReplacer"
+original = "timeout_char: int = 1,"
+mutated = "timeout_char: int = 2,"
+before = "timeout_char: int ="
+reason = "rp2's machine.UART reads timeout_char only in read(), which this driver never calls, and in write()'s wait for TX ring space (machine_uart.c:620, 659), which _write_all() never reaches: it writes at most txbuf bytes into an empty ring that holds txbuf"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__init__"
+operator = "core/NumberReplacer"
+original = "timeout_char: int = 1,"
+mutated = "timeout_char: int = 0,"
+before = "timeout_char: int ="
+reason = "rp2's machine.UART raises timeout_char to at least one character time (13000 // baudrate + 1 ms, machine_uart.c:406-409), so 0 and 1 configure the same bus"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__init__"
+operator = "core/NumberReplacer"
+original = "self._cancel_req = 0"
+mutated = "self._cancel_req = 1"
+before = "self._cancel_req ="
+reason = "_cancel_ack is read only by cancel_read_timeout()'s wait, which starts after a request, and _ack_cancel() copies _cancel_req into it before that wait can end, so the start value only renumbers the requests"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__init__"
+operator = "core/NumberReplacer"
+original = "self._cancel_ack = 0"
+mutated = "self._cancel_ack = -1"
+before = "self._cancel_ack ="
+reason = "the initial value is only compared by cancel_read_timeout() before the first acknowledgement, where a distance of 1 or 2 alike waits; _ack_cancel() then sets it to the served request number"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__init__"
+operator = "core/NumberReplacer"
+original = "self._frame_consumed = 0  # the ring bytes the last delimited frame took: what a failed copy of it drops"
+mutated = "self._frame_consumed = 1  # the ring bytes the last delimited frame took: what a failed copy of it drops"
+before = "self._frame_consumed ="
+reason = "read only after _read_delimited() returned a frame, which assigns it just before that return"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__init__"
+operator = "core/NumberReplacer"
+original = "self._frame_consumed = 0  # the ring bytes the last delimited frame took: what a failed copy of it drops"
+mutated = "self._frame_consumed = -1  # the ring bytes the last delimited frame took: what a failed copy of it drops"
+before = "self._frame_consumed ="
+reason = "read only after _read_delimited() returned a frame, which assigns it just before that return"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__init__"
+operator = "core/NumberReplacer"
+original = "self._rx_pos = 0  # bytes consumed, modulo the data channel's reload count"
+mutated = "self._rx_pos = 1  # bytes consumed, modulo the data channel's reload count"
+before = "self._rx_pos ="
+reason = "setup_rx_ring(), the one place that sets _ring, runs _arm_rx(), which zeroes _rx_pos, before any read can use it; a failed setup clears _ring again"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.__init__"
+operator = "core/NumberReplacer"
+original = "self._rx_pos = 0  # bytes consumed, modulo the data channel's reload count"
+mutated = "self._rx_pos = -1  # bytes consumed, modulo the data channel's reload count"
+before = "self._rx_pos ="
+reason = "setup_rx_ring(), the one place that sets _ring, runs _arm_rx(), which zeroes _rx_pos, before any read can use it; a failed setup clears _ring again"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._arm_rx"
+operator = "core/NumberReplacer"
+original = "bits = 1"
+mutated = "bits = 0"
+before = "bits ="
+reason = "the ring is at least _RX_RING_MIN = 2 bytes, so the doubling loop reaches the same log2 from 0 as from 1"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._arm_rx"
+operator = "core/NumberReplacer"
+original = "mem32[self._reg_rsr] = 0  # UARTECR: any write clears OE, BE, PE and FE"
+mutated = "mem32[self._reg_rsr] = 1  # UARTECR: any write clears OE, BE, PE and FE"
+before = "mem32[self._reg_rsr] ="
+reason = "any write to UARTECR clears OE, BE, PE and FE whatever the value (RP2040 datasheet Table 427, the module's register note; pico-sdk regs/uart.h UART_UARTRSR_OE: cleared by a write to UARTECR)"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._arm_rx"
+operator = "core/NumberReplacer"
+original = "mem32[self._reg_rsr] = 0  # UARTECR: any write clears OE, BE, PE and FE"
+mutated = "mem32[self._reg_rsr] = -1  # UARTECR: any write clears OE, BE, PE and FE"
+before = "mem32[self._reg_rsr] ="
+reason = "any write to UARTECR clears OE, BE, PE and FE whatever the value (RP2040 datasheet Table 427, the module's register note; pico-sdk regs/uart.h UART_UARTRSR_OE: cleared by a write to UARTECR)"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._buffered"
+operator = "core/NumberReplacer"
+original = "return min(max(want, 0), level)"
+mutated = "return min(max(want, -1), level)"
+before = "return min(max(want,"
+reason = "a negative want comes only from read()/readinto() with a negative nbytes, and both return None at want <= 0, -1 and 0 alike; every other caller passes want >= 1"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._count_discarded"
+operator = "core/NumberReplacer"
+original = "if n > 0:"
+mutated = "if n > -1:"
+before = "if n >"
+reason = "n is never negative, and n = 0 adds 0 through the d + n branch (d <= COUNTER_CAP)"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._read_delimited"
+operator = "core/NumberReplacer"
+original = "got = self._buffered(1)"
+mutated = "got = self._buffered( 2)"
+before = "got = self._buffered("
+reason = "got is used only by its sign and truth (< 0, not got) and the copy below takes one byte whatever it holds; min(2, level) is negative, zero or positive exactly when min(1, level) is"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._read_delimited"
+operator = "core/NumberReplacer"
+original = "if self._rx_copy(buf, size, 1) < 0:"
+mutated = "if self._rx_copy(buf, size, 1) < 1:"
+before = "if self._rx_copy(buf, size, 1) <"
+reason = "_rx_copy() returns its n (1 here) or -1"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._read_delimited"
+operator = "core/NumberReplacer"
+original = "await asyncio.sleep_ms(0)  # this loop never reaches ready()'s own yield while bytes are buffered"
+mutated = "await asyncio.sleep_ms( -1)  # this loop never reaches ready()'s own yield while bytes are buffered"
+before = "await asyncio.sleep_ms("
+reason = "asyncio.sleep_ms() clamps its delay with max(0, t) (extmod/asyncio/core.py:57), so -1 sleeps as 0 does"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._rx_copy_line"
+operator = "core/NumberReplacer"
+original = "return self._rx_copy(None, 0, n)"
+mutated = "return self._rx_copy(None, 1, n)"
+before = "return self._rx_copy(None,"
+reason = "_rx_copy() reads start only when dest is not None"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._rx_copy_line"
+operator = "core/NumberReplacer"
+original = "return self._rx_copy(None, 0, n)"
+mutated = "return self._rx_copy(None, -1, n)"
+before = "return self._rx_copy(None,"
+reason = "_rx_copy() reads start only when dest is not None"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._rx_copy_line"
+operator = "core/NumberReplacer"
+original = "if self._rx_copy(piece, offset - base, k) < 0:"
+mutated = "if self._rx_copy(piece, offset - base, k) < 1:"
+before = "if self._rx_copy(piece, offset - base, k) <"
+reason = "k = min(left, end - offset) >= 1 here, and _rx_copy() returns k or -1"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._rx_copy_line"
+operator = "core/NumberReplacer"
+original = "return -1"
+mutated = "return - 2"
+before = "return -"
+reason = "both callers test the result with < 0"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._rx_copy_line"
+operator = "core/NumberReplacer"
+original = "return -1 if left else n"
+mutated = "return - 2 if left else n"
+before = "return -"
+reason = "both callers test the result with < 0"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._rx_copy_line"
+operator = "core/NumberReplacer"
+original = "return -1 if left else n"
+mutated = "return - 0 if left else n"
+before = "return -"
+reason = "left is always 0 here: readline_until_complete drops a line (None) whose size + n exceeds max_bytes, so its pieces cover offset to offset + n"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._rx_discard"
+operator = "core/NumberReplacer"
+original = "mem32[self._reg_rsr] = 0"
+mutated = "mem32[self._reg_rsr] = 1"
+before = "mem32[self._reg_rsr] ="
+reason = "any write to UARTECR clears OE, BE, PE and FE whatever the value (RP2040 datasheet Table 427, the module's register note; pico-sdk regs/uart.h UART_UARTRSR_OE: cleared by a write to UARTECR)"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._rx_discard"
+operator = "core/NumberReplacer"
+original = "mem32[self._reg_rsr] = 0"
+mutated = "mem32[self._reg_rsr] = -1"
+before = "mem32[self._reg_rsr] ="
+reason = "any write to UARTECR clears OE, BE, PE and FE whatever the value (RP2040 datasheet Table 427, the module's register note; pico-sdk regs/uart.h UART_UARTRSR_OE: cleared by a write to UARTECR)"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._rx_level"
+operator = "core/NumberReplacer"
+original = "return -1"
+mutated = "return - 2"
+before = "return -"
+reason = "every caller tests the result with < 0 or for truth, and -2 answers both as -1 does"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._rx_level"
+operator = "core/NumberReplacer"
+original = "return -1"
+mutated = "return - 2"
+before = "return -"
+reason = "every caller tests the result with < 0 or for truth, and -2 answers both as -1 does"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._write_all"
+operator = "core/NumberReplacer"
+original = "n = uart.write(view if sent == 0 and chunk == total else view[sent : sent + chunk])"
+mutated = "n = uart.write(view if sent == 1 and chunk == total else view[sent : sent + chunk])"
+before = "n = uart.write(view if sent =="
+reason = "chunk <= total - sent, so chunk == total holds only at sent 0, where the slice view[0 : chunk] holds the same bytes as view; sent == 1 never meets chunk == total"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART._write_all"
+operator = "core/NumberReplacer"
+original = "n = uart.write(view if sent == 0 and chunk == total else view[sent : sent + chunk])"
+mutated = "n = uart.write(view if sent == -1 and chunk == total else view[sent : sent + chunk])"
+before = "n = uart.write(view if sent =="
+reason = "sent is never negative, so the mutant always takes the slice, and at sent 0 with chunk == total the slice view[0 : total] holds the same bytes as view"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.init"
+operator = "core/NumberReplacer"
+original = "baudrate: int = 9600,"
+mutated = "baudrate: int = 9601,"
+before = "baudrate: int ="
+reason = "init()'s only caller, __init__(), passes every argument, so the default is never used"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.init"
+operator = "core/NumberReplacer"
+original = "baudrate: int = 9600,"
+mutated = "baudrate: int = 9599,"
+before = "baudrate: int ="
+reason = "init()'s only caller, __init__(), passes every argument, so the default is never used"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.init"
+operator = "core/NumberReplacer"
+original = "bits: int = 8,"
+mutated = "bits: int = 9,"
+before = "bits: int ="
+reason = "init()'s only caller, __init__(), passes every argument, so the default is never used"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.init"
+operator = "core/NumberReplacer"
+original = "bits: int = 8,"
+mutated = "bits: int = 7,"
+before = "bits: int ="
+reason = "init()'s only caller, __init__(), passes every argument, so the default is never used"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.init"
+operator = "core/NumberReplacer"
+original = "stop: int = 1,"
+mutated = "stop: int = 2,"
+before = "stop: int ="
+reason = "init()'s only caller, __init__(), passes every argument, so the default is never used"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.init"
+operator = "core/NumberReplacer"
+original = "stop: int = 1,"
+mutated = "stop: int = 0,"
+before = "stop: int ="
+reason = "init()'s only caller, __init__(), passes every argument, so the default is never used"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.init"
+operator = "core/NumberReplacer"
+original = "rxbuf: int = 256,"
+mutated = "rxbuf: int = 257,"
+before = "rxbuf: int ="
+reason = "init()'s only caller, __init__(), passes every argument, so the default is never used"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.init"
+operator = "core/NumberReplacer"
+original = "rxbuf: int = 256,"
+mutated = "rxbuf: int = 255,"
+before = "rxbuf: int ="
+reason = "init()'s only caller, __init__(), passes every argument, so the default is never used"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.init"
+operator = "core/NumberReplacer"
+original = "txbuf: int = 256,"
+mutated = "txbuf: int = 257,"
+before = "txbuf: int ="
+reason = "init()'s only caller, __init__(), passes every argument, so the default is never used"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.init"
+operator = "core/NumberReplacer"
+original = "txbuf: int = 256,"
+mutated = "txbuf: int = 255,"
+before = "txbuf: int ="
+reason = "init()'s only caller, __init__(), passes every argument, so the default is never used"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.init"
+operator = "core/NumberReplacer"
+original = "timeout: int = 0,"
+mutated = "timeout: int = 1,"
+before = "timeout: int ="
+reason = "init()'s only caller, __init__(), passes every argument, so the default is never used"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.init"
+operator = "core/NumberReplacer"
+original = "timeout: int = 0,"
+mutated = "timeout: int = -1,"
+before = "timeout: int ="
+reason = "init()'s only caller, __init__(), passes every argument, so the default is never used"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.init"
+operator = "core/NumberReplacer"
+original = "timeout_char: int = 1,"
+mutated = "timeout_char: int = 2,"
+before = "timeout_char: int ="
+reason = "init()'s only caller, __init__(), passes every argument, so the default is never used"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.init"
+operator = "core/NumberReplacer"
+original = "timeout_char: int = 1,"
+mutated = "timeout_char: int = 0,"
+before = "timeout_char: int ="
+reason = "init()'s only caller, __init__(), passes every argument, so the default is never used"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.init"
+operator = "core/NumberReplacer"
+original = "invert: int = 0,"
+mutated = "invert: int = 1,"
+before = "invert: int ="
+reason = "init()'s only caller, __init__(), passes every argument, so the default is never used"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.read"
+operator = "core/NumberReplacer"
+original = "async def read(self, nbytes: int | None = None, timeout_ms: int = -1) -> bytes | None:"
+mutated = "async def read(self, nbytes: int | None = None, timeout_ms: int = - 2) -> bytes | None:"
+before = "async def read(self, nbytes: int | None = None, timeout_ms: int = -"
+reason = "ready() treats every timeout_ms <= 0 alike, as no deadline at the idle rate"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.read"
+operator = "core/NumberReplacer"
+original = "async def read(self, nbytes: int | None = None, timeout_ms: int = -1) -> bytes | None:"
+mutated = "async def read(self, nbytes: int | None = None, timeout_ms: int = - 0) -> bytes | None:"
+before = "async def read(self, nbytes: int | None = None, timeout_ms: int = -"
+reason = "ready() treats every timeout_ms <= 0 alike, as no deadline at the idle rate"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.read"
+operator = "core/NumberReplacer"
+original = "if self._rx_copy(out, 0, want) < 0:"
+mutated = "if self._rx_copy(out, 0, want) < 1:"
+before = "if self._rx_copy(out, 0, want) <"
+reason = "want > 0 here (want <= 0 returned above), and _rx_copy() returns want or -1"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.read_until_complete"
+operator = "core/NumberReplacer"
+original = "self, nbytes: int, start_timeout_ms: int = -1, timeout_ms: int = -1,"
+mutated = "self, nbytes: int, start_timeout_ms: int = - 2, timeout_ms: int = -1,"
+before = "self, nbytes: int, start_timeout_ms: int = -"
+reason = "ready() treats every timeout_ms <= 0 alike, as no deadline at the idle rate"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.read_until_complete"
+operator = "core/NumberReplacer"
+original = "self, nbytes: int, start_timeout_ms: int = -1, timeout_ms: int = -1,"
+mutated = "self, nbytes: int, start_timeout_ms: int = - 0, timeout_ms: int = -1,"
+before = "self, nbytes: int, start_timeout_ms: int = -"
+reason = "ready() treats every timeout_ms <= 0 alike, as no deadline at the idle rate"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.read_until_complete"
+operator = "core/NumberReplacer"
+original = "self, nbytes: int, start_timeout_ms: int = -1, timeout_ms: int = -1,"
+mutated = "self, nbytes: int, start_timeout_ms: int = -1, timeout_ms: int = - 2,"
+before = "self, nbytes: int, start_timeout_ms: int = -1, timeout_ms: int = -"
+reason = "ready() treats every timeout_ms <= 0 alike, as no deadline at the idle rate"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.read_until_complete"
+operator = "core/NumberReplacer"
+original = "self, nbytes: int, start_timeout_ms: int = -1, timeout_ms: int = -1,"
+mutated = "self, nbytes: int, start_timeout_ms: int = -1, timeout_ms: int = - 0,"
+before = "self, nbytes: int, start_timeout_ms: int = -1, timeout_ms: int = -"
+reason = "ready() treats every timeout_ms <= 0 alike, as no deadline at the idle rate"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.read_until_complete"
+operator = "core/NumberReplacer"
+original = "if self._rx_copy(msg, size, want) < 0:"
+mutated = "if self._rx_copy(msg, size, want) < 1:"
+before = "if self._rx_copy(msg, size, want) <"
+reason = "want >= 1 here (want < 0 and want == 0 leave above), and _rx_copy() returns want or -1, never 0"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.readinto"
+operator = "core/NumberReplacer"
+original = "async def readinto(self, buf: bytearray, nbytes: int | None = None, timeout_ms: int = -1) -> int | None:"
+mutated = "async def readinto(self, buf: bytearray, nbytes: int | None = None, timeout_ms: int = - 2) -> int | None:"
+before = "async def readinto(self, buf: bytearray, nbytes: int | None = None, timeout_ms: int = -"
+reason = "ready() treats every timeout_ms <= 0 alike, as no deadline at the idle rate"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.readinto"
+operator = "core/NumberReplacer"
+original = "async def readinto(self, buf: bytearray, nbytes: int | None = None, timeout_ms: int = -1) -> int | None:"
+mutated = "async def readinto(self, buf: bytearray, nbytes: int | None = None, timeout_ms: int = - 0) -> int | None:"
+before = "async def readinto(self, buf: bytearray, nbytes: int | None = None, timeout_ms: int = -"
+reason = "ready() treats every timeout_ms <= 0 alike, as no deadline at the idle rate"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.readinto"
+operator = "core/NumberReplacer"
+original = "if want <= 0:"
+mutated = "if want <= -1:"
+before = "if want <="
+reason = "want == 0 copies nothing: _rx_copy() of 0 bytes returns 0 (its lap check is the level check _rx_level() just passed, with no await between), and readinto() turns 0 into None"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.readinto"
+operator = "core/NumberReplacer"
+original = "return n if n > 0 else None"
+mutated = "return n if n > -1 else None"
+before = "return n if n >"
+reason = "_rx_copy() returns want (>= 1 here) or -1, and -1 > -1 is as false as -1 > 0"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.readinto_until_complete"
+operator = "core/NumberReplacer"
+original = "self, buf: bytearray, nbytes: int, start_timeout_ms: int = -1, timeout_ms: int = -1,"
+mutated = "self, buf: bytearray, nbytes: int, start_timeout_ms: int = - 2, timeout_ms: int = -1,"
+before = "self, buf: bytearray, nbytes: int, start_timeout_ms: int = -"
+reason = "ready() treats every timeout_ms <= 0 alike, as no deadline at the idle rate"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.readinto_until_complete"
+operator = "core/NumberReplacer"
+original = "self, buf: bytearray, nbytes: int, start_timeout_ms: int = -1, timeout_ms: int = -1,"
+mutated = "self, buf: bytearray, nbytes: int, start_timeout_ms: int = - 0, timeout_ms: int = -1,"
+before = "self, buf: bytearray, nbytes: int, start_timeout_ms: int = -"
+reason = "ready() treats every timeout_ms <= 0 alike, as no deadline at the idle rate"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.readinto_until_complete"
+operator = "core/NumberReplacer"
+original = "self, buf: bytearray, nbytes: int, start_timeout_ms: int = -1, timeout_ms: int = -1,"
+mutated = "self, buf: bytearray, nbytes: int, start_timeout_ms: int = -1, timeout_ms: int = - 2,"
+before = "self, buf: bytearray, nbytes: int, start_timeout_ms: int = -1, timeout_ms: int = -"
+reason = "ready() treats every timeout_ms <= 0 alike, as no deadline at the idle rate"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.readinto_until_complete"
+operator = "core/NumberReplacer"
+original = "self, buf: bytearray, nbytes: int, start_timeout_ms: int = -1, timeout_ms: int = -1,"
+mutated = "self, buf: bytearray, nbytes: int, start_timeout_ms: int = -1, timeout_ms: int = - 0,"
+before = "self, buf: bytearray, nbytes: int, start_timeout_ms: int = -1, timeout_ms: int = -"
+reason = "ready() treats every timeout_ms <= 0 alike, as no deadline at the idle rate"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.readinto_until_complete"
+operator = "core/NumberReplacer"
+original = "if self._rx_copy(buf, size, want) < 0:"
+mutated = "if self._rx_copy(buf, size, want) < 1:"
+before = "if self._rx_copy(buf, size, want) <"
+reason = "want > 0 here (want <= 0 continued or returned above), and _rx_copy() returns want or -1, never 0"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.readline"
+operator = "core/NumberReplacer"
+original = "async def readline(self, timeout_ms: int = -1) -> bytes | None:"
+mutated = "async def readline(self, timeout_ms: int = - 2) -> bytes | None:"
+before = "async def readline(self, timeout_ms: int = -"
+reason = "ready() treats every timeout_ms <= 0 alike, as no deadline at the idle rate"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.readline"
+operator = "core/NumberReplacer"
+original = "async def readline(self, timeout_ms: int = -1) -> bytes | None:"
+mutated = "async def readline(self, timeout_ms: int = - 0) -> bytes | None:"
+before = "async def readline(self, timeout_ms: int = -"
+reason = "ready() treats every timeout_ms <= 0 alike, as no deadline at the idle rate"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.readline"
+operator = "core/NumberReplacer"
+original = "if self._rx_copy(out, 0, n) < 0:"
+mutated = "if self._rx_copy(out, 0, n) < 1:"
+before = "if self._rx_copy(out, 0, n) <"
+reason = "n >= 1 here (a positive fill level gives a line length of at least 1), and _rx_copy() returns n or -1"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.readline_until_complete"
+operator = "core/NumberReplacer"
+original = "self, max_bytes: int, chunk_bytes: int, log: \"PrintLogHistory\", start_timeout_ms: int = -1, timeout_ms: int = -1,"
+mutated = "self, max_bytes: int, chunk_bytes: int, log: \"PrintLogHistory\", start_timeout_ms: int = - 2, timeout_ms: int = -1,"
+before = "self, max_bytes: int, chunk_bytes: int, log: \"PrintLogHistory\", start_timeout_ms: int = -"
+reason = "ready() treats every timeout_ms <= 0 alike, as no deadline at the idle rate"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.readline_until_complete"
+operator = "core/NumberReplacer"
+original = "self, max_bytes: int, chunk_bytes: int, log: \"PrintLogHistory\", start_timeout_ms: int = -1, timeout_ms: int = -1,"
+mutated = "self, max_bytes: int, chunk_bytes: int, log: \"PrintLogHistory\", start_timeout_ms: int = -1, timeout_ms: int = - 2,"
+before = "self, max_bytes: int, chunk_bytes: int, log: \"PrintLogHistory\", start_timeout_ms: int = -1, timeout_ms: int = -"
+reason = "ready() treats every timeout_ms <= 0 alike, as no deadline at the idle rate"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.readline_until_complete"
+operator = "core/NumberReplacer"
+original = "self, max_bytes: int, chunk_bytes: int, log: \"PrintLogHistory\", start_timeout_ms: int = -1, timeout_ms: int = -1,"
+mutated = "self, max_bytes: int, chunk_bytes: int, log: \"PrintLogHistory\", start_timeout_ms: int = -1, timeout_ms: int = - 0,"
+before = "self, max_bytes: int, chunk_bytes: int, log: \"PrintLogHistory\", start_timeout_ms: int = -1, timeout_ms: int = -"
+reason = "ready() treats every timeout_ms <= 0 alike, as no deadline at the idle rate"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.readline_until_complete"
+operator = "core/NumberReplacer"
+original = "if self._rx_copy_line(line, size, n) < 0:"
+mutated = "if self._rx_copy_line(line, size, n) < 1:"
+before = "if self._rx_copy_line(line, size, n) <"
+reason = "n >= 1 here (want >= 1 and _rx_line_len() returns at least 1 of it), and _rx_copy_line() returns n or -1"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.ready"
+operator = "core/NumberReplacer"
+original = "async def ready(self, mask: int, timeout_ms: int = -1) -> bool:"
+mutated = "async def ready(self, mask: int, timeout_ms: int = - 2) -> bool:"
+before = "async def ready(self, mask: int, timeout_ms: int = -"
+reason = "ready() treats every timeout_ms <= 0 alike, as no deadline at the idle rate"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.ready"
+operator = "core/NumberReplacer"
+original = "async def ready(self, mask: int, timeout_ms: int = -1) -> bool:"
+mutated = "async def ready(self, mask: int, timeout_ms: int = - 0) -> bool:"
+before = "async def ready(self, mask: int, timeout_ms: int = -"
+reason = "ready() treats every timeout_ms <= 0 alike, as no deadline at the idle rate"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.ready"
+operator = "core/NumberReplacer"
+original = "await asyncio.sleep_ms(0)"
+mutated = "await asyncio.sleep_ms( -1)"
+before = "await asyncio.sleep_ms("
+reason = "asyncio.sleep_ms() clamps its delay with max(0, t) (extmod/asyncio/core.py:57), so -1 sleeps as 0 does"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.setup_rx_ring"
+operator = "core/NumberReplacer"
+original = "if not (_RX_RING_MIN <= size <= _RX_RING_MAX) or size & (size - 1):"
+mutated = "if not (_RX_RING_MIN <= size <= _RX_RING_MAX) or size & (size - 2):"
+before = "if not (_RX_RING_MIN <= size <= _RX_RING_MAX) or size & (size -"
+reason = "the two masks differ only in bit 0: an even size has it clear, so both give the same value, and an odd size >= 3 (_RX_RING_MIN is 2) shares bit 0 with size - 2, so both refuse it"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.setup_rx_ring"
+operator = "core/NumberReplacer"
+original = "start = -addressof(mem) & (size - 1)"
+mutated = "start = -addressof(mem) & (size - 2)"
+before = "start = -addressof(mem) & (size -"
+reason = "the masks differ only in bit 0, and addressof(mem) is even: a bytearray's data is a GC block of its own (objarray.c:110), every block a multiple of 16 bytes from a pool ending at the end of RAM (gc.c:96, 189; memmap_rp2040)"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.writefrom"
+operator = "core/NumberReplacer"
+original = "if size < 0 or size + self.crc.length() > len(buf):"
+mutated = "if size < 1 or size + self.crc.length() > len(buf):"
+before = "if size <"
+reason = "crc.add_into() refuses size <= 0 and start + size + its length > len(buffer) itself (crc_checks.py:64), and nothing before it acts, so writefrom() returns False for the same sizes"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "UART.writefrom"
+operator = "core/NumberReplacer"
+original = "if size < 0 or size + self.crc.length() > len(buf):"
+mutated = "if size < -1 or size + self.crc.length() > len(buf):"
+before = "if size <"
+reason = "crc.add_into() refuses size <= 0 itself (crc_checks.py:64, every CRC class's), so writefrom() returns False for those sizes either way"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
+function = "_ring_copy"
+operator = "core/RemoveDecorator"
+original = "@micropython.viper"
+mutated = "dest[start + i] = ring[(pos + i) & mask]"
+before = ""
+reason = "the viper emitter compiles the same loop to native code; with ptr8 byte stores and every index below 2**30 the bytecode loop stores the same bytes and returns the same n"
+
 # ---- drivers lane ----

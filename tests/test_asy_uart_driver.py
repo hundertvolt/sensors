@@ -3694,6 +3694,23 @@ def test_the_ring_reloads_its_count_again_after_the_first_reload() -> None:
         assert out == data
 
 
+
+def test_a_frame_finished_in_a_later_round_leaves_the_next_bytes_buffered() -> None:
+    uart = _make_uart()
+    fake(uart).feed_rx(b"a")
+    buf = bytearray(8)
+
+    async def scenario() -> int | None:
+        async with uart:
+            feeder = asyncio.create_task(feed_when_drained(uart, b"bcXY"))
+            got = await uart.readinto_until_complete(buf, 3, start_timeout_ms=_DATA_TIMEOUT_MS, timeout_ms=_DATA_TIMEOUT_MS)
+            await feeder
+            return got
+
+    assert run(scenario()) == 3
+    assert (bytes(buf[:3]), uart._rx_level()) == (b"abc", 2)
+
+
 if __name__ == "__main__":
     import microtest
 
