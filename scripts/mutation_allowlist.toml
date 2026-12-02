@@ -7960,4 +7960,216 @@ mutated = "if not TYPE_CHECKING:"
 before = "if"
 reason = "the four modules it imports import only errors and tag_comments, never model, so a run-time import succeeds; annotations name them as strings"
 
+[[equivalent]]
+module = "buildgen/driver_registry.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_Sub_BitXor"
+original = "SINGLETON_SERVICE_DRIVERS = SERVICE_DRIVERS - {\"uart_link\"}"
+mutated = "SINGLETON_SERVICE_DRIVERS = SERVICE_DRIVERS ^ {\"uart_link\"}"
+before = "SINGLETON_SERVICE_DRIVERS = SERVICE_DRIVERS"
+reason = "uart_link is in SERVICE_DRIVERS, so ^ removes it as - does"
+
+[[equivalent]]
+module = "buildgen/driver_registry.py"
+function = "parse_source_file"
+operator = "core/ReplaceBinaryOperator_Mul_Div"
+original = "def parse_source_file(path: Path, device: str, label: \"str | None\", *, field: \"str | None\" = None) -> \"tuple[str, ast.Module]\":"
+mutated = "def parse_source_file(path: Path, device: str, label: \"str | None\", /, field: \"str | None\" = None) -> \"tuple[str, ast.Module]\":"
+before = "def parse_source_file(path: Path, device: str, label: \"str | None\","
+reason = "the keyword-only marker made positional-only: every caller passes field by keyword or not at all"
+
+[[equivalent]]
+module = "buildgen/driver_registry.py"
+function = "read_source_text"
+operator = "core/ReplaceBinaryOperator_Mul_Div"
+original = "def read_source_text(path: Path, device: str, label: \"str | None\", *, field: \"str | None\" = None) -> str:"
+mutated = "def read_source_text(path: Path, device: str, label: \"str | None\", /, field: \"str | None\" = None) -> str:"
+before = "def read_source_text(path: Path, device: str, label: \"str | None\","
+reason = "the keyword-only marker made positional-only: every caller passes field by keyword or not at all"
+
+[[equivalent]]
+module = "buildgen/driver_registry.py"
+function = "_class_needs_setup"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if isinstance(node, ast.ClassDef) and node.name == class_name:"
+mutated = "if isinstance(node, ast.ClassDef) and node.name is class_name:"
+before = "if isinstance(node, ast.ClassDef) and node.name"
+reason = "node.name is a parsed identifier, interned by CPython's parser, and class_name is a table literal or another parsed class name, interned too"
+
+[[equivalent]]
+module = "buildgen/driver_registry.py"
+function = "_class_needs_setup"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "return any(isinstance(item, ast.AsyncFunctionDef) and item.name == \"setup\" for item in node.body)"
+mutated = "return any(isinstance(item, ast.AsyncFunctionDef) and item.name is \"setup\" for item in node.body)"
+before = "return any(isinstance(item, ast.AsyncFunctionDef) and item.name"
+reason = "item.name is a parsed identifier, interned by CPython's parser like the literal"
+
+[[equivalent]]
+module = "buildgen/driver_registry.py"
+function = "_declares_read_triggers"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if isinstance(node, ast.ClassDef) and node.name == class_name:"
+mutated = "if isinstance(node, ast.ClassDef) and node.name is class_name:"
+before = "if isinstance(node, ast.ClassDef) and node.name"
+reason = "node.name is a parsed identifier, interned by CPython's parser, and class_name is a table literal or another parsed class name, interned too"
+
+[[equivalent]]
+module = "buildgen/driver_registry.py"
+function = "_declares_read_triggers"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "return any(isinstance(item, ast.FunctionDef) and item.name == \"get_trigger_starters\" for item in node.body)"
+mutated = "return any(isinstance(item, ast.FunctionDef) and item.name is \"get_trigger_starters\" for item in node.body)"
+before = "return any(isinstance(item, ast.FunctionDef) and item.name"
+reason = "item.name is a parsed identifier, interned by CPython's parser like the literal"
+
+[[equivalent]]
+module = "buildgen/driver_registry.py"
+function = "_name_constant"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == \"_NAME\" for t in node.targets):"
+mutated = "if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id is \"_NAME\" for t in node.targets):"
+before = "if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id"
+reason = "t.id is a parsed identifier, interned by CPython's parser like the literal"
+
+[[equivalent]]
+module = "buildgen/driver_registry.py"
+function = "_name_constant"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if isinstance(value, ast.Call) and isinstance(value.func, ast.Name) and value.func.id == \"const\" and value.args:"
+mutated = "if isinstance(value, ast.Call) and isinstance(value.func, ast.Name) and value.func.id is \"const\" and value.args:"
+before = "if isinstance(value, ast.Call) and isinstance(value.func, ast.Name) and value.func.id"
+reason = "value.func.id is a parsed identifier, interned by CPython's parser like the literal"
+
+[[equivalent]]
+module = "buildgen/driver_registry.py"
+function = "resolve_driver"
+operator = "core/ReplaceComparisonOperator_Gt_NotEq"
+original = "if len(found) > 1:"
+mutated = "if len(found) != 1:"
+before = "if len(found)"
+reason = "an empty list raised just before, so != 1 is > 1"
+
+[[equivalent]]
+module = "buildgen/driver_registry.py"
+function = "DriverInfo"
+operator = "core/ReplaceTrueWithFalse"
+original = "@dataclass(frozen=True)"
+mutated = "@dataclass(frozen=False)"
+before = "@dataclass(frozen="
+reason = "nothing hashes a DriverInfo or assigns to one, so a mutable dataclass behaves the same"
+
+[[equivalent]]
+module = "buildgen/driver_registry.py"
+function = "_declares_read_triggers"
+operator = "core/NumberReplacer"
+original = "@functools.lru_cache(maxsize=256)"
+mutated = "@functools.lru_cache(maxsize= 257)"
+before = "@functools.lru_cache(maxsize="
+reason = "the cache size changes how many results stay cached, never a result"
+
+[[equivalent]]
+module = "buildgen/driver_registry.py"
+function = "_declares_read_triggers"
+operator = "core/NumberReplacer"
+original = "@functools.lru_cache(maxsize=256)"
+mutated = "@functools.lru_cache(maxsize= 255)"
+before = "@functools.lru_cache(maxsize="
+reason = "the cache size changes how many results stay cached, never a result"
+
+[[equivalent]]
+module = "buildgen/driver_registry.py"
+function = "_name_constant"
+operator = "core/NumberReplacer"
+original = "@functools.lru_cache(maxsize=256)"
+mutated = "@functools.lru_cache(maxsize= 257)"
+before = "@functools.lru_cache(maxsize="
+reason = "the cache size changes how many results stay cached, never a result"
+
+[[equivalent]]
+module = "buildgen/driver_registry.py"
+function = "_name_constant"
+operator = "core/NumberReplacer"
+original = "@functools.lru_cache(maxsize=256)"
+mutated = "@functools.lru_cache(maxsize= 255)"
+before = "@functools.lru_cache(maxsize="
+reason = "the cache size changes how many results stay cached, never a result"
+
+[[equivalent]]
+module = "buildgen/driver_registry.py"
+function = "_needs_setup"
+operator = "core/NumberReplacer"
+original = "@functools.lru_cache(maxsize=256)"
+mutated = "@functools.lru_cache(maxsize= 257)"
+before = "@functools.lru_cache(maxsize="
+reason = "the cache size changes how many results stay cached, never a result"
+
+[[equivalent]]
+module = "buildgen/driver_registry.py"
+function = "_needs_setup"
+operator = "core/NumberReplacer"
+original = "@functools.lru_cache(maxsize=256)"
+mutated = "@functools.lru_cache(maxsize= 255)"
+before = "@functools.lru_cache(maxsize="
+reason = "the cache size changes how many results stay cached, never a result"
+
+[[equivalent]]
+module = "buildgen/driver_registry.py"
+function = "_reader_classes"
+operator = "core/NumberReplacer"
+original = "@functools.lru_cache(maxsize=256)"
+mutated = "@functools.lru_cache(maxsize= 257)"
+before = "@functools.lru_cache(maxsize="
+reason = "the cache size changes how many results stay cached, never a result"
+
+[[equivalent]]
+module = "buildgen/driver_registry.py"
+function = "_reader_classes"
+operator = "core/NumberReplacer"
+original = "@functools.lru_cache(maxsize=256)"
+mutated = "@functools.lru_cache(maxsize= 255)"
+before = "@functools.lru_cache(maxsize="
+reason = "the cache size changes how many results stay cached, never a result"
+
+[[equivalent]]
+module = "buildgen/driver_registry.py"
+function = "resolve_driver"
+operator = "core/NumberReplacer"
+original = "found_class_name = found[0]"
+mutated = "found_class_name = found[ -1]"
+before = "found_class_name = found["
+reason = "exactly one reader class remains (none and more than one raised just before), so the last is the first"
+
+[[equivalent]]
+module = "buildgen/driver_registry.py"
+function = "_declares_read_triggers"
+operator = "core/RemoveDecorator"
+original = "@functools.lru_cache(maxsize=256)"
+mutated = "if isinstance(node, ast.ClassDef) and node.name == class_name:"
+reason = "a pure function of its arguments: without its cache every call computes the same result again"
+
+[[equivalent]]
+module = "buildgen/driver_registry.py"
+function = "_name_constant"
+operator = "core/RemoveDecorator"
+original = "@functools.lru_cache(maxsize=256)"
+mutated = "for node in ast.walk(parse_source(text, filename)):"
+reason = "a pure function of its arguments: without its cache every call computes the same result again"
+
+[[equivalent]]
+module = "buildgen/driver_registry.py"
+function = "_needs_setup"
+operator = "core/RemoveDecorator"
+original = "@functools.lru_cache(maxsize=256)"
+mutated = "*"
+reason = "a pure function of its arguments: without its cache every call computes the same result again"
+
+[[equivalent]]
+module = "buildgen/driver_registry.py"
+function = "_reader_classes"
+operator = "core/RemoveDecorator"
+original = "@functools.lru_cache(maxsize=256)"
+mutated = "*"
+reason = "a pure function of its arguments: without its cache every call computes the same result again"
+
 # ---- drivers lane ----
