@@ -4316,6 +4316,89 @@ def test_a_body_whose_decoding_meets_a_stack_overflow_records_it_and_reads_as_no
     assert fatal_reported() is True
     asy_print_log._fatal = False  # as at boot: microtest fails a test that leaves it set
 
+
+_MAX_PENDING_FRAGMENTS = src_int("src/asy_webserver_service.py", "_MAX_PENDING_FRAGMENTS")
+
+
+def test_a_piece_writer_joins_its_pending_fragments_only_once_the_group_is_full() -> None:
+    # Each join allocates the joined bytes: the group is joined once per full group, never on every add.
+    writer = _PieceWriter([], _DEFAULT_CHUNK_BYTES)
+    lengths = []
+    for _ in range(_MAX_PENDING_FRAGMENTS + 1):
+        writer.add("x")
+        lengths.append(len(writer._group))
+    expected = list(range(1, _MAX_PENDING_FRAGMENTS))
+    expected.extend((1, 2))  # joined at the full group, then filling again
+    assert lengths == expected, lengths
+
+
+def test_a_piece_after_a_flush_counts_only_its_own_bytes() -> None:
+    pieces: list[bytes] = []
+    writer = _PieceWriter(pieces, max_bytes=4)
+    for fragment in ("aaa", "bb", "cc"):
+        writer.add(fragment)
+    writer.flush()
+    assert pieces == [b"aaa", b"bbcc"], pieces
+
+
+def test_a_dict_one_member_past_the_flat_bound_is_walked() -> None:
+    assert len(_added({"a": 1, "b": 2, "c": 3, "d": 4})) == 1
+    assert len(_added({"a": 1, "b": 2, "c": 3, "d": 4, "e": 5})) > 1
+
+
+def test_reset_errors_is_the_one_key_and_true_its_one_value_and_every_key_is_answered() -> None:
+    # Keys sorting before and after "ResetErrors" and the 1 that equals True answer Invalid; a refusal ends no loop.
+    mod = _FakeModule("SGP40")
+    _service, app = _make_service(error_sources=[mod])
+    body: dict[str, object] = {"Errors": True, "Status": True, "ResetErrors": 1}
+    assert _put_result(app, "/status", body) == dict.fromkeys(body, "Invalid")
+    _service, refusing = _make_service(error_sources=[mod], reset_refusals=(lambda: True,))
+    body = {"ResetErrors": True, "X": 1}  # MicroPython's dict walks these two in this order
+    assert _put_result(refusing, "/status", body) == {"ResetErrors": "Failed", "X": "Invalid"}
+    assert mod.pr.reset_calls == 0
+
+
+def test_only_a_refusing_led_asks_for_a_retry() -> None:
+    # A valid, a malformed, an out-of-range and an absent LED command all keep the plain descr.
+    calls: list[tuple[int, int, int, float]] = []
+    _service, app = _led_service([True], calls)
+    for payload in ({"R": 1, "G": 2, "B": 3, "T": 1.0}, {"R": 1}, {"R": 256, "G": 2, "B": 3, "T": 1.0}):
+        assert _put_led(app, payload)["descr"] == "Command executed", payload
+    res = run(app.dispatch_request(_make_request(app, "PUT", "/notification", {"PauseTime": 5})))
+    assert _obj(_json(res.body))["descr"] == "Command executed"
+    assert len(calls) == 1
+
+
+def test_each_led_member_admits_its_own_bounds_and_refuses_one_past_them() -> None:
+    calls: list[tuple[int, int, int, float]] = []
+    _service, app = _led_service([True], calls)
+    for payload in ({"R": 0, "G": 0, "B": 0, "T": 0.5}, {"R": 255, "G": 255, "B": 255, "T": 60.0}):
+        assert _put_led(app, payload)["result"] == {"LightCmdLED": "Valid"}, payload
+    for member, value in (("R", -1), ("R", 256), ("G", -1), ("G", 256), ("B", -1), ("B", 256), ("T", 0.49), ("T", 60.01)):
+        payload = {"R": 1, "G": 1, "B": 1, "T": 1.0, member: value}
+        assert _put_led(app, payload)["result"] == {"LightCmdLED": "Invalid"}, payload
+    assert len(calls) == 2
+
+
+def test_a_pause_time_of_zero_is_dispatched() -> None:
+    pause_calls: list[int] = []
+
+    async def notification_pause(secs: int) -> bool:
+        pause_calls.append(secs)
+        return True
+
+    _service, app = _make_service(notification_pause=notification_pause)
+    assert _put_result(app, "/notification", {"PauseTime": 0}) == {"PauseTime": "Valid"}
+    assert pause_calls == [0]
+
+
+def test_every_shaped_status_answers_its_envelope_through_microdots_own_lookup() -> None:
+    # Microdot asks for the 500 handler itself when the Exception catch-all raises (ext/microdot.py:1560-1565).
+    _service, app = _make_service()
+    for status in (400, 404, 405, 413, 500):
+        envelope, answered = run(app.error_response(_make_request(app, "GET", "/", None), status))
+        assert (answered, _obj(envelope)["code"]) == (status, status), status
+
 if __name__ == "__main__":
     import microtest
 
