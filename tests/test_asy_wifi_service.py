@@ -5200,6 +5200,153 @@ def test_an_ntp_attempt_at_the_hotspot_window_end_never_finds_the_ap_a_network()
     assert client._conn_phase == _PHASE_STA_ESTABLISHED
 
 
+# ---------------------------------------------------------------------------
+# Edges a mutation run found unpinned: the radio's value shapes, the poll's undefined states, the
+# diagnostics' field order, and the uptime task's cadence and phases.
+# ---------------------------------------------------------------------------
+
+
+def test_a_country_pair_holding_z_is_in_the_radios_accepted_form() -> None:
+    field = ("Country", "str", "DE", 2, 2, None)
+    assert asy_wifi_service._radio_value_ok(field, "ZA") is True
+    assert asy_wifi_service._radio_value_ok(field, "AZ") is True
+
+
+def test_a_default_at_its_fields_full_length_is_substituted() -> None:
+    schema = (("Hostname", "str", "SensorNode", 1, 32, None),)
+    assert asy_wifi_service._with_default(schema, "a" * 32) == (("Hostname", "str", "a" * 32, 1, 32, None),)
+    assert asy_wifi_service._with_default(schema, "a" * 33) is schema
+
+
+def test_a_status_outside_the_defined_range_is_undefined_on_either_side() -> None:
+    for status in (-4, 4):
+        client = _make_client()
+        run(client.pr.setup())
+        _wlan(client)._status = status
+        lines = _poll_printing(client)
+        assert ("WIFI", "WLAN undefined state:", status) in lines, (status, lines)
+        assert _used_slots(run(client.get_error_counter())) == [code("W", "WLAN_STATUS_UNKNOWN")], status
+
+
+def test_the_link_diagnostics_print_each_ifconfig_field_in_its_place() -> None:
+    client = _make_client()
+    client.pr.set_level(5)
+    _wlan(client)._ifconfig = ("10.0.0.5", "255.255.255.0", "10.0.0.1", "8.8.8.8")
+    with record_prints() as recorder:
+        client._print_wlan_diagnostics()
+    for line in (("WIFI", "IPv4 address:", "10.0.0.5", "/", "255.255.255.0"), ("WIFI", "Default gateway:", "10.0.0.1"), ("WIFI", "DNS server:", "8.8.8.8")):
+        assert line in recorder.lines, (line, recorder.lines)
+
+
+def test_a_stored_default_warning_names_its_field() -> None:
+    client = _make_client()
+    run(client.pr.setup())
+    client.pr.set_level(5)
+    schema: cm.ConfigSchema = (("Country", "str", "DE", 2, 2, None),)
+    with record_prints() as recorder:
+        assert run(client._radio_values(["ÄT"], schema)) == ["DE"]
+    assert ("WIFI", "Stored", "Country", "is outside the radio's accepted form, using its default") in recorder.lines, recorder.lines
+
+
+def test_an_unreadable_led_setting_leaves_the_led_dark_for_the_attempt() -> None:
+    client = _make_client(ext_led=_FakeLED())
+    run(client.pr.setup())
+    run(client.set_wifi_led(status=True))
+    _no_poll(client)
+
+    async def unreadable() -> "bool | None":
+        return None
+
+    client._read_wifi_led_cfg = unreadable  # type: ignore[method-assign]  # the LED setting cannot be read
+    run(client._attempt_sta_connect())
+    assert client._led is None
+
+
+def test_a_silent_iteration_reports_whether_an_attempt_ran() -> None:
+    client = _silent_client()
+    _wlan(client)._status = network.STAT_NO_AP_FOUND
+    client._silent_attempt_due = True
+    with FastAsyncSleep():
+        ran = run(client._run_silent_mode())
+        idle = run(client._run_silent_mode())
+    assert (ran, idle) == (True, False)
+
+
+def test_the_uptime_task_ticks_once_a_second() -> None:
+    periods: list[int] = []
+    real = asy_wifi_service.TickGrid
+
+    class Recorded(real):  # type: ignore[valid-type, misc]  # records the period, then ticks as the real grid
+        def __init__(self, period_ms: int) -> None:
+            periods.append(period_ms)
+            super().__init__(period_ms)
+
+    asy_wifi_service.TickGrid = Recorded  # type: ignore[misc]
+    try:
+        _make_client()
+    finally:
+        asy_wifi_service.TickGrid = real  # type: ignore[misc]
+    assert periods == [1000]
+
+
+def _uptime_after_ticks(client: WifiService, clock: DrivenTime, ticks: int) -> "tuple[int, bool]":
+    async def scenario() -> "tuple[int, bool]":
+        task = asyncio.create_task(client._uptime_loop())
+        await asyncio.sleep(0)
+        for _ in range(ticks):
+            clock.advance(1000)
+            await tick(_tick_of(client))
+        uptime = await client.get_wifi_uptime()
+        data = await client.get_data()
+        await cancel(task)
+        return uptime, bool(data.Connected)
+
+    return run(scenario())
+
+
+def test_the_uptime_loop_reads_the_link_while_silent() -> None:
+    with DrivenTime(asy_base_classes) as clock:
+        client = _make_client()
+        client._conn_phase = _PHASE_SILENT
+        _wlan(client)._status = network.STAT_GOT_IP
+        assert _uptime_after_ticks(client, clock, 2) == (2, True)
+
+
+def test_the_uptime_loop_counts_an_undefined_status_as_no_link() -> None:
+    with DrivenTime(asy_base_classes) as clock:
+        client = _make_client()
+        _wlan(client)._status = 4
+        assert _uptime_after_ticks(client, clock, 2) == (0, False)
+
+
+def test_the_deactivated_uptime_loop_keeps_ticking_and_shows_no_uptime_between_ticks() -> None:
+    with DrivenTime(asy_base_classes) as clock:
+        client = _make_client()
+        client._conn_phase = _PHASE_DEACTIVATED
+
+        async def scenario() -> "tuple[bool, int]":
+            task = asyncio.create_task(client._uptime_loop())
+            await asyncio.sleep(0)
+            for _ in range(2):
+                clock.advance(1000)
+                await tick(_tick_of(client))
+            alive = not task.done()
+            clock.advance(1500)  # between ticks
+            uptime = await client.get_wifi_uptime()
+            await cancel(task)
+            return alive, uptime
+
+        assert run(scenario()) == (True, 0)
+
+
+def test_a_mode_switch_restarts_the_uptime_at_zero() -> None:
+    client = _make_client()
+    client._wifi_connected = True  # the last tick saw a link
+    with FastAsyncSleep():
+        run(client._switch_wlan_mode(network.AP_IF))
+    assert run(client.get_wifi_uptime()) == 0
+
+
 if __name__ == "__main__":
     import microtest
 
