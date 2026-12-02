@@ -313,7 +313,11 @@ reference for how any of it runs (flags, wear gates, traps).
   on the 64-bit host but refusing every client above 2**30 on rp2; `asy_ntp_client` 2, the DNSFallback
   length bounds -1 and 48, equal in the firmware but copied by buildgen into the website's length hint;
   `asy_wifi_service` 57, on lines the pilot's secrets filter hides, listed by line and operator in
-  `.claude/briefs/mutation-lanes-network-report.md`.
+  `.claude/briefs/mutation-lanes-network-report.md`. Buildgen lane (merged 2026-12-02): `validate` 10,
+  module-level mutants on lines the secrets filter hides, listed in
+  `.claude/briefs/mutation-lanes-buildgen-report.md`. Harness gaps it found: a module with no function
+  (`buildspec`, `signals`) maps to no test file, a test reading source text (`test_tunables_register.py`)
+  is outside the map, and `_mutation_test.py`'s generator step has no timeout.
 - **Upstream findings, reported later as one bundle, if at all** (owner, 2026-10-27: "we should
   report it later and bundled, if at all", and on this entry: "Yes, let's do it like that"): the
   MicroPython defects this tree meets, among them `py/pairheap.c`'s pop leaving `child_last` set and
