@@ -2234,6 +2234,116 @@ def test_a_full_length_frc_window_keeps_every_stored_sum_a_small_float() -> None
         assert type(value) is float and abs(value) < 2**30, name
 
 
+def _frc_closed(samples: "list[tuple[float, float]]", rate: float, noise: float) -> int:
+    # One window of samples straight into the regression, closed at interval 2 s under the given thresholds.
+    reader = _frc_reader()
+    reader._frc_rate, reader._frc_noise = rate, noise
+    for co2, temperature in samples:
+        reader._frc_add(co2, temperature)
+    return reader._frc_close(2)
+
+
+def test_frc_close_compares_the_exact_regression_rate_against_frcrate() -> None:
+    line = [(800.0 + i, 21.0) for i in range(30)]  # 1 ppm per 2 s sample: exactly 30 ppm/min, no residual
+    assert _frc_closed(line, 30.0, 20.0) == 4  # not above FRCRate
+    assert _frc_closed(line, 29.99, 20.0) == 2
+
+
+def test_frc_close_compares_the_exact_residual_noise_against_frcnoise() -> None:
+    # 0.5 ppm per sample, alternately 3 ppm under and over: plain least squares gives a residual of 3.10011 ppm.
+    zigzag = [(800.0 + 0.5 * i + (3.0 if i % 2 else -3.0), 21.0) for i in range(30)]
+    assert _frc_closed(zigzag, 1000.0, 3.097) == 3
+    assert _frc_closed(zigzag, 1000.0, 3.103) == 4
+
+
+def test_frc_close_counts_a_temperature_step_only_above_frcnoise() -> None:
+    stepped = [(800.0, 20.0)] * 29 + [(800.0, 28.0)]  # 8 degC x 2.5 ppm/degC: exactly 20 ppm
+    assert _frc_closed(stepped, 10.0, 20.0) == 4
+    assert _frc_closed(stepped, 10.0, 19.99) == 2
+
+
+def test_frc_readiness_keeps_its_count_across_exactly_one_and_a_half_intervals() -> None:
+    reader = _frc_reader()
+    run(_frc_feed(reader, [(800.0, 21.0)] * 180))
+    reader._frc_idle_ticks = 6  # 3 s at a 2 s interval: not more than 1.5 intervals
+    assert run(_frc_feed(reader, [(800.0, 21.0)]))[-1] == (4, None)
+    assert reader._frc_count == 180
+
+
+def test_frc_readiness_waits_for_the_first_window_closing_after_the_settle_count() -> None:
+    # FRCWindow 50 s = 25-sample windows, which close at 175 and 200: the 180-sample target alone is not ready.
+    reader = _frc_reader()
+    reader._frc_window_s = 50
+    seen = run(_frc_feed(reader, [(800.0, 21.0)] * 200))
+    assert seen[0] == (1, 398)  # 24 samples to the first close, then 7 more windows past the target
+    assert seen[179] == (1, 40)
+    assert seen[198] == (1, 2)
+    assert seen[199] == (4, None)
+
+
+def test_a_shortened_frc_window_closes_a_window_already_past_its_new_size() -> None:
+    reader = _frc_reader()
+    run(_frc_feed(reader, [(800.0, 21.0)] * 180))
+    run(_frc_feed(reader, [(800.0 + i, 21.0) for i in range(20)]))  # 20 drifting samples of a 30-sample window
+    reader._frc_window_s = 20  # FRCWindow lowered by a PUT: 10-sample windows
+    assert run(_frc_feed(reader, [(820.0, 21.0)]))[-1] == (2, None)
+
+
+def test_capture_frc_config_takes_the_stored_settings() -> None:
+    reader = _frc_reader()
+    assert run(reader.cfgmgr.write_config({"FRCNoise": 30.0, "FRCRate": 5.0, "FRCWindow": 120}))[1] == dict.fromkeys(("FRCNoise", "FRCRate", "FRCWindow"), "Valid")
+    run(reader._capture_frc_config())
+    assert (reader._frc_noise, reader._frc_rate, reader._frc_window_s, reader._frc_cfg_ok) == (30.0, 5.0, 120, True)
+
+
+def test_each_frc_settings_upper_bound_is_valid_and_past_it_is_not() -> None:
+    reader = _frc_reader()
+    for name, hi, past in (("FRCNoise", 500.0, 500.5), ("FRCRate", 1000.0, 1000.5), ("FRCWindow", 3600, 3601)):
+        assert run(reader.cfgmgr.write_config({name: hi}))[1] == {name: "Valid"}, name
+        assert run(reader.cfgmgr.write_config({name: past}))[1] == {name: "Invalid"}, name
+
+
+def test_a_temperature_offset_of_zero_is_a_valid_put_and_below_it_is_not() -> None:
+    reader = _make_reader()
+    i2c = _reader_fake_i2c(reader)
+    _queue_snapshot(i2c, temp_offset=100)
+    assert run(reader._set_dict_cfg({"TempOffset": 0.0}, reader.get_cfg_schema())) == {"TempOffset": "Valid"}
+    assert run(reader._set_dict_cfg({"TempOffset": -0.01}, reader.get_cfg_schema())) == {"TempOffset": "Invalid"}
+
+
+def test_not_measuring_is_published_four_intervals_after_construction_or_a_readiness_reset() -> None:
+    reader = _frc_reader()
+    _drive_irq_ticks(reader, [0] * 7)
+    assert run(reader.get_data()).FRCState is None
+    _drive_irq_ticks(reader, [0])  # the eighth 500 ms tick: 4 x interval
+    assert run(reader.get_data()).FRCState == 0
+    reader = _frc_reader()
+    run(_frc_feed(reader, [(800.0, 21.0)] * 3))
+    _drive_irq_ticks(reader, [0] * 5)
+    reader._frc_reset()  # as a new MeasInterval does
+    _drive_irq_ticks(reader, [0] * 7)
+    assert run(reader.get_data()).FRCState == 1
+    _drive_irq_ticks(reader, [0])
+    assert run(reader.get_data()).FRCState == 0
+
+
+def test_a_read_loop_iteration_restarts_the_stuck_pin_count_from_zero() -> None:
+    reader = _make_reader()
+    _fake_init(reader)
+    reader._scd.read_measurement = _fake_new_data  # type: ignore[method-assign]
+    reader._scd_timer_triggers = 4
+
+    async def scenario() -> None:
+        task = asyncio.create_task(reader._read_loop())
+        await _settle(5)
+        reader._read_event.set()
+        await _settle(5)
+        await cancel(task)
+
+    run(scenario())
+    assert reader._scd_timer_triggers == 0
+
+
 # ---------------------------------------------------------------------------
 # Reader-level setters' success paths - test_reader_setters_return_false_on_bus_nak/
 # _on_invalid_range above only ever exercise the failure branches; only set_altitude has its own
