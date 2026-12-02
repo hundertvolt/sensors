@@ -204,10 +204,9 @@ def test_build_query_multi_label_host_exact_bytes() -> None:
     assert pos + 4 == len(query)
 
 
-def test_build_query_size_matches_exactly_no_reliance_on_slice_autogrow() -> None:
-    # The bug found in aiodns's own _build_dns_query(): its precomputed bytearray size was one byte short of
-    # what it actually wrote, only "working" because slice-assignment silently grew the array. This proves
-    # our version's precomputed size is exact - the array never grows past its initial allocation.
+def test_build_query_has_the_exact_wire_length() -> None:
+    # Header, labels, root byte and question tail, nothing more. A short allocation grown by slice assignment ends
+    # at this same length, so the allocation itself is test_build_query_allocates_its_exact_length_up_front's.
     for host in (b"a", b"a.b", b"pool.ntp.org", b"a.b.c.d.e.f"):
         query = _build_query(host, b"\x00\x00")
         expected_len = 12 + len(host) + 2 + 4

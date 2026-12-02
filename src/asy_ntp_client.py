@@ -204,7 +204,7 @@ class NTPClient(SensorReaderConfig):
         # Nothing runs between this get and the set below: an uncontended lock never yields (Part F.1).
         # get_data() keeps the NTP fields typed, not the base class's generic NamedTuple.
         data = await self.get_data()
-        await self._set_meas_data(NTP(Synced=value, LastSyncAge=data.LastSyncAge, TS=data.TS))
+        await self._set_meas_data(NTP(Synced=value, LastSyncAge=None, TS=data.TS))
 
     async def _fetch_ntp_reply(self, addr: tuple[str, int]) -> bytes | None:
         cli = UDPSocket(addr, mode="client", logger=self.pr)
@@ -240,7 +240,7 @@ class NTPClient(SensorReaderConfig):
         self._ntp_retries = 0
         self._reset_retry_wait()
         self._sync_age.restart(0)
-        await self._set_meas_data(NTP(Synced=True, LastSyncAge=0, TS=utc_now()))
+        await self._set_meas_data(NTP(Synced=True, LastSyncAge=None, TS=utc_now()))
         self.pr.one("RTC set to:", tm)
 
     async def _parse_ntp_reply(self, msg: bytes, ntp_offset_s: int) -> tuple[int, ...] | None:
@@ -266,7 +266,7 @@ class NTPClient(SensorReaderConfig):
                 return None
             self.pr.all("Received NTP time:", ntp_time)
             tm = time.gmtime(ntp_time)
-            RTC().datetime((tm[0], tm[1], tm[2], tm[6] + 1, tm[3], tm[4], tm[5], 0))
+            RTC().datetime((tm[0], tm[1], tm[2], 0, tm[3], tm[4], tm[5], 0))  # rp2 ignores the weekday (ports/rp2/machine_rtc.c:86-91)
         except (IndexError, OverflowError, ValueError, OSError) as e:
             # malformed/truncated reply (MicroPython's struct raises plain ValueError, not
             # struct.error) or an out-of-range timestamp - treat like no response.
@@ -413,10 +413,10 @@ class NTPClient(SensorReaderConfig):
             return None
         year = time.gmtime()[0]  # get current year
         HHMarch = time.mktime(
-            (year, 3, (31 - (int(5 * year / 4 + 4)) % 7), 1, 0, 0, 0, 0, 0),
+            (year, 3, (31 - (5 * year // 4 + 4) % 7), 1, 0, 0, 0, 0, 0),
         )  # Time of March change to CEST
         HHOctober = time.mktime(
-            (year, 10, (31 - (int(5 * year / 4 + 1)) % 7), 1, 0, 0, 0, 0, 0),
+            (year, 10, (31 - (5 * year // 4 + 1) % 7), 1, 0, 0, 0, 0, 0),
         )  # Time of October change to CET
         now = time.time()
         if now < HHMarch:  # we are before last sunday of march
