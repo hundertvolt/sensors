@@ -1857,6 +1857,462 @@ original = "await self._apply_level(level[0])"
 mutated = "await self._apply_level(level[ -1])"
 reason = "the schema holds one value, so level[-1] is level[0]"
 
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI._check_device_id"
+operator = "core/ReplaceBinaryOperator_Add_BitXor"
+original = "prod_id = (self._id_buf[2] << 8) + self._id_buf[3]"
+mutated = "prod_id = (self._id_buf[2] << 8) ^ self._id_buf[3]"
+reason = "the high byte is shifted left by 8, so the sum has no carry and ^ matches +"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "wp_pin: int | None = None,"
+mutated = "wp_pin: int + None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "self._bus_write: Callable[[bytes | bytearray | memoryview], None] = _unbound"
+mutated = "self._bus_write: Callable[[bytes | bytearray + memoryview], None] = _unbound"
+reason = "an attribute annotation inside a function is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "self._bus_readinto: Callable[[bytearray | memoryview], None] = _unbound"
+mutated = "self._bus_readinto: Callable[[bytearray + memoryview], None] = _unbound"
+reason = "an attribute annotation inside a function is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI._set_write_protected"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "status = en | (_W_OK if self._disable_write() else _W_WEL_STUCK)"
+mutated = "status = en + (_W_OK if self._disable_write() else _W_WEL_STUCK)"
+reason = "en is 0 or 256 and the other operand 0 or 4, no common bit, so + and ^ match |"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI._set_write_protected"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "return status | _W_WP_MISMATCH"
+mutated = "return status + _W_WP_MISMATCH"
+reason = "status here is 0, 4, 256 or 260, bit 8 never set, so + matches |"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "self._bus_write: Callable[[bytes | bytearray | memoryview], None] = _unbound"
+mutated = "self._bus_write: Callable[[bytes | bytearray - memoryview], None] = _unbound"
+reason = "an attribute annotation inside a function is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "self._bus_readinto: Callable[[bytearray | memoryview], None] = _unbound"
+mutated = "self._bus_readinto: Callable[[bytearray - memoryview], None] = _unbound"
+reason = "an attribute annotation inside a function is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "wp_pin: int | None = None,"
+mutated = "wp_pin: int * None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "self._bus_write: Callable[[bytes | bytearray | memoryview], None] = _unbound"
+mutated = "self._bus_write: Callable[[bytes | bytearray * memoryview], None] = _unbound"
+reason = "an attribute annotation inside a function is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "self._bus_readinto: Callable[[bytearray | memoryview], None] = _unbound"
+mutated = "self._bus_readinto: Callable[[bytearray * memoryview], None] = _unbound"
+reason = "an attribute annotation inside a function is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "wp_pin: int | None = None,"
+mutated = "wp_pin: int / None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "self._bus_write: Callable[[bytes | bytearray | memoryview], None] = _unbound"
+mutated = "self._bus_write: Callable[[bytes / bytearray | memoryview], None] = _unbound"
+reason = "an attribute annotation inside a function is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "self._bus_write: Callable[[bytes | bytearray | memoryview], None] = _unbound"
+mutated = "self._bus_write: Callable[[bytes | bytearray / memoryview], None] = _unbound"
+reason = "an attribute annotation inside a function is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "self._bus_readinto: Callable[[bytearray | memoryview], None] = _unbound"
+mutated = "self._bus_readinto: Callable[[bytearray / memoryview], None] = _unbound"
+reason = "an attribute annotation inside a function is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "wp_pin: int | None = None,"
+mutated = "wp_pin: int // None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "self._bus_write: Callable[[bytes | bytearray | memoryview], None] = _unbound"
+mutated = "self._bus_write: Callable[[bytes // bytearray | memoryview], None] = _unbound"
+reason = "an attribute annotation inside a function is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "self._bus_write: Callable[[bytes | bytearray | memoryview], None] = _unbound"
+mutated = "self._bus_write: Callable[[bytes | bytearray // memoryview], None] = _unbound"
+reason = "an attribute annotation inside a function is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "self._bus_readinto: Callable[[bytearray | memoryview], None] = _unbound"
+mutated = "self._bus_readinto: Callable[[bytearray // memoryview], None] = _unbound"
+reason = "an attribute annotation inside a function is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "self._bus_write: Callable[[bytes | bytearray | memoryview], None] = _unbound"
+mutated = "self._bus_write: Callable[[bytes | bytearray % memoryview], None] = _unbound"
+reason = "an attribute annotation inside a function is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "self._bus_readinto: Callable[[bytearray | memoryview], None] = _unbound"
+mutated = "self._bus_readinto: Callable[[bytearray % memoryview], None] = _unbound"
+reason = "an attribute annotation inside a function is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "wp_pin: int | None = None,"
+mutated = "wp_pin: int ** None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "self._bus_write: Callable[[bytes | bytearray | memoryview], None] = _unbound"
+mutated = "self._bus_write: Callable[[bytes ** bytearray | memoryview], None] = _unbound"
+reason = "an attribute annotation inside a function is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "self._bus_write: Callable[[bytes | bytearray | memoryview], None] = _unbound"
+mutated = "self._bus_write: Callable[[bytes | bytearray ** memoryview], None] = _unbound"
+reason = "an attribute annotation inside a function is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "self._bus_readinto: Callable[[bytearray | memoryview], None] = _unbound"
+mutated = "self._bus_readinto: Callable[[bytearray ** memoryview], None] = _unbound"
+reason = "an attribute annotation inside a function is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "wp_pin: int | None = None,"
+mutated = "wp_pin: int >> None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "self._bus_write: Callable[[bytes | bytearray | memoryview], None] = _unbound"
+mutated = "self._bus_write: Callable[[bytes | bytearray >> memoryview], None] = _unbound"
+reason = "an attribute annotation inside a function is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "self._bus_readinto: Callable[[bytearray | memoryview], None] = _unbound"
+mutated = "self._bus_readinto: Callable[[bytearray >> memoryview], None] = _unbound"
+reason = "an attribute annotation inside a function is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "wp_pin: int | None = None,"
+mutated = "wp_pin: int << None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "self._bus_write: Callable[[bytes | bytearray | memoryview], None] = _unbound"
+mutated = "self._bus_write: Callable[[bytes | bytearray << memoryview], None] = _unbound"
+reason = "an attribute annotation inside a function is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "self._bus_readinto: Callable[[bytearray | memoryview], None] = _unbound"
+mutated = "self._bus_readinto: Callable[[bytearray << memoryview], None] = _unbound"
+reason = "an attribute annotation inside a function is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "self._bus_write: Callable[[bytes | bytearray | memoryview], None] = _unbound"
+mutated = "self._bus_write: Callable[[bytes ^ bytearray | memoryview], None] = _unbound"
+reason = "an attribute annotation inside a function is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "self._bus_write: Callable[[bytes | bytearray | memoryview], None] = _unbound"
+mutated = "self._bus_write: Callable[[bytes | bytearray ^ memoryview], None] = _unbound"
+reason = "an attribute annotation inside a function is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "self._bus_readinto: Callable[[bytearray | memoryview], None] = _unbound"
+mutated = "self._bus_readinto: Callable[[bytearray ^ memoryview], None] = _unbound"
+reason = "an attribute annotation inside a function is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI._set_write_protected"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "status = en | (_W_OK if self._disable_write() else _W_WEL_STUCK)"
+mutated = "status = en ^ (_W_OK if self._disable_write() else _W_WEL_STUCK)"
+reason = "en is 0 or 256 and the other operand 0 or 4, no common bit, so + and ^ match |"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI._set_write_protected"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "return status | _W_WP_MISMATCH"
+mutated = "return status ^ _W_WP_MISMATCH"
+reason = "status here is 0, 4, 256 or 260, bit 8 never set, so ^ matches |"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI.set_values"
+operator = "core/ReplaceBinaryOperator_BitAnd_FloorDiv"
+original = "if status & _W_WEL_RETRIED:"
+mutated = "if status // _W_WEL_RETRIED:"
+reason = "status here is 0, 4, 256 or 260, so // 256 is nonzero exactly when bit 8 is set"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI.set_write_protected"
+operator = "core/ReplaceBinaryOperator_BitAnd_FloorDiv"
+original = "if status & _W_WEL_RETRIED:"
+mutated = "if status // _W_WEL_RETRIED:"
+reason = "status here is 0, 4, 8 or 12, plus 256 when retried, so // 256 is nonzero exactly when bit 8 is set"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI._setup_addr_buffer"
+operator = "core/ReplaceBinaryOperator_BitAnd_Mod"
+original = "buffer[1] = (addr >> 16) & 0xFF"
+mutated = "buffer[1] = (addr >> 16) % 0xFF"
+reason = "the 3-byte branch serves only an identified 0x40000 part, whose range check keeps addr >> 16 at most 4"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI._setup_addr_buffer"
+operator = "core/ReplaceBinaryOperator_BitAnd_Mod"
+original = "buffer[1] = (addr >> 8) & 0xFF"
+mutated = "buffer[1] = (addr >> 8) % 0xFF"
+reason = "the 2-byte branch serves only an identified 0x2000 part (the one known size below 0x10000) whose range check keeps addr >> 8 at most 0x20"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI._setup_addr_buffer"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "if len(buffer) == _ADDR_BUF_24BIT:  # > 16bit address"
+mutated = "if len(buffer) >= _ADDR_BUF_24BIT:  # > 16bit address"
+reason = "the address buffer is 3 or 4 bytes long"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI.setup"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "self._wp = (self._send_and_read(_CMD_RDSR, self._status_buf)[0] & _SR_WP_MASK) == _SR_WP_SET"
+mutated = "self._wp = (self._send_and_read(_CMD_RDSR, self._status_buf)[0] & _SR_WP_MASK) >= _SR_WP_SET"
+reason = "the masked value is at most 0x8C, so >= 0x8C matches == 0x8C"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI._set_write_protected"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "ok = (self._send_and_read(_CMD_RDSR, self._status_buf)[0] & _SR_WP_MASK) == target  # verify the one way this can change"
+mutated = "ok = (self._send_and_read(_CMD_RDSR, self._status_buf)[0] & _SR_WP_MASK) is target  # verify the one way this can change"
+reason = "small ints are one object on every port, so is matches == here"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI._check_device_id"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "return self._id_buf[0] == _SPI_MANF_ID and self._id_buf[1] == _SPI_CONT_CODE and prod_id == expected_prod_id"
+mutated = "return self._id_buf[0] == _SPI_MANF_ID and self._id_buf[1] is _SPI_CONT_CODE and prod_id == expected_prod_id"
+reason = "small ints are one object on every port, so is matches == here"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI._check_device_id"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "return self._id_buf[0] == _SPI_MANF_ID and self._id_buf[1] == _SPI_CONT_CODE and prod_id == expected_prod_id"
+mutated = "return self._id_buf[0] == _SPI_MANF_ID and self._id_buf[1] == _SPI_CONT_CODE and prod_id is expected_prod_id"
+reason = "small ints are one object on every port, so is matches == here"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI._setup_addr_buffer"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if len(buffer) == _ADDR_BUF_24BIT:  # > 16bit address"
+mutated = "if len(buffer) is _ADDR_BUF_24BIT:  # > 16bit address"
+reason = "small ints are one object on every port, so is matches == here"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI.setup"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "self._wp = (self._send_and_read(_CMD_RDSR, self._status_buf)[0] & _SR_WP_MASK) == _SR_WP_SET"
+mutated = "self._wp = (self._send_and_read(_CMD_RDSR, self._status_buf)[0] & _SR_WP_MASK) is _SR_WP_SET"
+reason = "small ints are one object on every port, so is matches == here"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI.setup"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "while not present and attempt < _ID_ATTEMPTS:"
+mutated = "while not present and attempt != _ID_ATTEMPTS:"
+reason = "attempt starts at 0 and rises by 1 per pass, so it stops at 3 either way"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI.setup"
+operator = "core/ReplaceComparisonOperator_Lt_IsNot"
+original = "while not present and attempt < _ID_ATTEMPTS:"
+mutated = "while not present and attempt is not _ID_ATTEMPTS:"
+reason = "attempt starts at 0 and rises by 1 per pass, so it stops at 3 either way"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI.__init__"
+operator = "core/ReplaceFalseWithTrue"
+original = "wp: bool = False,"
+mutated = "wp: bool = True,"
+reason = "setup() re-reads _wp from the chip before initialized turns True, and every reader of _wp is guarded by initialized"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI.__init__"
+operator = "core/ReplaceFalseWithTrue"
+original = "self._cs_on = False"
+mutated = "self._cs_on = True"
+reason = "begin() binds _cs_on with _cs before any command; until then _cs is _unbound, which raises at any level"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI._set_write_protected"
+operator = "core/NumberReplacer"
+original = "ok = (self._send_and_read(_CMD_RDSR, self._status_buf)[0] & _SR_WP_MASK) == target  # verify the one way this can change"
+mutated = "ok = (self._send_and_read(_CMD_RDSR, self._status_buf)[ -1] & _SR_WP_MASK) == target  # verify the one way this can change"
+reason = "_status_buf is bytearray(1), so index -1 is index 0"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI._disable_write"
+operator = "core/NumberReplacer"
+original = "if not self._send_and_read(_CMD_RDSR, self._status_buf)[0] & _SR_WEL:"
+mutated = "if not self._send_and_read(_CMD_RDSR, self._status_buf)[ -1] & _SR_WEL:"
+reason = "_status_buf is bytearray(1), so index -1 is index 0"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI._disable_write"
+operator = "core/NumberReplacer"
+original = "return not self._send_and_read(_CMD_RDSR, self._status_buf)[0] & _SR_WEL"
+mutated = "return not self._send_and_read(_CMD_RDSR, self._status_buf)[ -1] & _SR_WEL"
+reason = "_status_buf is bytearray(1), so index -1 is index 0"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI._enable_write"
+operator = "core/NumberReplacer"
+original = "if self._send_and_read(_CMD_RDSR, self._status_buf)[0] & _SR_WEL:"
+mutated = "if self._send_and_read(_CMD_RDSR, self._status_buf)[ -1] & _SR_WEL:"
+reason = "_status_buf is bytearray(1), so index -1 is index 0"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI._enable_write"
+operator = "core/NumberReplacer"
+original = "return _W_WEL_RETRIED if self._send_and_read(_CMD_RDSR, self._status_buf)[0] & _SR_WEL else _W_WEL_NOT_SET"
+mutated = "return _W_WEL_RETRIED if self._send_and_read(_CMD_RDSR, self._status_buf)[ -1] & _SR_WEL else _W_WEL_NOT_SET"
+reason = "_status_buf is bytearray(1), so index -1 is index 0"
+
+[[equivalent]]
+module = "src/asy_fram_driver.py"
+function = "FRAM_SPI.setup"
+operator = "core/NumberReplacer"
+original = "self._wp = (self._send_and_read(_CMD_RDSR, self._status_buf)[0] & _SR_WP_MASK) == _SR_WP_SET"
+mutated = "self._wp = (self._send_and_read(_CMD_RDSR, self._status_buf)[ -1] & _SR_WP_MASK) == _SR_WP_SET"
+reason = "_status_buf is bytearray(1), so index -1 is index 0"
+
 # ---- network lane ----
 
 # ---- drivers lane ----

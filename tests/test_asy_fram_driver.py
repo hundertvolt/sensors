@@ -1327,6 +1327,40 @@ def test_a_held_bus_refuses_protect_and_re_probe_without_touching_the_chip() -> 
     assert list(fram.pr.history)[-1] == code("E", "UNEXPECTED")
     assert fram.pr._err_count == 2  # a repeated code is counted but spends no new history slot
 
+
+def test_a_manufacturer_id_below_fujitsus_does_not_identify() -> None:
+    for manf in (0x00, 0x03):
+        fram, chip = _make_fram()
+        chip.rdid_response = bytes([manf, 0x7F, 0x03, 0x02])
+        try:
+            run(_setup_fram(fram))
+            raised = False
+        except OSError:
+            raised = True
+        assert raised, hex(manf)
+
+
+def test_a_refused_write_enable_sends_no_write_and_no_wrsr() -> None:
+    fram, chip = _make_fram(wp_pin=7)
+    run(_setup_fram(fram))
+    chip.drop_wren = True
+    chip.opcodes = []
+    assert run(_write_one(fram)) is False
+    assert fram.set_write_protected(value=True) is False
+    assert chip.opcodes == [0x06, 0x05, 0x06, 0x05] * 2  # WREN, RDSR, twice per call, nothing after
+    assert chip.write_transactions == 0
+    assert fram._wp_pin is not None
+    assert fram._wp_pin.value() == 1  # WP never deasserted for a WRSR that was not sent
+
+
+def test_get_values_without_an_address_reads_from_address_0() -> None:
+    fram, chip = _make_fram()
+    run(_setup_fram(fram))
+    chip.memory[0:2] = b"\x12\x34"
+    buf = bytearray(2)
+    assert fram.get_values(buf) is True
+    assert buf == bytearray(b"\x12\x34")
+
 if __name__ == "__main__":
     import microtest
 
