@@ -2135,8 +2135,32 @@ reason = "every build passes the shipped 256 (buildgen/codegen.py:624); the floo
 module = "src/asy_webserver_service.py"
 function = "WebserverService._serve"
 operator = "core/ReplaceFalseWithTrue"
-original = "counted = False*"
-mutated = "counted = True*"
+original = "counted = False  # this connection still holds its count*"
+mutated = "counted = True  # this connection still holds its count*"
 reason = "nothing before counted = True can raise: an increment of a small int and a read, with no await"
+
+[[equivalent]]
+module = "src/asy_webserver_service.py"
+function = "WebserverService.__init__"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "(app.get if method == \"GET\" else app.put)(path)(getattr(self, handler))"
+mutated = "(app.get if method <= \"GET\" else app.put)(path)(getattr(self, handler))"
+reason = "ROUTES holds only GET and PUT, and PUT sorts after GET, so <= GET is == GET"
+
+[[equivalent]]
+module = "src/asy_webserver_service.py"
+function = "WebserverService._dispatch_notification_led"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if self._notification_led is None or not isinstance(payload, dict) or len(payload) != len(_LIGHT_CMD_FIELDS):"
+mutated = "if self._notification_led is None or not isinstance(payload, dict) or len(payload) is not len(_LIGHT_CMD_FIELDS):"
+reason = "both lengths are small ints, and small ints compare by identity"
+
+[[equivalent]]
+module = "src/asy_webserver_service.py"
+function = "WebserverService._write_errcount_entry"
+operator = "core/NumberReplacer"
+original = "await asyncio.sleep(0)*"
+mutated = "await asyncio.sleep( -1)*"
+reason = "sleep_ms() clamps a negative delay to 0 (extmod/asyncio/core.py:57, v1.29.0)"
 
 # ---- drivers lane ----

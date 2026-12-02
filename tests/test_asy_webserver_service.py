@@ -4399,6 +4399,10 @@ def test_every_shaped_status_answers_its_envelope_through_microdots_own_lookup()
         envelope, answered = run(app.error_response(_make_request(app, "GET", "/", None), status))
         assert (answered, _obj(envelope)["code"]) == (status, status), status
 
+def test_the_serving_timeouts_are_kept_in_whole_milliseconds() -> None:
+    service, _app = _make_service(per_call_timeout_s=5.0, outer_cap_s=15.0)
+    assert (service._per_call_timeout_ms, service._outer_cap_ms) == (5000, 15000)
+
 if __name__ == "__main__":
     import microtest
 
