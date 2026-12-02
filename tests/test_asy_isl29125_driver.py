@@ -4032,6 +4032,102 @@ def test_normalise_reports_saturation_above_the_12_bit_maximum_on_every_channel(
         assert protocol_at(12).normalise(raw, range_fs=_RANGE_HIGH_LUX)[1] is True, raw
 
 
+
+def test_rgb_to_hsb_gives_exact_values_off_full_brightness_and_with_blue_brightest() -> None:
+    # (0.8, 0.4, 0.2): chroma 0.6, so saturation 0.75 and brightness 0.8. Blue brightest: 60 * ((r - g) / chroma + 4).
+    hsb = asy_isl29125_driver.rgb_to_hsb(0.8, 0.4, 0.2)
+    assert hsb is not None and abs(hsb[1] - 0.75) < 1e-9 and abs(hsb[2] - 0.8) < 1e-9, hsb
+    hsb = asy_isl29125_driver.rgb_to_hsb(0.25, 0.5, 1.0)
+    assert hsb is not None and abs(hsb[0] - 220.0) < 1e-9, hsb
+
+
+def test_the_colour_functions_reject_an_input_above_the_span() -> None:
+    # (1.01, 1.0) would give about 2023 K, inside the output span: only the input gate rejects it.
+    assert asy_isl29125_driver.cct_mccamy(1.01, 1.0) is None
+    assert asy_isl29125_driver.rgb_to_xyz(1.5, 0.5, 0.5) is None
+
+
+def test_set_thresholds_clamps_a_negative_up_crossing_to_zero() -> None:
+    i2c, isl = ready_protocol()
+    run(isl.set_thresholds(0, -10))
+    assert register_writes(i2c) == [(_REG_THRESHOLDS, bytes(4))]
+
+
+def test_no_range_decision_is_made_with_one_millisecond_of_settle_left() -> None:
+    _i2c, reader = ready_reader("settle_one_ms")
+    reader._active_range = _RANGE_LOW_LUX  # where a saturated sample would otherwise switch up at once
+    reader._isl.time_to_settle_ms = lambda: 1  # type: ignore[method-assign]
+    assert reader._evaluate_range((65535, 65535, 65535), saturated=True) is None
+
+
+def test_a_ratio_exactly_on_the_plausibility_ceiling_is_published_and_one_above_is_not() -> None:
+    # Green 1500 is inside the overlap band; 51001 and 60001 less the dark offset give exactly 34.0 and 40.0.
+    _i2c, reader = calibrating_reader("cal_ceiling")
+    queue_legs(reader, (51001, 51001, 51001), (1500, 1500, 1500))
+    with FastAsyncSleep():
+        run(reader._measure_gain_ratio(1500))
+    assert reader._measured_ratio() == _GAIN_RATIO_MAX
+    _i2c, reader = calibrating_reader("cal_over_ceiling")
+    queue_legs(reader, (60001, 60001, 60001), (1500, 1500, 1500))
+    with FastAsyncSleep():
+        run(reader._measure_gain_ratio(1500))
+    assert reader._measured_ratio() is None
+
+
+def test_a_reading_exactly_one_percent_from_the_previous_still_agrees() -> None:
+    _i2c, reader = calibrating_reader("cal_one_percent")
+    with FastAsyncSleep():
+        run(reader._note_candidate(25.0))
+        run(reader._note_candidate(25.25))
+    assert len(reader._cal_recent) == 2
+
+
+def test_the_periodic_only_warning_repeats_every_five_decisions() -> None:
+    _i2c, reader = ready_reader("wrn_repeat")
+    reader._int_held = False
+    warned: list[object] = []
+    reader.pr.wrn_s = lambda *args, **_kwargs: warned.append(args)  # type: ignore[method-assign]
+    for _ in range(10):
+        run(reader._note_decision_source(threshold_fired=False))
+    assert len(warned) == 2
+
+
+def test_a_failed_range_bit_write_reports_the_switch_as_failed() -> None:
+    _i2c, reader = ready_reader("switch_false")
+
+    async def failing_configure(**_kwargs: object) -> None:
+        raise OSError(errno_mod.EIO, "injected")
+
+    reader._isl.configure = failing_configure  # type: ignore[method-assign]
+    with FastAsyncSleep():
+        assert run(reader._switch_range(_RANGE_LOW_LUX)) is False
+
+
+def test_the_calibration_window_closes_on_its_deadline_millisecond() -> None:
+    _i2c, reader = calibrating_reader("cal_deadline")
+    queue_legs(reader, (51800, 51800, 51800), (2000, 2000, 2000))
+    clock = Ticks30Time(7000)
+    asy_isl29125_driver.time = clock  # type: ignore[assignment]
+    try:
+        reader._cal_until_ms = clock.ticks_ms()
+        with FastAsyncSleep():
+            run(reader._measure_gain_ratio(2000))
+    finally:
+        asy_isl29125_driver.time = time
+    assert reader._calibrating is False
+
+
+
+def test_calibration_waits_with_one_millisecond_of_settle_left() -> None:
+    _i2c, reader = calibrating_reader("cal_settle_one_ms")
+    queue_legs(reader, (51800, 51800, 51800), (2000, 2000, 2000))
+    left = [1]  # 1 ms on the first query, settled after: the legs' own settle waits then end
+    reader._isl.time_to_settle_ms = lambda: left.pop() if left else 0  # type: ignore[method-assign]
+    with FastAsyncSleep():
+        run(reader._measure_gain_ratio(2000))
+    assert reader._measured_ratio() is None
+
+
 if __name__ == "__main__":
     import microtest
 
