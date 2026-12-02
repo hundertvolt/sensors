@@ -490,7 +490,7 @@ def test_set_ambient_pressure_rejects_nan() -> None:
     try:
         run(scd.set_ambient_pressure(float("nan")))
     except ValueError as e:
-        assert "NaN" in str(e), e  # the guard's own message, not int()'s conversion error
+        assert "must not be NaN" in str(e), e  # the guard's own message: int() raises its own for NaN
     else:
         raise AssertionError("NaN should have raised")
     assert len(i2c.log) == 0
@@ -530,7 +530,7 @@ def test_set_temperature_offset_rejects_nan() -> None:
     try:
         run(scd.set_temperature_offset(float("nan")))
     except ValueError as e:
-        assert "NaN" in str(e), e
+        assert "must not be NaN" in str(e), e
     else:
         raise AssertionError("NaN should have raised")
     assert len(i2c.log) == 0
@@ -2326,6 +2326,22 @@ def test_frc_readiness_after_a_reset_waits_for_a_window_closing_after_the_settle
     seen = run(_frc_feed(reader, [(800.0, 21.0)] * 200))
     assert seen[179] == (1, 40)
     assert seen[199] == (4, None)
+
+
+def test_frc_wait_rounds_the_settle_count_and_the_window_up_at_an_interval_dividing_neither() -> None:
+    reader = _frc_reader(interval=7)
+    reader._frc_window_s = 20  # 3 samples; the target is ceil(360 / 7) = 52, reached at the close of 54
+    assert run(_frc_feed(reader, [(800.0, 21.0)]))[0] == (1, 53 * 7)
+    reader = _frc_reader(interval=7)
+    reader._frc_window_s = 60  # ceil(60 / 7) = 9 samples, closing at 54
+    assert run(_frc_feed(reader, [(800.0, 21.0)]))[0] == (1, 53 * 7)
+
+
+def test_frc_wait_is_a_whole_window_when_a_window_closes_at_the_target_without_settings() -> None:
+    reader = _frc_reader()
+    run(_frc_feed(reader, [(800.0, 21.0)] * 179))
+    reader._frc_cfg_ok = False  # this cycle's settings read failed
+    assert run(_frc_feed(reader, [(800.0, 21.0)]))[0] == (1, 60)
 
 
 def test_a_chip_setting_put_other_than_measinterval_or_ambpres_keeps_the_readiness_count() -> None:
