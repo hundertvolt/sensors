@@ -3201,7 +3201,7 @@ reason = "the counter steps by 1 from 0 and wraps at COUNTER_CAP, a MicroPython 
 [[equivalent]]
 module = "src/asy_isl29125_driver.py"
 function = "*"
-operator = "core/ReplaceComparisonOperator_*Eq_Is*"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
 original = "*self._resolution == _RESOLUTION_12BIT*"
 mutated = "*"
 reason = "identity against a small int const"
@@ -3209,7 +3209,7 @@ reason = "identity against a small int const"
 [[equivalent]]
 module = "src/asy_isl29125_driver.py"
 function = "*"
-operator = "core/ReplaceComparisonOperator_*Eq_Is*"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
 original = "*here == _RANGE_LOW_LUX*"
 mutated = "*"
 reason = "identity against a small int const"
@@ -3393,10 +3393,25 @@ reason = "time_to_settle_ms() never answers below 0"
 [[equivalent]]
 module = "src/asy_isl29125_driver.py"
 function = "*"
-operator = "core/ReplaceComparisonOperator_*"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
 original = "if self._active_range == _RANGE_*:"
-mutated = "if self._active_range * _RANGE_*:"
-before = "if self._active_range"
+mutated = "if self._active_range is _RANGE_*:"
+reason = "_active_range holds 375 or 10000 alone: is, <= on the low and >= on the high value agree with =="
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "*"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if self._active_range == _RANGE_*:"
+mutated = "if self._active_range <= _RANGE_LOW_LUX:"
+reason = "_active_range holds 375 or 10000 alone: is, <= on the low and >= on the high value agree with =="
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "*"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "if self._active_range == _RANGE_*:"
+mutated = "if self._active_range >= _RANGE_HIGH_LUX:"
 reason = "_active_range holds 375 or 10000 alone: is, <= on the low and >= on the high value agree with =="
 
 [[equivalent]]
