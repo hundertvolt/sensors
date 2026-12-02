@@ -8800,4 +8800,22 @@ mutated = "@dataclass(frozen=False)"
 before = "@dataclass(frozen="
 reason = "nothing hashes a WiringField or assigns to one, so a mutable dataclass behaves the same"
 
+[[equivalent]]
+module = "buildgen/value_wiring.py"
+function = "parse_value_wiring"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "fields.append(ValueWiringField(m.group(\"toml_field\"), m.group(\"kwarg\"), m.group(\"required\") == \"required\"))"
+mutated = "fields.append(ValueWiringField(m.group(\"toml_field\"), m.group(\"kwarg\"), m.group(\"required\") >= \"required\"))"
+before = "fields.append(ValueWiringField(m.group(\"toml_field\"), m.group(\"kwarg\"), m.group(\"required\")"
+reason = "the tag pattern admits required or optional, and optional sorts before required"
+
+[[equivalent]]
+module = "buildgen/value_wiring.py"
+function = "ValueWiringField"
+operator = "core/ReplaceTrueWithFalse"
+original = "@dataclass(frozen=True)"
+mutated = "@dataclass(frozen=False)"
+before = "@dataclass(frozen="
+reason = "nothing hashes a ValueWiringField or assigns to one, so a mutable dataclass behaves the same"
+
 # ---- drivers lane ----
