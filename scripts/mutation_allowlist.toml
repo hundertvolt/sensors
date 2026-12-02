@@ -8577,4 +8577,31 @@ mutated = "if len(order) is not len(nodes):"
 before = "if len(order)"
 reason = "node counts are small ints, which CPython caches"
 
+[[equivalent]]
+module = "buildgen/generate.py"
+function = "<module>"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if __name__ == \"__main__\":"
+mutated = "if __name__ <= \"__main__\":"
+before = "if __name__"
+reason = "imported, __name__ is buildgen.generate, which sorts after __main__; run as a script it is __main__"
+
+[[equivalent]]
+module = "buildgen/generate.py"
+function = "_write_outputs"
+operator = "core/ReplaceTrueWithFalse"
+original = "tmp.unlink(missing_ok=True)"
+mutated = "tmp.unlink(missing_ok=False)"
+before = "tmp.unlink(missing_ok="
+reason = "the unlink sits in contextlib.suppress(OSError), which swallows the FileNotFoundError missing_ok=False raises"
+
+[[equivalent]]
+module = "buildgen/generate.py"
+function = "main"
+operator = "core/ReplaceTrueWithFalse"
+original = "_write_outputs(result.model.device, args.out_dir, dict(zip(names, (result.module_source, result.boot_entry_source, result.boot_entry_noautostart_source), strict=True)))"
+mutated = "_write_outputs(result.model.device, args.out_dir, dict(zip(names, (result.module_source, result.boot_entry_source, result.boot_entry_noautostart_source), strict=False)))"
+before = "_write_outputs(result.model.device, args.out_dir, dict(zip(names, (result.module_source, result.boot_entry_source, result.boot_entry_noautostart_source), strict="
+reason = "names and the sources are both three long by construction"
+
 # ---- drivers lane ----
