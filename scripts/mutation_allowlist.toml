@@ -2865,6 +2865,2126 @@ original = "await asyncio.sleep(0)  # the loop stays served between the erase's 
 mutated = "await asyncio.sleep( -1)  # the loop stays served between the erase's units"
 reason = "sleep_ms clamps a negative delay to 0 (extmod/asyncio/core.py:57 at the pinned v1.29.0)"
 
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "_clear_bus"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "return status | _REC_SCL_HELD"
+mutated = "return status + _REC_SCL_HELD"
+reason = "status holds only _REC_SDA_LOW and _REC_SDA_STUCK, bits disjoint from _REC_SCL_HELD, so ^ and + add it like |"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "timeout: int | None = None,"
+mutated = "timeout: int + None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.get_bits"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int + None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.get_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "self, address: int, reg_addr: int, reg_format: str, addrsize: int | None = None,"
+mutated = "self, address: int, reg_addr: int, reg_format: str, addrsize: int + None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "value: float | bytes | bytearray,"
+mutated = "value: float + bytes | bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "value: float | bytes | bytearray,"
+mutated = "value: float | bytes + bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int + None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.init"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "timeout: int | None = None,"
+mutated = "timeout: int + None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.readfrom_into"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "end: int | None = None,"
+mutated = "end: int + None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.writeto"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "buf: bytes | bytearray | str,"
+mutated = "buf: bytes + bytearray | str,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.writeto"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "buf: bytes | bytearray | str,"
+mutated = "buf: bytes | bytearray + str,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.writeto"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "end: int | None = None,"
+mutated = "end: int + None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.writeto_then_readfrom"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "buffer_out: bytes | bytearray,"
+mutated = "buffer_out: bytes + bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.get_bits"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int + None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.get_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "self, reg_addr: int, reg_format: str, addrsize: int | None = None,"
+mutated = "self, reg_addr: int, reg_format: str, addrsize: int + None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.set_bits"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int + None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "value: float | bytes | bytearray,"
+mutated = "value: float + bytes | bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "value: float | bytes | bytearray,"
+mutated = "value: float | bytes + bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int + None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "end: int | None = None,"
+mutated = "end: int + None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.write"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "buf: bytes | bytearray | str,"
+mutated = "buf: bytes + bytearray | str,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.write"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "buf: bytes | bytearray | str,"
+mutated = "buf: bytes | bytearray + str,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.write"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "end: int | None = None,"
+mutated = "end: int + None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.write_then_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "buffer_out: bytes | bytearray,"
+mutated = "buffer_out: bytes + bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "timeout: int | None = None,"
+mutated = "timeout: int - None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.get_bits"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int - None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.get_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "self, address: int, reg_addr: int, reg_format: str, addrsize: int | None = None,"
+mutated = "self, address: int, reg_addr: int, reg_format: str, addrsize: int - None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.set_bits"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int - None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "value: float | bytes | bytearray,"
+mutated = "value: float - bytes | bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "value: float | bytes | bytearray,"
+mutated = "value: float | bytes - bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int - None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.init"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "timeout: int | None = None,"
+mutated = "timeout: int - None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.readfrom_into"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "end: int | None = None,"
+mutated = "end: int - None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.writeto"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "buf: bytes | bytearray | str,"
+mutated = "buf: bytes - bytearray | str,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.writeto"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "buf: bytes | bytearray | str,"
+mutated = "buf: bytes | bytearray - str,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.writeto"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "end: int | None = None,"
+mutated = "end: int - None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.writeto_then_readfrom"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "buffer_out: bytes | bytearray,"
+mutated = "buffer_out: bytes - bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.get_bits"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int - None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.get_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "self, reg_addr: int, reg_format: str, addrsize: int | None = None,"
+mutated = "self, reg_addr: int, reg_format: str, addrsize: int - None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.set_bits"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int - None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "value: float | bytes | bytearray,"
+mutated = "value: float - bytes | bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "value: float | bytes | bytearray,"
+mutated = "value: float | bytes - bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int - None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "end: int | None = None,"
+mutated = "end: int - None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.write"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "buf: bytes | bytearray | str,"
+mutated = "buf: bytes - bytearray | str,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.write"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "buf: bytes | bytearray | str,"
+mutated = "buf: bytes | bytearray - str,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.write"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "end: int | None = None,"
+mutated = "end: int - None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.write_then_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "buffer_out: bytes | bytearray,"
+mutated = "buffer_out: bytes - bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "timeout: int | None = None,"
+mutated = "timeout: int * None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.get_bits"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int * None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.get_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "self, address: int, reg_addr: int, reg_format: str, addrsize: int | None = None,"
+mutated = "self, address: int, reg_addr: int, reg_format: str, addrsize: int * None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.set_bits"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int * None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "value: float | bytes | bytearray,"
+mutated = "value: float * bytes | bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "value: float | bytes | bytearray,"
+mutated = "value: float | bytes * bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int * None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.init"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "timeout: int | None = None,"
+mutated = "timeout: int * None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.readfrom_into"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "end: int | None = None,"
+mutated = "end: int * None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.writeto"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "buf: bytes | bytearray | str,"
+mutated = "buf: bytes * bytearray | str,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.writeto"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "buf: bytes | bytearray | str,"
+mutated = "buf: bytes | bytearray * str,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.writeto"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "end: int | None = None,"
+mutated = "end: int * None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.writeto_then_readfrom"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "buffer_out: bytes | bytearray,"
+mutated = "buffer_out: bytes * bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.get_bits"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int * None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.set_bits"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int * None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "value: float | bytes | bytearray,"
+mutated = "value: float * bytes | bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "value: float | bytes | bytearray,"
+mutated = "value: float | bytes * bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int * None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "end: int | None = None,"
+mutated = "end: int * None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.write"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "buf: bytes | bytearray | str,"
+mutated = "buf: bytes * bytearray | str,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.write"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "buf: bytes | bytearray | str,"
+mutated = "buf: bytes | bytearray * str,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.write"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "end: int | None = None,"
+mutated = "end: int * None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.write_then_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "buffer_out: bytes | bytearray,"
+mutated = "buffer_out: bytes * bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "timeout: int | None = None,"
+mutated = "timeout: int / None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.get_bits"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int / None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.get_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "self, address: int, reg_addr: int, reg_format: str, addrsize: int | None = None,"
+mutated = "self, address: int, reg_addr: int, reg_format: str, addrsize: int / None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.set_bits"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int / None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "value: float | bytes | bytearray,"
+mutated = "value: float / bytes | bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "value: float | bytes | bytearray,"
+mutated = "value: float | bytes / bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int / None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.init"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "timeout: int | None = None,"
+mutated = "timeout: int / None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.readfrom_into"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "end: int | None = None,"
+mutated = "end: int / None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.writeto"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "buf: bytes | bytearray | str,"
+mutated = "buf: bytes / bytearray | str,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.writeto"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "buf: bytes | bytearray | str,"
+mutated = "buf: bytes | bytearray / str,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.writeto"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "end: int | None = None,"
+mutated = "end: int / None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.writeto_then_readfrom"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "buffer_out: bytes | bytearray,"
+mutated = "buffer_out: bytes / bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.get_bits"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int / None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.get_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "self, reg_addr: int, reg_format: str, addrsize: int | None = None,"
+mutated = "self, reg_addr: int, reg_format: str, addrsize: int / None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.set_bits"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int / None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "value: float | bytes | bytearray,"
+mutated = "value: float / bytes | bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "value: float | bytes | bytearray,"
+mutated = "value: float | bytes / bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int / None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "end: int | None = None,"
+mutated = "end: int / None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.write"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "buf: bytes | bytearray | str,"
+mutated = "buf: bytes / bytearray | str,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.write"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "buf: bytes | bytearray | str,"
+mutated = "buf: bytes | bytearray / str,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.write"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "end: int | None = None,"
+mutated = "end: int / None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.write_then_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "buffer_out: bytes | bytearray,"
+mutated = "buffer_out: bytes / bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "timeout: int | None = None,"
+mutated = "timeout: int // None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.get_bits"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int // None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.get_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "self, address: int, reg_addr: int, reg_format: str, addrsize: int | None = None,"
+mutated = "self, address: int, reg_addr: int, reg_format: str, addrsize: int // None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.set_bits"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int // None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "value: float | bytes | bytearray,"
+mutated = "value: float // bytes | bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "value: float | bytes | bytearray,"
+mutated = "value: float | bytes // bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int // None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.init"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "timeout: int | None = None,"
+mutated = "timeout: int // None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.readfrom_into"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "end: int | None = None,"
+mutated = "end: int // None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.writeto"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "buf: bytes | bytearray | str,"
+mutated = "buf: bytes // bytearray | str,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.writeto"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "buf: bytes | bytearray | str,"
+mutated = "buf: bytes | bytearray // str,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.writeto"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "end: int | None = None,"
+mutated = "end: int // None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.writeto_then_readfrom"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "buffer_out: bytes | bytearray,"
+mutated = "buffer_out: bytes // bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.get_bits"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int // None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.set_bits"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int // None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "value: float | bytes | bytearray,"
+mutated = "value: float // bytes | bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "value: float | bytes | bytearray,"
+mutated = "value: float | bytes // bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int // None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "end: int | None = None,"
+mutated = "end: int // None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.write"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "buf: bytes | bytearray | str,"
+mutated = "buf: bytes // bytearray | str,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.write"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "buf: bytes | bytearray | str,"
+mutated = "buf: bytes | bytearray // str,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.write"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "end: int | None = None,"
+mutated = "end: int // None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.write_then_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "buffer_out: bytes | bytearray,"
+mutated = "buffer_out: bytes // bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "timeout: int | None = None,"
+mutated = "timeout: int % None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.get_bits"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int % None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.set_bits"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int % None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "value: float | bytes | bytearray,"
+mutated = "value: float % bytes | bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "value: float | bytes | bytearray,"
+mutated = "value: float | bytes % bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int % None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.init"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "timeout: int | None = None,"
+mutated = "timeout: int % None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.readfrom_into"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "end: int | None = None,"
+mutated = "end: int % None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.writeto"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "buf: bytes | bytearray | str,"
+mutated = "buf: bytes % bytearray | str,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.writeto"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "buf: bytes | bytearray | str,"
+mutated = "buf: bytes | bytearray % str,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.writeto"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "end: int | None = None,"
+mutated = "end: int % None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.writeto_then_readfrom"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "buffer_out: bytes | bytearray,"
+mutated = "buffer_out: bytes % bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.get_bits"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int % None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.get_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "self, reg_addr: int, reg_format: str, addrsize: int | None = None,"
+mutated = "self, reg_addr: int, reg_format: str, addrsize: int % None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "value: float | bytes | bytearray,"
+mutated = "value: float % bytes | bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "value: float | bytes | bytearray,"
+mutated = "value: float | bytes % bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int % None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "end: int | None = None,"
+mutated = "end: int % None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.write"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "buf: bytes | bytearray | str,"
+mutated = "buf: bytes | bytearray % str,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.write"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "end: int | None = None,"
+mutated = "end: int % None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.write_then_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "buffer_out: bytes | bytearray,"
+mutated = "buffer_out: bytes % bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "timeout: int | None = None,"
+mutated = "timeout: int ** None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.get_bits"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int ** None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.get_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "self, address: int, reg_addr: int, reg_format: str, addrsize: int | None = None,"
+mutated = "self, address: int, reg_addr: int, reg_format: str, addrsize: int ** None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.set_bits"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int ** None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "value: float | bytes | bytearray,"
+mutated = "value: float ** bytes | bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "value: float | bytes | bytearray,"
+mutated = "value: float | bytes ** bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int ** None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.init"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "timeout: int | None = None,"
+mutated = "timeout: int ** None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.readfrom_into"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "end: int | None = None,"
+mutated = "end: int ** None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.writeto"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "buf: bytes | bytearray | str,"
+mutated = "buf: bytes ** bytearray | str,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.writeto"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "buf: bytes | bytearray | str,"
+mutated = "buf: bytes | bytearray ** str,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.writeto"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "end: int | None = None,"
+mutated = "end: int ** None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.writeto_then_readfrom"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "buffer_out: bytes | bytearray,"
+mutated = "buffer_out: bytes ** bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.get_bits"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int ** None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.get_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "self, reg_addr: int, reg_format: str, addrsize: int | None = None,"
+mutated = "self, reg_addr: int, reg_format: str, addrsize: int ** None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.set_bits"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int ** None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "value: float | bytes | bytearray,"
+mutated = "value: float ** bytes | bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "value: float | bytes | bytearray,"
+mutated = "value: float | bytes ** bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int ** None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "end: int | None = None,"
+mutated = "end: int ** None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.write"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "buf: bytes | bytearray | str,"
+mutated = "buf: bytes ** bytearray | str,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.write"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "buf: bytes | bytearray | str,"
+mutated = "buf: bytes | bytearray ** str,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.write"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "end: int | None = None,"
+mutated = "end: int ** None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.write_then_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "buffer_out: bytes | bytearray,"
+mutated = "buffer_out: bytes ** bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "timeout: int | None = None,"
+mutated = "timeout: int >> None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.get_bits"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int >> None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.get_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "self, address: int, reg_addr: int, reg_format: str, addrsize: int | None = None,"
+mutated = "self, address: int, reg_addr: int, reg_format: str, addrsize: int >> None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.set_bits"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int >> None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "value: float | bytes | bytearray,"
+mutated = "value: float >> bytes | bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "value: float | bytes | bytearray,"
+mutated = "value: float | bytes >> bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int >> None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.init"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "timeout: int | None = None,"
+mutated = "timeout: int >> None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.readfrom_into"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "end: int | None = None,"
+mutated = "end: int >> None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.writeto"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "buf: bytes | bytearray | str,"
+mutated = "buf: bytes >> bytearray | str,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.writeto"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "buf: bytes | bytearray | str,"
+mutated = "buf: bytes | bytearray >> str,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.writeto"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "end: int | None = None,"
+mutated = "end: int >> None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.writeto_then_readfrom"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "buffer_out: bytes | bytearray,"
+mutated = "buffer_out: bytes >> bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.get_bits"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int >> None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.get_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "self, reg_addr: int, reg_format: str, addrsize: int | None = None,"
+mutated = "self, reg_addr: int, reg_format: str, addrsize: int >> None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.set_bits"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int >> None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "value: float | bytes | bytearray,"
+mutated = "value: float >> bytes | bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "value: float | bytes | bytearray,"
+mutated = "value: float | bytes >> bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int >> None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "end: int | None = None,"
+mutated = "end: int >> None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.write"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "buf: bytes | bytearray | str,"
+mutated = "buf: bytes >> bytearray | str,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.write"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "buf: bytes | bytearray | str,"
+mutated = "buf: bytes | bytearray >> str,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.write"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "end: int | None = None,"
+mutated = "end: int >> None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.write_then_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "buffer_out: bytes | bytearray,"
+mutated = "buffer_out: bytes >> bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "timeout: int | None = None,"
+mutated = "timeout: int << None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.get_bits"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int << None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.get_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "self, address: int, reg_addr: int, reg_format: str, addrsize: int | None = None,"
+mutated = "self, address: int, reg_addr: int, reg_format: str, addrsize: int << None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "value: float | bytes | bytearray,"
+mutated = "value: float << bytes | bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "value: float | bytes | bytearray,"
+mutated = "value: float | bytes << bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int << None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.init"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "timeout: int | None = None,"
+mutated = "timeout: int << None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.readfrom_into"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "end: int | None = None,"
+mutated = "end: int << None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.writeto"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "buf: bytes | bytearray | str,"
+mutated = "buf: bytes << bytearray | str,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.writeto"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "buf: bytes | bytearray | str,"
+mutated = "buf: bytes | bytearray << str,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.writeto"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "end: int | None = None,"
+mutated = "end: int << None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.writeto_then_readfrom"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "buffer_out: bytes | bytearray,"
+mutated = "buffer_out: bytes << bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.get_bits"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int << None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.get_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "self, reg_addr: int, reg_format: str, addrsize: int | None = None,"
+mutated = "self, reg_addr: int, reg_format: str, addrsize: int << None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "value: float | bytes | bytearray,"
+mutated = "value: float << bytes | bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "value: float | bytes | bytearray,"
+mutated = "value: float | bytes << bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int << None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "end: int | None = None,"
+mutated = "end: int << None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.write"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "buf: bytes | bytearray | str,"
+mutated = "buf: bytes << bytearray | str,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.write"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "buf: bytes | bytearray | str,"
+mutated = "buf: bytes | bytearray << str,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.write"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "end: int | None = None,"
+mutated = "end: int << None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.write_then_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "buffer_out: bytes | bytearray,"
+mutated = "buffer_out: bytes << bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "timeout: int | None = None,"
+mutated = "timeout: int & None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.get_bits"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int & None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.get_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "self, address: int, reg_addr: int, reg_format: str, addrsize: int | None = None,"
+mutated = "self, address: int, reg_addr: int, reg_format: str, addrsize: int & None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.set_bits"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int & None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "value: float | bytes | bytearray,"
+mutated = "value: float & bytes | bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int & None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.init"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "timeout: int | None = None,"
+mutated = "timeout: int & None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.readfrom_into"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "end: int | None = None,"
+mutated = "end: int & None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.writeto"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "buf: bytes | bytearray | str,"
+mutated = "buf: bytes & bytearray | str,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.writeto"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "end: int | None = None,"
+mutated = "end: int & None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.writeto_then_readfrom"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "buffer_out: bytes | bytearray,"
+mutated = "buffer_out: bytes & bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.get_bits"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int & None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.get_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "self, reg_addr: int, reg_format: str, addrsize: int | None = None,"
+mutated = "self, reg_addr: int, reg_format: str, addrsize: int & None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.set_bits"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int & None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "value: float | bytes | bytearray,"
+mutated = "value: float & bytes | bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "value: float | bytes | bytearray,"
+mutated = "value: float | bytes & bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int & None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "end: int | None = None,"
+mutated = "end: int & None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.write"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "buf: bytes | bytearray | str,"
+mutated = "buf: bytes & bytearray | str,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.write"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "buf: bytes | bytearray | str,"
+mutated = "buf: bytes | bytearray & str,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.write"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "end: int | None = None,"
+mutated = "end: int & None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.write_then_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "buffer_out: bytes | bytearray,"
+mutated = "buffer_out: bytes & bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "_clear_bus"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "return status | _REC_SCL_HELD"
+mutated = "return status ^ _REC_SCL_HELD"
+reason = "status holds only _REC_SDA_LOW and _REC_SDA_STUCK, bits disjoint from _REC_SCL_HELD, so ^ and + add it like |"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "timeout: int | None = None,"
+mutated = "timeout: int ^ None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.get_bits"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int ^ None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.get_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "self, address: int, reg_addr: int, reg_format: str, addrsize: int | None = None,"
+mutated = "self, address: int, reg_addr: int, reg_format: str, addrsize: int ^ None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.set_bits"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int ^ None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "value: float | bytes | bytearray,"
+mutated = "value: float ^ bytes | bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "value: float | bytes | bytearray,"
+mutated = "value: float | bytes ^ bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int ^ None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.init"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "timeout: int | None = None,"
+mutated = "timeout: int ^ None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.readfrom_into"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "end: int | None = None,"
+mutated = "end: int ^ None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.writeto"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "buf: bytes | bytearray | str,"
+mutated = "buf: bytes ^ bytearray | str,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.writeto"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "buf: bytes | bytearray | str,"
+mutated = "buf: bytes | bytearray ^ str,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.writeto"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "end: int | None = None,"
+mutated = "end: int ^ None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.writeto_then_readfrom"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "buffer_out: bytes | bytearray,"
+mutated = "buffer_out: bytes ^ bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.get_bits"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int ^ None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.get_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "self, reg_addr: int, reg_format: str, addrsize: int | None = None,"
+mutated = "self, reg_addr: int, reg_format: str, addrsize: int ^ None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.set_bits"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int ^ None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "value: float | bytes | bytearray,"
+mutated = "value: float ^ bytes | bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "value: float | bytes | bytearray,"
+mutated = "value: float | bytes ^ bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.set_register_struct"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "addrsize: int | None = None,"
+mutated = "addrsize: int ^ None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "end: int | None = None,"
+mutated = "end: int ^ None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.write"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "buf: bytes | bytearray | str,"
+mutated = "buf: bytes ^ bytearray | str,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.write"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "buf: bytes | bytearray | str,"
+mutated = "buf: bytes | bytearray ^ str,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.write"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "end: int | None = None,"
+mutated = "end: int ^ None = None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2CDevice.write_then_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "buffer_out: bytes | bytearray,"
+mutated = "buffer_out: bytes ^ bytearray,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.clear"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "self.recoveries = self.recoveries + 1 if self.recoveries < COUNTER_CAP else 0  # a wrap-by-design sequence: compared for equality only"
+mutated = "self.recoveries = self.recoveries + 1 if self.recoveries != COUNTER_CAP else 0  # a wrap-by-design sequence: compared for equality only"
+reason = "the counter rises by 1 from 0 and wraps to 0 at COUNTER_CAP, so it never exceeds it; 0x3FFFFFFF is a small int on rp2, one object, so is not matches !="
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.recover"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "self.recoveries = self.recoveries + 1 if self.recoveries < COUNTER_CAP else 0  # stepped before the lock wait, as clear()"
+mutated = "self.recoveries = self.recoveries + 1 if self.recoveries != COUNTER_CAP else 0  # stepped before the lock wait, as clear()"
+reason = "the counter rises by 1 from 0 and wraps to 0 at COUNTER_CAP, so it never exceeds it; 0x3FFFFFFF is a small int on rp2, one object, so is not matches !="
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.recover"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "self.rebuilds = self.rebuilds + 1 if self.rebuilds < COUNTER_CAP else 0"
+mutated = "self.rebuilds = self.rebuilds + 1 if self.rebuilds != COUNTER_CAP else 0"
+reason = "the counter rises by 1 from 0 and wraps to 0 at COUNTER_CAP, so it never exceeds it; 0x3FFFFFFF is a small int on rp2, one object, so is not matches !="
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.clear"
+operator = "core/ReplaceComparisonOperator_Lt_IsNot"
+original = "self.recoveries = self.recoveries + 1 if self.recoveries < COUNTER_CAP else 0  # a wrap-by-design sequence: compared for equality only"
+mutated = "self.recoveries = self.recoveries + 1 if self.recoveries is not COUNTER_CAP else 0  # a wrap-by-design sequence: compared for equality only"
+reason = "the counter rises by 1 from 0 and wraps to 0 at COUNTER_CAP, so it never exceeds it; 0x3FFFFFFF is a small int on rp2, one object, so is not matches !="
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.recover"
+operator = "core/ReplaceComparisonOperator_Lt_IsNot"
+original = "self.recoveries = self.recoveries + 1 if self.recoveries < COUNTER_CAP else 0  # stepped before the lock wait, as clear()"
+mutated = "self.recoveries = self.recoveries + 1 if self.recoveries is not COUNTER_CAP else 0  # stepped before the lock wait, as clear()"
+reason = "the counter rises by 1 from 0 and wraps to 0 at COUNTER_CAP, so it never exceeds it; 0x3FFFFFFF is a small int on rp2, one object, so is not matches !="
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "I2C.recover"
+operator = "core/ReplaceComparisonOperator_Lt_IsNot"
+original = "self.rebuilds = self.rebuilds + 1 if self.rebuilds < COUNTER_CAP else 0"
+mutated = "self.rebuilds = self.rebuilds + 1 if self.rebuilds is not COUNTER_CAP else 0"
+reason = "the counter rises by 1 from 0 and wraps to 0 at COUNTER_CAP, so it never exceeds it; 0x3FFFFFFF is a small int on rp2, one object, so is not matches !="
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "_clear_bus"
+operator = "core/NumberReplacer"
+original = "scl.value(1)"
+mutated = "scl.value( 2)"
+reason = "Pin.value() drives the truth of its argument (ports/rp2/machine_pin.c:341 at the pinned v1.29.0), so 2 drives high like 1"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "_clear_bus"
+operator = "core/NumberReplacer"
+original = "sda.value(1)"
+mutated = "sda.value( 2)"
+reason = "Pin.value() drives the truth of its argument (ports/rp2/machine_pin.c:341 at the pinned v1.29.0), so 2 drives high like 1"
+
+[[equivalent]]
+module = "src/asy_i2c_driver.py"
+function = "_scl_released"
+operator = "core/NumberReplacer"
+original = "await asyncio.sleep_ms(1)"
+mutated = "await asyncio.sleep_ms( 2)"
+reason = "the poll interval only: the ticks deadline above ends the wait either way, and each pass yields once"
+
 # ---- network lane ----
 
 [[equivalent]]
