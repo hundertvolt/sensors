@@ -8172,4 +8172,40 @@ original = "@functools.lru_cache(maxsize=256)"
 mutated = "*"
 reason = "a pure function of its arguments: without its cache every call computes the same result again"
 
+[[equivalent]]
+module = "buildgen/limits.py"
+function = "_parse_payload"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "low = None if low_raw == \"*\" else _number(low_raw, path, lineno, device, driver, \"min\")"
+mutated = "low = None if low_raw is \"*\" else _number(low_raw, path, lineno, device, driver, \"min\")"
+before = "low = None if low_raw"
+reason = "CPython keeps every one-character latin-1 string as a singleton, so a parsed \"*\" is the literal's object"
+
+[[equivalent]]
+module = "buildgen/limits.py"
+function = "_parse_payload"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "high = None if high_raw == \"*\" else _number(high_raw, path, lineno, device, driver, \"max\")"
+mutated = "high = None if high_raw is \"*\" else _number(high_raw, path, lineno, device, driver, \"max\")"
+before = "high = None if high_raw"
+reason = "CPython keeps every one-character latin-1 string as a singleton, so a parsed \"*\" is the literal's object"
+
+[[equivalent]]
+module = "buildgen/limits.py"
+function = "_parse_payload"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if len(parts) != _RANGE_PARTS:"
+mutated = "if len(parts) is not _RANGE_PARTS:"
+before = "if len(parts)"
+reason = "lengths are small ints, which CPython caches"
+
+[[equivalent]]
+module = "buildgen/limits.py"
+function = "LimitField"
+operator = "core/ReplaceTrueWithFalse"
+original = "@dataclass(frozen=True)"
+mutated = "@dataclass(frozen=False)"
+before = "@dataclass(frozen="
+reason = "nothing hashes a LimitField or assigns to one, so a mutable dataclass behaves the same"
+
 # ---- drivers lane ----
