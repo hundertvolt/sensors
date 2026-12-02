@@ -1915,4 +1915,60 @@ original = "(year, 10, (31 - (int(5 * year / 4 + 1)) % 7), 1, 0, 0, 0, 0, 0),"
 mutated = "(year, 10, (31 - (int(5 * year // 4 + 1)) % 7), 1, 0, 0, 0, 0, 0),"
 reason = "5 * year is a positive int, so int() of the true quotient plus 1 equals the floor quotient plus 1"
 
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._get_ntp_config"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "if values is None or offs is None or len(values) != _NTP_STR_COUNT or len(offs) != 1:"
+mutated = "if values is None or offs is None or len(values) < _NTP_STR_COUNT or len(offs) != 1:"
+reason = "get_*_values() returns one value per schema entry or None (asy_config_manager.py _get_values, _get_typed_values), so the length is always 2"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._get_ntp_config"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "if values is None or offs is None or len(values) != _NTP_STR_COUNT or len(offs) != 1:"
+mutated = "if values is None or offs is None or len(values) != _NTP_STR_COUNT or len(offs) < 1:"
+reason = "get_int_values() returns one value per schema entry or None, so offs has exactly one"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._get_ntp_config"
+operator = "core/ReplaceOrWithAnd"
+original = "if values is None or offs is None or len(values) != _NTP_STR_COUNT or len(offs) != 1:"
+mutated = "if values is None or offs is None or len(values) != _NTP_STR_COUNT and len(offs) != 1:"
+reason = "both length tests are always false (one value per schema entry), so either joiner gives false"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._handle_ntp_sync_failure"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "self._ntp_retries < _NTP_SYNC_RETRIES"
+mutated = "self._ntp_retries != _NTP_SYNC_RETRIES"
+reason = "_ntp_retries stays in 0..3 (incremented only below 3, else reset to 0), so below 3 is not 3"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._parse_ntp_reply"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if leap_indicator == _NTP_LI_UNSYNCHRONIZED or stratum == _NTP_STRATUM_INVALID:"
+mutated = "if leap_indicator == _NTP_LI_UNSYNCHRONIZED or stratum is _NTP_STRATUM_INVALID:"
+reason = "stratum is a byte of the reply, a small int, and small ints compare by identity"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient.cettime"
+operator = "core/NumberReplacer"
+original = "(year, 3, (31 - (int(5 * year / 4 + 4)) % 7), 1, 0, 0, 0, 0, 0),"
+mutated = "(year, 3, (31 - (int(5 * year / 4 + 4)) % 7), 1, 0, 0, 1, 0, 0),"
+reason = "mktime reads only the first six fields on rp2 (extmod/modtime.c:83-96, v1.29.0) and on the Unix port (ports/unix/modtime.c:178-185, v1.29.0)"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient.cettime"
+operator = "core/NumberReplacer"
+original = "(year, 10, (31 - (int(5 * year / 4 + 1)) % 7), 1, 0, 0, 0, 0, 0),"
+mutated = "(year, 10, (31 - (int(5 * year / 4 + 1)) % 7), 1, 0, 0, -1, 0, 0),"
+reason = "mktime reads only the first six fields on rp2 (extmod/modtime.c:83-96, v1.29.0) and on the Unix port (ports/unix/modtime.c:178-185, v1.29.0)"
+
 # ---- drivers lane ----

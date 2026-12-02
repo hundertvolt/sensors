@@ -21,6 +21,7 @@ from _fram_builders import make_fram_manager
 from _ntp_frames import FakeNtpServer, make_ntp_reply
 from _ntp_responder import NtpResponder
 from _port_bands import PortAllocator
+from _recording_print import record_prints
 from _src_const import NTP_EPOCH_DELTA, src_int
 from _src_schema import src_schema
 from _ticks30 import Ticks30Time
@@ -3127,6 +3128,16 @@ def test_an_attempt_held_past_the_retry_wait_is_followed_at_the_next_check() -> 
 def test_the_refresh_check_runs_on_a_grid_of_the_check_interval() -> None:
     client = NTPClient(asyncio.Lock(), lambda: True, lambda: None, _timing(), cfg_path=_scratch.dir())
     assert client._check._period == _CHECK_INTERVAL_S * 1000
+
+
+def test_each_fetch_failure_names_the_servers_address() -> None:
+    # The not-sent and the no-reply error each log the server's host, never its port.
+    for sent, message in ((None, "NTP request not sent to"), (48, "No reply from NTP server:")):
+        client = _make_client(log=LogConfig(None, 10, 4))  # printing every level
+        with record_prints(client.pr) as recorder:
+            assert _fetch_with(client, _SocketScript(sent=sent)) is None
+        lines = [line for line in recorder.lines if message in line]
+        assert len(lines) == 1 and lines[0][-1] == "192.0.2.123", recorder.lines
 
 
 if __name__ == "__main__":
