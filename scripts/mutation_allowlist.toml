@@ -2307,4 +2307,84 @@ original = "or len(cfg_bool) != 1"
 mutated = "and len(cfg_bool) != 1"
 reason = "the None arms come first and get_*_values() returns one value per schema entry, so both length tests are false either way"
 
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "_country_ok"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "return len(value) == _COUNTRY_CODE_LEN and all(\"A\" <= ch <= \"Z\" for ch in value)"
+mutated = "return len(value) >= _COUNTRY_CODE_LEN and all(\"A\" <= ch <= \"Z\" for ch in value)"
+reason = "the one caller, _radio_value_ok(), reaches it only once the schema's own 2..2 character bounds hold, so the length is exactly 2"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "_country_ok"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "return len(value) == _COUNTRY_CODE_LEN and all(\"A\" <= ch <= \"Z\" for ch in value)"
+mutated = "return len(value) is _COUNTRY_CODE_LEN and all(\"A\" <= ch <= \"Z\" for ch in value)"
+reason = "small ints compare by identity in MicroPython"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "_radio_value_ok"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if field[0] == name_cfg(_VAL_COUNTRY):"
+mutated = "if field[0] is name_cfg(_VAL_COUNTRY):"
+reason = "both sides are the one interned qstr of the module's own \"Country\" literal: _with_default() rebuilds a schema around the same name object"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "_with_default"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "if kind != \"str\" or not (low <= len(value) <= high) or not _radio_value_ok(schema[0], value):"
+mutated = "if kind < \"str\" or not (low <= len(value) <= high) or not _radio_value_ok(schema[0], value):"
+reason = "ConfigManager's kinds are int, float, str and bool, and every one but str sorts before \"str\""
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._led_toggle"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if self._led is not None and self._conn_phase != _PHASE_SILENT:  # dark while silent, see _led_on()"
+mutated = "if self._led is not None and self._conn_phase is not _PHASE_SILENT:  # dark while silent, see _led_on()"
+reason = "small ints compare by identity in MicroPython"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._poll_sta_connect_status"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "elif status == network.STAT_CONNECTING:"
+mutated = "elif status is network.STAT_CONNECTING:"
+reason = "small ints compare by identity in MicroPython"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._read_wifi_led_cfg"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "if wifi_led is None or len(wifi_led) != 1:"
+mutated = "if wifi_led is None or len(wifi_led) < 1:"
+reason = "get_bool_values() returns exactly one value per schema entry or None, and _VAL_LED_WIFI_ON holds one entry"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._update_wifi_snapshot"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if self._conn_phase == _PHASE_DEACTIVATED:  # no radio in use: nothing to read"
+mutated = "if self._conn_phase is _PHASE_DEACTIVATED:  # no radio in use: nothing to read"
+reason = "small ints compare by identity in MicroPython"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._uptime_loop"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if self._conn_phase == _PHASE_DEACTIVATED:"
+mutated = "if self._conn_phase is _PHASE_DEACTIVATED:"
+reason = "small ints compare by identity in MicroPython"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._switch_wlan_mode"
+operator = "core/NumberReplacer"
+original = "self._wifi_uptime.restart(0)"
+mutated = "self._wifi_uptime.restart( -1)"
+reason = "TickSeconds.restart() clamps a negative value to 0 (asy_base_classes.py:239)"
+
 # ---- drivers lane ----
