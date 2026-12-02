@@ -8208,4 +8208,301 @@ mutated = "@dataclass(frozen=False)"
 before = "@dataclass(frozen="
 reason = "nothing hashes a LimitField or assigns to one, so a mutable dataclass behaves the same"
 
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "fixed_address"
+operator = "core/ReplaceBinaryOperator_Mul_Div"
+original = "def fixed_address(info: DriverInfo, *, device: str = \"<src>\", instance: str | None = None) -> int:"
+mutated = "def fixed_address(info: DriverInfo, /, device: str = \"<src>\", instance: str | None = None) -> int:"
+before = "def fixed_address(info: DriverInfo,"
+reason = "the keyword-only marker made positional-only: every caller passes device and instance by keyword or not at all"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_pins"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "pins: dict[str, I2CPins | SpiPins | UartPins] = {}"
+mutated = "pins: dict[str, I2CPins + SpiPins | UartPins] = {}"
+before = "pins: dict[str, I2CPins"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_pins"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "pins: dict[str, I2CPins | SpiPins | UartPins] = {}"
+mutated = "pins: dict[str, I2CPins | SpiPins + UartPins] = {}"
+before = "pins: dict[str, I2CPins | SpiPins"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_pins"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "pins: dict[str, I2CPins | SpiPins | UartPins] = {}"
+mutated = "pins: dict[str, I2CPins - SpiPins | UartPins] = {}"
+before = "pins: dict[str, I2CPins"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_pins"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "pins: dict[str, I2CPins | SpiPins | UartPins] = {}"
+mutated = "pins: dict[str, I2CPins | SpiPins - UartPins] = {}"
+before = "pins: dict[str, I2CPins | SpiPins"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_pins"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "pins: dict[str, I2CPins | SpiPins | UartPins] = {}"
+mutated = "pins: dict[str, I2CPins * SpiPins | UartPins] = {}"
+before = "pins: dict[str, I2CPins"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_pins"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "pins: dict[str, I2CPins | SpiPins | UartPins] = {}"
+mutated = "pins: dict[str, I2CPins | SpiPins * UartPins] = {}"
+before = "pins: dict[str, I2CPins | SpiPins"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_pins"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "pins: dict[str, I2CPins | SpiPins | UartPins] = {}"
+mutated = "pins: dict[str, I2CPins / SpiPins | UartPins] = {}"
+before = "pins: dict[str, I2CPins"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_pins"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "pins: dict[str, I2CPins | SpiPins | UartPins] = {}"
+mutated = "pins: dict[str, I2CPins | SpiPins / UartPins] = {}"
+before = "pins: dict[str, I2CPins | SpiPins"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_pins"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "pins: dict[str, I2CPins | SpiPins | UartPins] = {}"
+mutated = "pins: dict[str, I2CPins // SpiPins | UartPins] = {}"
+before = "pins: dict[str, I2CPins"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_pins"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "pins: dict[str, I2CPins | SpiPins | UartPins] = {}"
+mutated = "pins: dict[str, I2CPins | SpiPins // UartPins] = {}"
+before = "pins: dict[str, I2CPins | SpiPins"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_pins"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "pins: dict[str, I2CPins | SpiPins | UartPins] = {}"
+mutated = "pins: dict[str, I2CPins % SpiPins | UartPins] = {}"
+before = "pins: dict[str, I2CPins"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_pins"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "pins: dict[str, I2CPins | SpiPins | UartPins] = {}"
+mutated = "pins: dict[str, I2CPins | SpiPins % UartPins] = {}"
+before = "pins: dict[str, I2CPins | SpiPins"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_pins"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "pins: dict[str, I2CPins | SpiPins | UartPins] = {}"
+mutated = "pins: dict[str, I2CPins ** SpiPins | UartPins] = {}"
+before = "pins: dict[str, I2CPins"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_pins"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "pins: dict[str, I2CPins | SpiPins | UartPins] = {}"
+mutated = "pins: dict[str, I2CPins | SpiPins ** UartPins] = {}"
+before = "pins: dict[str, I2CPins | SpiPins"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_pins"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "pins: dict[str, I2CPins | SpiPins | UartPins] = {}"
+mutated = "pins: dict[str, I2CPins >> SpiPins | UartPins] = {}"
+before = "pins: dict[str, I2CPins"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_pins"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "pins: dict[str, I2CPins | SpiPins | UartPins] = {}"
+mutated = "pins: dict[str, I2CPins | SpiPins >> UartPins] = {}"
+before = "pins: dict[str, I2CPins | SpiPins"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_pins"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "pins: dict[str, I2CPins | SpiPins | UartPins] = {}"
+mutated = "pins: dict[str, I2CPins << SpiPins | UartPins] = {}"
+before = "pins: dict[str, I2CPins"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_pins"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "pins: dict[str, I2CPins | SpiPins | UartPins] = {}"
+mutated = "pins: dict[str, I2CPins | SpiPins << UartPins] = {}"
+before = "pins: dict[str, I2CPins | SpiPins"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_pins"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "pins: dict[str, I2CPins | SpiPins | UartPins] = {}"
+mutated = "pins: dict[str, I2CPins & SpiPins | UartPins] = {}"
+before = "pins: dict[str, I2CPins"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_pins"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "pins: dict[str, I2CPins | SpiPins | UartPins] = {}"
+mutated = "pins: dict[str, I2CPins | SpiPins & UartPins] = {}"
+before = "pins: dict[str, I2CPins | SpiPins"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_pins"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "pins: dict[str, I2CPins | SpiPins | UartPins] = {}"
+mutated = "pins: dict[str, I2CPins ^ SpiPins | UartPins] = {}"
+before = "pins: dict[str, I2CPins"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_pins"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "pins: dict[str, I2CPins | SpiPins | UartPins] = {}"
+mutated = "pins: dict[str, I2CPins | SpiPins ^ UartPins] = {}"
+before = "pins: dict[str, I2CPins | SpiPins"
+reason = "a local variable annotation is never evaluated (PEP 526), and the file does not defer annotations"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_uart_wiring"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if spec.fields.get(\"role\") == \"initiator\":"
+mutated = "if spec.fields.get(\"role\") <= \"initiator\":"
+before = "if spec.fields.get(\"role\")"
+reason = "role is initiator or responder (validated), and only initiator sorts <= initiator"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_uart_wiring"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "elif spec.fields.get(\"role\") == \"responder\":"
+mutated = "elif spec.fields.get(\"role\") <= \"responder\":"
+before = "elif spec.fields.get(\"role\")"
+reason = "role is initiator or responder (validated), and the initiator took the branch before"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_uart_wiring"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "elif spec.fields.get(\"role\") == \"responder\":"
+mutated = "elif spec.fields.get(\"role\") >= \"responder\":"
+before = "elif spec.fields.get(\"role\")"
+reason = "role is initiator or responder (validated), and the initiator took the branch before"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "compute_twin_wiring"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "if spec.driver == \"uart_link\":"
+mutated = "if spec.driver >= \"uart_link\":"
+before = "if spec.driver"
+reason = "uart_link sorts last of buildspec's eight drivers"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_uart_wiring"
+operator = "core/ReplaceComparisonOperator_Eq_IsNot"
+original = "elif spec.fields.get(\"role\") == \"responder\":"
+mutated = "elif spec.fields.get(\"role\") is not \"responder\":"
+before = "elif spec.fields.get(\"role\")"
+reason = "role is initiator or responder (validated), and the initiator took the branch before, so only responder reaches here"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_uart_wiring"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "if spec.driver != \"uart_link\":"
+mutated = "if spec.driver < \"uart_link\":"
+before = "if spec.driver"
+reason = "only a uart_link may carry a role field, so another instance falls through both role branches unchanged"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_uart_wiring"
+operator = "core/ReplaceComparisonOperator_NotEq_Gt"
+original = "if spec.driver != \"uart_link\":"
+mutated = "if spec.driver > \"uart_link\":"
+before = "if spec.driver"
+reason = "only a uart_link may carry a role field, so another instance falls through both role branches unchanged"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_uart_wiring"
+operator = "core/ReplaceComparisonOperator_NotEq_Is"
+original = "if spec.driver != \"uart_link\":"
+mutated = "if spec.driver is \"uart_link\":"
+before = "if spec.driver"
+reason = "only a uart_link may carry a role field, so whichever instances skip or fall through, the same two buses are recorded"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "compute_twin_wiring"
+operator = "core/ReplaceAndWithOr"
+original = "elif spec.driver in FIXED_ADDRESS_DRIVERS and spec.driver_info is not None:"
+mutated = "elif spec.driver in FIXED_ADDRESS_DRIVERS or spec.driver_info is not None:"
+before = "elif spec.driver in FIXED_ADDRESS_DRIVERS"
+reason = "build_model resolves every instance's driver_info, so the second test is always true and or keeps the first's answer"
+
+[[equivalent]]
+module = "buildgen/twin_wiring.py"
+function = "_compute_uart_wiring"
+operator = "core/ReplaceOrWithAnd"
+original = "if initiator_bus is None or responder_bus is None:"
+mutated = "if initiator_bus is None and responder_bus is None:"
+before = "if initiator_bus is None"
+reason = "build_model refuses a device with links unless exactly one initiator and one responder exist, so both buses are set or neither"
+
 # ---- drivers lane ----
