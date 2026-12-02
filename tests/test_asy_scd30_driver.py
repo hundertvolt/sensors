@@ -689,8 +689,8 @@ def test_the_reader_logs_an_out_of_range_frame_as_a_failed_read_and_stores_nothi
 
 def test_the_temperature_gate_applies_the_cached_offset() -> None:
     # The chip reports its reading minus the offset (Interface Description 1.4.7): with 10 degC cached, a
-    # decoded -45 degC is a sensor reading of -35 degC (in range), a decoded -51 degC one of -41 degC.
-    for reported, accepted in ((-45.0, True), (-51.0, False)):
+    # decoded -45 degC is a sensor reading of -35 degC (in range), a decoded -51 degC one of -41 degC; 60 degC is 70 exactly.
+    for reported, accepted in ((-45.0, True), (-51.0, False), (60.0, True)):
         scd, i2c = _make_scd()
         scd._temp_offset_ticks = 1000
         i2c.read_queue.append(register_frame(1))
@@ -1897,6 +1897,7 @@ def test_a_failed_read_keeps_the_last_good_sample_and_its_timestamp() -> None:
         run(reader._store_scd(failed, new_data))
     assert good.TS is not None
     assert failed[:3] == (None, None, None)
+    assert new_data is False
     assert run(reader.get_data()) == good  # the last good sample, its TS unchanged
     assert run(reader.get_error_counter())["SCD30"]["ErrNum"][-1] == code("E", "READ")  # only the read error
 

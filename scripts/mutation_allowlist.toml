@@ -1704,14 +1704,6 @@ reason = "_read_scd() sets CO2, temperature and humidity together, all values or
 
 [[equivalent]]
 module = "src/asy_scd30_driver.py"
-function = "SCD30_Reader._read_scd"
-operator = "core/ReplaceFalseWithTrue"
-original = "new_data = False"
-mutated = "new_data = True"
-reason = "this branch also sets every measured value to None, and new_data is read only by _store_scd() past its all-None return"
-
-[[equivalent]]
-module = "src/asy_scd30_driver.py"
 function = "SCD30_I2C._read_dev_register"
 operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
 original = "if self.crc.check_from(self._buffer, 3) != _WORD_BYTES:"
@@ -1869,3 +1861,27 @@ operator = "core/NumberReplacer"
 original = "max_module_error: int = 5,"
 mutated = "max_module_error: int = 4,"
 reason = "buildgen passes max_module_error to every SCD30_Reader it builds (codegen.py, _MAX_MODULE_ERROR): the default is never used"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader.__init__"
+operator = "core/NumberReplacer"
+original = "self._frc_t_first = 0.0"
+mutated = "self._frc_t_first = 1.0"
+reason = "the first sample of every window sets the first temperature and every sample the last, before _frc_close() reads either"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader.__init__"
+operator = "core/NumberReplacer"
+original = "self._frc_t_first = 0.0"
+mutated = "self._frc_t_first = -1.0"
+reason = "the first sample of every window sets the first temperature and every sample the last, before _frc_close() reads either"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader.__init__"
+operator = "core/NumberReplacer"
+original = "self._frc_t_last = 0.0"
+mutated = "self._frc_t_last = 1.0"
+reason = "the first sample of every window sets the first temperature and every sample the last, before _frc_close() reads either"
