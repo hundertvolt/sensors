@@ -2387,4 +2387,172 @@ original = "self._wifi_uptime.restart(0)"
 mutated = "self._wifi_uptime.restart( -1)"
 reason = "TickSeconds.restart() clamps a negative value to 0 (asy_base_classes.py:239)"
 
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "_radio_value_ok"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if field[0] == name_cfg(_VAL_HOSTNAME):"
+mutated = "if field[0] is name_cfg(_VAL_HOSTNAME):"
+reason = "both sides are the one interned qstr of the module's own \"Hostname\" literal: _with_default() rebuilds a schema around the same name object"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._apply_initial_led_config"
+operator = "core/NumberReplacer"
+original = "await self.set_wifi_led(status=_VAL_LED_WIFI_ON[0][2])"
+mutated = "await self.set_wifi_led(status=_VAL_LED_WIFI_ON[ -1][2])"
+reason = "_VAL_LED_WIFI_ON holds one entry, so index 0 and -1 name the same tuple"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._apply_initial_led_config"
+operator = "core/NumberReplacer"
+original = "await self.set_wifi_led(status=_VAL_LED_WIFI_ON[0][2])"
+mutated = "await self.set_wifi_led(status=_VAL_LED_WIFI_ON[0][ 1])"
+reason = "index 1 is the kind \"bool\", a truthy str, and the default it replaces is True; set_wifi_led() only tests the value's truth"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._connect_loop"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if self._conn_phase == _PHASE_DEACTIVATED:"
+mutated = "if self._conn_phase is _PHASE_DEACTIVATED:"
+reason = "small ints compare by identity in MicroPython"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._led_on"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if self._led is not None and self._conn_phase != _PHASE_SILENT:"
+mutated = "if self._led is not None and self._conn_phase is not _PHASE_SILENT:"
+reason = "small ints compare by identity in MicroPython"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._on_sta_disconnected"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "retry_due = self._conn_phase == _PHASE_STA_ESTABLISHED"
+mutated = "retry_due = self._conn_phase is _PHASE_STA_ESTABLISHED"
+reason = "small ints compare by identity in MicroPython"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._poll_sta_connect_status"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if status == network.STAT_IDLE:"
+mutated = "if status is network.STAT_IDLE:"
+reason = "small ints compare by identity in MicroPython"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._poll_sta_connect_status"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "elif status == _STAT_JOINED_NO_IP:"
+mutated = "elif status is _STAT_JOINED_NO_IP:"
+reason = "small ints compare by identity in MicroPython"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._poll_sta_connect_status"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "elif status == network.STAT_CONNECT_FAIL:"
+mutated = "elif status is network.STAT_CONNECT_FAIL:"
+reason = "small ints compare by identity in MicroPython"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._recover_device"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if self._conn_phase == _PHASE_DEACTIVATED:"
+mutated = "if self._conn_phase is _PHASE_DEACTIVATED:"
+reason = "small ints compare by identity in MicroPython"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._run_silent_mode"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if self._conn_phase == _PHASE_STA_ESTABLISHED:  # a link ends the period: a later loss takes the 60 s retry"
+mutated = "if self._conn_phase is _PHASE_STA_ESTABLISHED:  # a link ends the period: a later loss takes the 60 s retry"
+reason = "small ints compare by identity in MicroPython"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._update_wifi_snapshot"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "if len(ifcfg) == _IFCONFIG_FIELDS:"
+mutated = "if len(ifcfg) >= _IFCONFIG_FIELDS:"
+reason = "WLAN.ifconfig() always returns a 4-tuple (extmod/network_lwip.c:80, v1.29.0)"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._update_wifi_snapshot"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if len(ifcfg) == _IFCONFIG_FIELDS:"
+mutated = "if len(ifcfg) <= _IFCONFIG_FIELDS:"
+reason = "WLAN.ifconfig() always returns a 4-tuple (extmod/network_lwip.c:80, v1.29.0)"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._uptime_loop"
+operator = "core/NumberReplacer"
+original = "self._wifi_uptime.restart(0)"
+mutated = "self._wifi_uptime.restart( -1)"
+reason = "TickSeconds.restart() clamps a negative value to 0 (asy_base_classes.py:239)"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "_country_ok"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "return len(value) == _COUNTRY_CODE_LEN and all(\"A\" <= ch <= \"Z\" for ch in value)"
+mutated = "return len(value) <= _COUNTRY_CODE_LEN and all(\"A\" <= ch <= \"Z\" for ch in value)"
+reason = "the one caller, _radio_value_ok(), reaches it only once the schema's own 2..2 character bounds hold, so the length is exactly 2"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._on_sta_disconnected"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "elif self._conn_phase != _PHASE_SILENT:  # silent: one attempt per period, never a streak"
+mutated = "elif self._conn_phase is not _PHASE_SILENT:  # silent: one attempt per period, never a streak"
+reason = "small ints compare by identity in MicroPython"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._run_led_pattern"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if self._conn_phase == _PHASE_SILENT:"
+mutated = "if self._conn_phase is _PHASE_SILENT:"
+reason = "small ints compare by identity in MicroPython"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._switch_wlan_mode"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "self._ap_selected = mode == network.AP_IF"
+mutated = "self._ap_selected = mode is network.AP_IF"
+reason = "small ints compare by identity in MicroPython"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._uptime_loop"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "connected = status == network.STAT_GOT_IP"
+mutated = "connected = status is network.STAT_GOT_IP"
+reason = "small ints compare by identity in MicroPython"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._poll_sta_connect_status"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "elif status == network.STAT_GOT_IP:"
+mutated = "elif status is network.STAT_GOT_IP:"
+reason = "small ints compare by identity in MicroPython"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._update_wifi_snapshot"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if len(ifcfg) == _IFCONFIG_FIELDS:"
+mutated = "if len(ifcfg) is _IFCONFIG_FIELDS:"
+reason = "small ints compare by identity in MicroPython"
+
 # ---- drivers lane ----

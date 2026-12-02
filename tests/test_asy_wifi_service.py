@@ -5215,6 +5215,7 @@ def test_a_country_pair_holding_z_is_in_the_radios_accepted_form() -> None:
 def test_a_default_at_its_fields_full_length_is_substituted() -> None:
     schema = (("Hostname", "str", "SensorNode", 1, 32, None),)
     assert asy_wifi_service._with_default(schema, "a" * 32) == (("Hostname", "str", "a" * 32, 1, 32, None),)
+    assert asy_wifi_service._with_default(schema, "a") == (("Hostname", "str", "a", 1, 32, None),)
     assert asy_wifi_service._with_default(schema, "a" * 33) is schema
 
 
@@ -5309,7 +5310,9 @@ def test_the_uptime_loop_reads_the_link_while_silent() -> None:
         client = _make_client()
         client._conn_phase = _PHASE_SILENT
         _wlan(client)._status = network.STAT_GOT_IP
+        _wlan(client)._ifconfig = ("10.0.0.5", "255.255.255.0", "10.0.0.1", "8.8.8.8")
         assert _uptime_after_ticks(client, clock, 2) == (2, True)
+        assert run(client.get_data()).IP == "10.0.0.5"
 
 
 def test_the_uptime_loop_counts_an_undefined_status_as_no_link() -> None:
@@ -5337,6 +5340,43 @@ def test_the_deactivated_uptime_loop_keeps_ticking_and_shows_no_uptime_between_t
             return alive, uptime
 
         assert run(scenario()) == (True, 0)
+
+
+def test_the_uptime_counts_from_the_first_tick_with_a_link() -> None:
+    with DrivenTime(asy_base_classes) as clock:
+        client = _make_client()
+        _wlan(client)._status = network.STAT_IDLE
+
+        async def scenario() -> int:
+            task = asyncio.create_task(client._uptime_loop())
+            await asyncio.sleep(0)
+            clock.advance(1000)
+            await tick(_tick_of(client))  # no link yet
+            _wlan(client)._status = network.STAT_GOT_IP
+            clock.advance(1000)
+            await tick(_tick_of(client))
+            uptime = await client.get_wifi_uptime()
+            await cancel(task)
+            return uptime
+
+        assert run(scenario()) == 1
+
+
+def test_a_mode_switch_powers_the_interface_down_before_its_deinit() -> None:
+    client = _make_client()
+    radio = _wlan(client)
+    radio.active(True)
+    seen: list[object] = []
+    real = radio.active
+
+    def active(value: bool) -> object:
+        seen.append(value)
+        return real(value)
+
+    radio.active = active  # type: ignore[method-assign, assignment]  # records each call, then runs the fake's own
+    with FastAsyncSleep():
+        run(client._switch_wlan_mode(network.AP_IF))
+    assert seen == [False], seen
 
 
 def test_a_mode_switch_restarts_the_uptime_at_zero() -> None:
