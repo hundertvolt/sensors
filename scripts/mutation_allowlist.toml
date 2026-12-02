@@ -7566,4 +7566,263 @@ mutated = "return max(0, -exponent) if isinstance(exponent, int) else -1"
 before = "return max(0, -exponent) if isinstance(exponent, int) else"
 reason = "exponent is a str only for NaN and the infinities, and every resolution reaching here is finite (_coerce_resolution refuses the rest)"
 
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "_levenshtein"
+operator = "core/ReplaceBinaryOperator_Add_LShift"
+original = "prev = list(range(len(b) + 1))"
+mutated = "prev = list(range(len(b) << 1))"
+before = "prev = list(range(len(b)"
+reason = "b is not empty here, so the range is at least len(b) + 1 long with the same prefix, and only that prefix is read"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "_looks_like_limits_payload"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if len(words) == 1:"
+mutated = "if len(words) <= 1:"
+before = "if len(words)"
+reason = "words is not empty there (checked above)"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "_looks_like_web_payload"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if len(words) == 1:"
+mutated = "if len(words) <= 1:"
+before = "if len(words)"
+reason = "words is not empty there (checked above)"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "_comment_tokens"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if not depth and tok.start[1] == 0:"
+mutated = "if not depth and tok.start[1] <= 0:"
+before = "if not depth and tok.start[1]"
+reason = "a column is never negative"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "check_for_near_miss_tags"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if kind == \"malformed\":"
+mutated = "if kind <= \"malformed\":"
+before = "if kind"
+reason = "kind is malformed, missing-sigil or misspelled, and only malformed sorts <= malformed"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "check_for_near_miss_tags"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if kind == \"missing-sigil\":"
+mutated = "if kind <= \"missing-sigil\":"
+before = "if kind"
+reason = "after the malformed branch kind is missing-sigil or misspelled, and misspelled sorts after missing-sigil"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "_comment_tokens"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if tok.type == tokenize.COMMENT:"
+mutated = "if tok.type is tokenize.COMMENT:"
+before = "if tok.type"
+reason = "token types are small ints, which CPython caches, so is agrees with =="
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "_comment_tokens"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if tok.type == tokenize.OP and tok.string in \"()[]{}\":"
+mutated = "if tok.type is tokenize.OP and tok.string in \"()[]{}\":"
+before = "if tok.type"
+reason = "token types are small ints, which CPython caches, so is agrees with =="
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "_levenshtein"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if a == b:"
+mutated = "if a is b:"
+before = "if a"
+reason = "two equal strings that are not one object fall through to the table, which returns 0 for them"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "check_for_near_miss_tags"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if kind == \"malformed\":"
+mutated = "if kind is \"malformed\":"
+before = "if kind"
+reason = "kind is one of _first_near_miss's literals, interned by CPython like this one"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "check_for_near_miss_tags"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if kind == \"missing-sigil\":"
+mutated = "if kind is \"missing-sigil\":"
+before = "if kind"
+reason = "kind is one of _first_near_miss's literals, interned by CPython like this one"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "specs_for"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "if len(specs) != 1:"
+mutated = "if len(specs) < 1:"
+before = "if len(specs)"
+reason = "KNOWN_TAGS names are distinct, so at most one spec matches"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "_levenshtein"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "cur[j] = min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb))"
+mutated = "cur[j] = min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca is not cb))"
+before = "cur[j] = min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca"
+reason = "b is a known tag name (ASCII), so equal characters are one-character ASCII strings, CPython singletons"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "_max_typo_distance"
+operator = "core/ReplaceComparisonOperator_LtE_Lt"
+original = "return 1 if len(tag_name) <= _SHORT_TAG_NAME_LEN else 2"
+mutated = "return 1 if len(tag_name) < _SHORT_TAG_NAME_LEN else 2"
+before = "return 1 if len(tag_name)"
+reason = "no known tag name is 4 letters long (3, 6, 8, 9, 12)"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "<module>"
+operator = "core/AddNot"
+original = "if TYPE_CHECKING:"
+mutated = "if not TYPE_CHECKING:"
+before = "if"
+reason = "the block imports only collections.abc's Callable, which a run-time import also finds, and annotations name it as strings"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "_comment_tokens"
+operator = "core/AddNot"
+original = "depth += 1 if tok.string in \"([{\" else -1"
+mutated = "depth += 1 if not tok.string in \"([{\" else -1"
+before = "depth += 1 if"
+reason = "only depth's truthiness is read, and counting brackets negatively keeps it zero exactly where it was zero"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "_comment_tokens"
+operator = "core/ReplaceFalseWithTrue"
+original = "stmt_indented = False"
+mutated = "stmt_indented = True"
+before = "stmt_indented ="
+reason = "never read before the first statement token sets it: depth > 0 needs an operator token, itself a statement token"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "_first_near_miss"
+operator = "core/ReplaceBreakWithContinue"
+original = "break  # prose merely naming this tag - and not a typo of any other one either"
+mutated = "continue  # prose merely naming this tag - and not a typo of any other one either"
+reason = "the known tag names are at least 4 edits apart, so a word equal to one is no typo of another (at most 2 edits)"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "_looks_like_web_payload"
+operator = "core/NumberReplacer"
+original = "return bool(_PAYLOAD_KV_RE.search(\" \".join(words[1:])))"
+mutated = "return bool(_PAYLOAD_KV_RE.search(\" \".join(words[ 0:])))"
+before = "return bool(_PAYLOAD_KV_RE.search(\" \".join(words["
+reason = "words[0] matched the bare-word pattern, which admits no =, so it adds no key=value match"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "<module>"
+operator = "core/NumberReplacer"
+original = "_SHORT_TAG_NAME_LEN = 4  # 3-4 letters (the planned \"@web\") only tolerates one typo, see below"
+mutated = "_SHORT_TAG_NAME_LEN = 5  # 3-4 letters (the planned \"@web\") only tolerates one typo, see below"
+before = "_SHORT_TAG_NAME_LEN ="
+reason = "no known tag name is 4 or 5 letters long (3, 6, 8, 9, 12), so 5 splits them the same way"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "<module>"
+operator = "core/NumberReplacer"
+original = "_SHORT_TAG_NAME_LEN = 4  # 3-4 letters (the planned \"@web\") only tolerates one typo, see below"
+mutated = "_SHORT_TAG_NAME_LEN = 3  # 3-4 letters (the planned \"@web\") only tolerates one typo, see below"
+before = "_SHORT_TAG_NAME_LEN ="
+reason = "no known tag name is 4 letters long (3, 6, 8, 9, 12), so 3 splits them the same way"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "_comment_tokens"
+operator = "core/NumberReplacer"
+original = "@functools.lru_cache(maxsize=1024)"
+mutated = "@functools.lru_cache(maxsize= 1025)"
+before = "@functools.lru_cache(maxsize="
+reason = "the cache size changes how many sources stay cached, never a result"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "_comment_tokens"
+operator = "core/NumberReplacer"
+original = "@functools.lru_cache(maxsize=1024)"
+mutated = "@functools.lru_cache(maxsize= 1023)"
+before = "@functools.lru_cache(maxsize="
+reason = "the cache size changes how many sources stay cached, never a result"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "_first_near_miss"
+operator = "core/NumberReplacer"
+original = "@functools.lru_cache(maxsize=1024)"
+mutated = "@functools.lru_cache(maxsize= 1025)"
+before = "@functools.lru_cache(maxsize="
+reason = "the cache size changes how many scans stay cached, never a result"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "_first_near_miss"
+operator = "core/NumberReplacer"
+original = "@functools.lru_cache(maxsize=1024)"
+mutated = "@functools.lru_cache(maxsize= 1023)"
+before = "@functools.lru_cache(maxsize="
+reason = "the cache size changes how many scans stay cached, never a result"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "_levenshtein"
+operator = "core/NumberReplacer"
+original = "prev = list(range(len(b) + 1))"
+mutated = "prev = list(range(len(b) + 2))"
+before = "prev = list(range(len(b) +"
+reason = "the first row reads prev[0..len(b)] only (a is not empty here), so a longer range adds unread entries"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "_levenshtein"
+operator = "core/NumberReplacer"
+original = "cur = [i] + [0] * len(b)"
+mutated = "cur = [i] + [ 1] * len(b)"
+before = "cur = [i] + ["
+reason = "each cur[j] is written before it is read, so its starting value never matters"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "_levenshtein"
+operator = "core/NumberReplacer"
+original = "cur = [i] + [0] * len(b)"
+mutated = "cur = [i] + [ -1] * len(b)"
+before = "cur = [i] + ["
+reason = "each cur[j] is written before it is read, so its starting value never matters"
+
+[[equivalent]]
+module = "buildgen/tag_comments.py"
+function = "_first_near_miss"
+operator = "core/RemoveDecorator"
+original = "@functools.lru_cache(maxsize=1024)"
+mutated = "# themselves, so every family and device scanning one unchanged driver pays once."
+reason = "a pure function: without its cache every call computes the same result again"
+
 # ---- drivers lane ----
