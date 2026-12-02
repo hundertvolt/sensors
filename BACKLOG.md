@@ -308,6 +308,12 @@ reference for how any of it runs (flags, wear gates, traps).
   then every survivor in code that writes flash or SCD30 NVM, then the rest, a remainder listed here by
   module. Estimate (agent, 2026-11-30): about 90 to 100 h wall on 4 cores for `src/`, 4 h for
   `buildgen/`; the owner sees the real pace after the first block.
+  Remainder so far (network lane, merged 2026-12-02): `asy_captive_dns` 5, four opcode-mask mutants
+  differing only on a datagram with QR set, whose reply no test pins, and an `is` network compare equal
+  on the 64-bit host but refusing every client above 2**30 on rp2; `asy_ntp_client` 2, the DNSFallback
+  length bounds -1 and 48, equal in the firmware but copied by buildgen into the website's length hint;
+  `asy_wifi_service` 57, on lines the pilot's secrets filter hides, listed by line and operator in
+  `.claude/briefs/mutation-lanes-network-report.md`.
 - **Upstream findings, reported later as one bundle, if at all** (owner, 2026-10-27: "we should
   report it later and bundled, if at all", and on this entry: "Yes, let's do it like that"): the
   MicroPython defects this tree meets, among them `py/pairheap.c`'s pop leaving `child_last` set and
