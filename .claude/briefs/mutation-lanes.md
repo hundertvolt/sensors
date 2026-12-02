@@ -1,16 +1,18 @@
 # Mutation pilot: parallel lanes
 
-Handover for the two lane sessions of the mutation baseline (draft PR #113, branch
+Handover for the lane sessions of the mutation baseline (draft PR #113, branch
 `claude/mutation-testing`). The lead session merges each lane branch back and removes this file
 when the baseline closes. Owner's ruling (2026-12-01): two parallel lanes, "most of the time it's
-just CPU work, that should be much more parallel than now".
+just CPU work, that should be much more parallel than now"; a third lane for the UART pair (owner,
+2026-12-02: "yes, set up the UART lane"). The network lane is done and merged.
 
 ## Lanes
 
 | Lane | Branch | Modules, in this order |
 |---|---|---|
-| lead | `claude/mutation-testing` | rest of the shared base, the UART pair, `buildgen/` |
+| lead | `claude/mutation-testing` | `asy_i2c_driver`, `asy_spi_driver`, `buildgen/` |
 | network | `claude/mutation-network` | `asy_udp_socket`, `asy_dns_client`, `asy_captive_dns`, `asy_ntp_client`, `asy_webserver_service`, `asy_notification_service`, `asy_wifi_service` |
+| uart | `claude/mutation-uart` | `asy_framing_codecs`, `asy_uart_driver`, `asy_uart_link_driver`, `asy_uart_comm` |
 | drivers | `claude/mutation-drivers` | `asy_bmp3xx_driver`, `asy_scd30_driver`, `asy_sgp40_driver` with `voc_algorithm`, `asy_isl29125_driver`, `asy_neopixel_driver` |
 
 A lane commits and pushes only to its own branch. It never merges, never opens a pull request,
@@ -41,7 +43,7 @@ At most one subagent at a time, no parallel lanes inside a lane.
 
 ## Triage depth
 
-- Network lane: every survivor is triaged (shared-service modules).
+- Network and UART lanes: every survivor is triaged (shared modules).
 - Drivers lane (leaf drivers): the class rules first, then every survivor in code that writes flash
   or the SCD30's NVM, then the rest.
 - A survivor left untriaged is a leftover, counted per module in the lane report (below).
@@ -65,10 +67,20 @@ At most one subagent at a time, no parallel lanes inside a lane.
    `source .venv/bin/activate`; never run lint, typecheck or `scripts/test.sh` concurrently).
 7. Secrets check on the diff, commit, push to the lane branch, one commit per module.
 
+## UART lane rules
+
+- `src/asy_uart_comm.py` is a contract with its C peer (CLAUDE.md, SPECIFICATION.md Part J): every
+  change to the UART modules' tests or code gets an entry in `UART_C_PORT_CHANGELOG.md`, a new test
+  Class B ("no C impact"), in that file's own format. The wire format, accept/reject rules and
+  recovery timings never change; a survivor that suggests one is an owner question.
+- The UART driver and comm layer may never block the asyncio loop (CLAUDE.md); a test double for a
+  poller is a bounded fake like `_StepPoller`, never a real `select.poll()`.
+
 ## Allowlist rules
 
 - One file, `scripts/mutation_allowlist.toml`. Add a lane's entries only below its own section
-  header (`# ---- network lane ----` or `# ---- drivers lane ----`), so the merge stays clean.
+  header (`# ---- network lane ----`, `# ---- uart lane ----` or `# ---- drivers lane ----`), so the
+  merge stays clean.
 - `matches()` uses `fnmatch.fnmatchcase` after turning `[` into `[[]`: `[` and `]` are literal, `*`
   and `?` are wildcards. Never escape anything yourself and never use a character class; write
   exact entries per operator, with `before` to pin an operand, rather than wide patterns.

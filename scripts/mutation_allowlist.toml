@@ -4211,4 +4211,6 @@ original = "if len(ifcfg) == _IFCONFIG_FIELDS:"
 mutated = "if len(ifcfg) is _IFCONFIG_FIELDS:"
 reason = "small ints compare by identity in MicroPython"
 
+# ---- uart lane ----
+
 # ---- drivers lane ----
