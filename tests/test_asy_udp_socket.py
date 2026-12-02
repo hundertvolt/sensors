@@ -1934,20 +1934,20 @@ class _SetupSocket:
     def __init__(self, calls: "list[tuple[object, ...]]") -> None:
         self._calls = calls
 
-    def setsockopt(self, level: int, opt: int, val: int) -> None:
-        self._calls.append(("setsockopt", level, opt, bool(val)))
-
-    def setblocking(self, flag: bool) -> None:
-        self._calls.append(("setblocking", flag))
-
-    def connect(self, _addr: object) -> None:
-        self._calls.append(("connect",))
-
     def bind(self, _addr: object) -> None:
         self._calls.append(("bind",))
 
     def close(self) -> None:
         self._calls.append(("close",))
+
+    def connect(self, _addr: object) -> None:
+        self._calls.append(("connect",))
+
+    def setblocking(self, flag: bool) -> None:
+        self._calls.append(("setblocking", flag))
+
+    def setsockopt(self, level: int, opt: int, val: int) -> None:
+        self._calls.append(("setsockopt", level, opt, bool(val)))
 
 
 class _SetupSocketModule:
