@@ -21,6 +21,7 @@ from _fram_builders import make_fram_manager
 from _ntp_frames import FakeNtpServer, make_ntp_reply
 from _ntp_responder import NtpResponder
 from _port_bands import PortAllocator
+from _recording_print import record_prints
 from _src_const import NTP_EPOCH_DELTA, src_int
 from _src_schema import src_schema
 from _ticks30 import Ticks30Time
@@ -3045,6 +3046,98 @@ def test_a_responder_back_mid_backoff_syncs_at_the_next_attempt() -> None:
     seen = _against_responder(_responder_client(), NtpResponder(_PORTS.next()), ["silent", "silent", "serve"])
     assert [s[:3] for s in seen] == [s[:3] for s in _FAILED_TWICE] + [(True, 0, _CHECK_INTERVAL_S)]
 
+
+
+def test_each_schema_bound_admits_its_own_value_and_refuses_one_past_it() -> None:
+    # The schema's bounds pinned by value (the other tests read them from source): host lengths, offsets, the interval.
+    client = _make_client()
+    host_253 = "a" * 63 + "." + "b" * 63 + "." + "c" * 63 + "." + "d" * 61  # four labels of at most 63 characters
+    cases = (
+        ("NTPHost", host_253, "Valid"), ("NTPHost", host_253 + "d", "Invalid"),
+        ("DNSFallback", "255.255.255.255,255.255.255.254,255.255.255.253", "Valid"),
+        ("NTPInterval", 24, "Valid"), ("NTPInterval", 25, "Invalid"), ("NTPInterval", 1, "Valid"), ("NTPInterval", 0, "Invalid"),
+    )
+    offsets = tuple((field, value, "Valid" if abs(value) == 43200 else "Invalid") for field in ("NTPOffset", "GMTOffset", "DSTOffset") for value in (-43200, 43200, -43201, 43201))
+    for field, value, verdict in cases + offsets:
+        assert _put(client, {field: value}) == {field: verdict}, (field, value)
+
+
+def test_a_sync_attempt_says_whether_it_reached_the_network() -> None:
+    # The flag _sync_loop() reads for its backoff: False only when the network was unavailable.
+    offline = _make_client(network_available_locked=lambda: False)
+    assert run(offline._run_ntp_sync_attempt(None)) == (None, False)
+    no_cfg = _make_client()
+
+    async def missing_cfg() -> "tuple[str, str, int] | None":
+        return None
+
+    no_cfg._get_ntp_config = missing_cfg  # type: ignore[method-assign]
+    assert run(no_cfg._run_ntp_sync_attempt(None)) == (None, True)
+    unresolved = _make_client()
+
+    async def no_server(_host: str, _dns_server: "str | None", _fallback: str) -> "tuple[str, int] | None":
+        return None
+
+    unresolved._resolve_ntp_server = no_server  # type: ignore[assignment, method-assign]
+    assert run(unresolved._run_ntp_sync_attempt(None)) == (None, True)
+
+
+def test_cettime_adds_the_gmt_offset_always_and_the_dst_offset_only_in_summer() -> None:
+    # Two different offsets, so each period shows which of them it added.
+    client = _client_with_offsets(3600, 1800)
+    for month, offset in ((1, 3600), (7, 3600 + 1800), (12, 3600)):
+        fixed_now = _mid_month_now(month)
+        result = _run_cettime_with_fixed_now(client, fixed_now)
+        assert result is not None
+        assert tuple(result) == tuple(time.gmtime(fixed_now + offset))[:8], month
+
+
+def test_the_sync_goes_stale_once_its_age_passes_the_limit_between_two_checks() -> None:
+    # The check grid sits 5 s off the last success, so no check reads the age exactly at the limit.
+    with _SteppedClock() as clock:
+        client = _hourly_client()
+
+        async def scenario() -> "list[tuple[int, bool]]":
+            await client._handle_ntp_sync_success(_TM)
+            clock.advance(5000)
+            task = asyncio.create_task(client._refresh_loop())
+            seen = await _drive_refresh(client, clock, _STALE_AFTER_S // _CHECK_INTERVAL_S + 1)
+            await cancel(task)
+            return seen
+
+        try:
+            changes = run(scenario())
+        finally:
+            asy_base_classes._utc_valid = False
+    assert changes == [(_CHECK_INTERVAL_S, True), (_STALE_AFTER_S, False)], changes
+
+
+def test_an_attempt_held_past_the_retry_wait_is_followed_at_the_next_check() -> None:
+    # The unsynced wait counts on through a long attempt; once it ends, the first check finds the wait over.
+    ticks = _RETRY_UNSYNCED_S // _CHECK_INTERVAL_S + 1
+
+    async def many_ticks(client: NTPClient) -> None:
+        for _ in range(ticks):
+            await tick(_check(client))
+            await _settle()
+
+    counts = _attempts_around_a_held_attempt(many_ticks, 1)
+    assert counts == [1, 2], counts
+
+
+def test_the_refresh_check_runs_on_a_grid_of_the_check_interval() -> None:
+    client = NTPClient(asyncio.Lock(), lambda: True, lambda: None, _timing(), cfg_path=_scratch.dir())
+    assert client._check._period == _CHECK_INTERVAL_S * 1000
+
+
+def test_each_fetch_failure_names_the_servers_address() -> None:
+    # The not-sent and the no-reply error each log the server's host, never its port.
+    for sent, message in ((None, "NTP request not sent to"), (48, "No reply from NTP server:")):
+        client = _make_client(log=LogConfig(None, 10, 4))  # printing every level
+        with record_prints(client.pr) as recorder:
+            assert _fetch_with(client, _SocketScript(sent=sent)) is None
+        lines = [line for line in recorder.lines if message in line]
+        assert len(lines) == 1 and lines[0][-1] == "192.0.2.123", recorder.lines
 
 
 if __name__ == "__main__":

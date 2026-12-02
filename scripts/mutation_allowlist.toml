@@ -2867,4 +2867,1484 @@ reason = "sleep_ms clamps a negative delay to 0 (extmod/asyncio/core.py:57 at th
 
 # ---- network lane ----
 
+[[equivalent]]
+module = "src/asy_udp_socket.py"
+function = "UDPSocket.sendto"
+operator = "core/ReplaceBinaryOperator_BitOr_*"
+original = "msg: bytes | bytearray,"
+mutated = "msg: bytes * bytearray,"
+reason = "a parameter annotation of a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_udp_socket.py"
+function = "UDPSocket._connect"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "self.poller.register(self._sock, select.POLLIN | select.POLLOUT)"
+mutated = "self.poller.register(self._sock, select.POLLIN + select.POLLOUT)"
+reason = "POLLIN is 1 and POLLOUT 4, disjoint bits, so + and | give the same 5"
+
+[[equivalent]]
+module = "src/asy_udp_socket.py"
+function = "UDPSocket._connect"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "self.poller.register(self._sock, select.POLLIN | select.POLLOUT)"
+mutated = "self.poller.register(self._sock, select.POLLIN ^ select.POLLOUT)"
+reason = "POLLIN is 1 and POLLOUT 4, disjoint bits, so ^ and | give the same 5"
+
+[[equivalent]]
+module = "src/asy_udp_socket.py"
+function = "UDPSocket.ready"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "if event & (mask | select.POLLERR | select.POLLHUP):"
+mutated = "if event & (mask | select.POLLERR + select.POLLHUP):"
+reason = "POLLERR is 8 and POLLHUP 16, disjoint bits, so + and | give the same 24"
+
+[[equivalent]]
+module = "src/asy_udp_socket.py"
+function = "UDPSocket.ready"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "if event & (mask | select.POLLERR | select.POLLHUP):"
+mutated = "if event & (mask | select.POLLERR ^ select.POLLHUP):"
+reason = "POLLERR is 8 and POLLHUP 16, disjoint bits, so ^ and | give the same 24"
+
+[[equivalent]]
+module = "src/asy_udp_socket.py"
+function = "UDPSocket.ready"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "if event & (mask | select.POLLERR | select.POLLHUP):"
+mutated = "if event & (mask + select.POLLERR | select.POLLHUP):"
+reason = "mask is POLLIN (1) or POLLOUT (4), the only values its callers pass, neither holding POLLERR's 8, so + and | agree"
+
+[[equivalent]]
+module = "src/asy_udp_socket.py"
+function = "UDPSocket.ready"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "if event & (mask | select.POLLERR | select.POLLHUP):"
+mutated = "if event & (mask ^ select.POLLERR | select.POLLHUP):"
+reason = "mask is POLLIN (1) or POLLOUT (4), the only values its callers pass, neither holding POLLERR's 8, so ^ and | agree"
+
+[[equivalent]]
+module = "src/asy_udp_socket.py"
+function = "UDPSocket.ready"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "if event & (mask | select.POLLERR | select.POLLHUP):"
+mutated = "if event & (mask | select.POLLERR - select.POLLHUP):"
+reason = "-8 adds only bits from 32 up, POLLNVAL's, never reported here: disconnect nulls self.poller before close, and ready() checks it with no yield before ipoll()"
+
+[[equivalent]]
+module = "src/asy_udp_socket.py"
+function = "UDPSocket.ready"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "if event & (mask | select.POLLERR | select.POLLHUP):"
+mutated = "if event & (mask - select.POLLERR | select.POLLHUP):"
+reason = "mask 1 or 4 less 8 keeps mask, 8 and 16 and adds only bits from 32 up, POLLNVAL's, never reported for the open socket this poller holds"
+
+[[equivalent]]
+module = "src/asy_udp_socket.py"
+function = "UDPSocket.__init__"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if not (isinstance(addr, tuple) and len(addr) == _ADDR_TUPLE_LEN and isinstance(addr[0], str) and isinstance(addr[1], int)):"
+mutated = "if not (isinstance(addr, tuple) and len(addr) is _ADDR_TUPLE_LEN and isinstance(addr[0], str) and isinstance(addr[1], int)):"
+reason = "len() and 2 are small ints, one object each on MicroPython, so == and is agree"
+
+[[equivalent]]
+module = "src/asy_udp_socket.py"
+function = "UDPSocket._connect"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if self._mode == \"client\":"
+mutated = "if self._mode is \"client\":"
+reason = "mode is a source literal, interned as a qstr like the literal it is compared with, so is agrees with =="
+
+[[equivalent]]
+module = "src/asy_udp_socket.py"
+function = "UDPSocket._connect"
+operator = "core/NumberReplacer"
+original = "self._sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)"
+mutated = "self._sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 2)"
+reason = "any nonzero value sets the option: lwIP's setsockopt tests if (val) (extmod/modlwip.c:1497, v1.29.0), as POSIX does"
+
+[[equivalent]]
+module = "src/asy_udp_socket.py"
+function = "UDPSocket.ready"
+operator = "core/ReplaceOrWithAnd"
+original = "if not self.connected or self.poller is None:"
+mutated = "if not self.connected and self.poller is None:"
+reason = "_connect() returns with connected and poller both set or both cleared, and ready() reads them with no yield after it"
+
+[[equivalent]]
+module = "src/asy_udp_socket.py"
+function = "UDPSocket.*"
+operator = "core/NumberReplacer"
+original = "*timeout_ms: int = -1*"
+mutated = "*timeout_ms: int = - 2*"
+reason = "only timeout_ms > 0 sets a deadline or the transaction rate (ready()'s two compares), so every value up to 0 waits as -1 does"
+
+[[equivalent]]
+module = "src/asy_udp_socket.py"
+function = "UDPSocket.*"
+operator = "core/NumberReplacer"
+original = "*timeout_ms: int = -1*"
+mutated = "*timeout_ms: int = - 0*"
+reason = "only timeout_ms > 0 sets a deadline or the transaction rate (ready()'s two compares), so every value up to 0 waits as -1 does"
+
+[[equivalent]]
+module = "src/asy_udp_socket.py"
+function = "UDPSocket.*"
+operator = "core/ReplaceUnaryOperator_USub_Invert"
+original = "*timeout_ms: int = -1*"
+mutated = "*timeout_ms: int = ~1*"
+reason = "only timeout_ms > 0 sets a deadline or the transaction rate (ready()'s two compares), so every value up to 0 waits as -1 does"
+
+[[equivalent]]
+module = "src/asy_udp_socket.py"
+function = "UDPSocket.*"
+operator = "core/ReplaceUnaryOperator_USub_Not"
+original = "*timeout_ms: int = -1*"
+mutated = "*timeout_ms: int = not 1*"
+reason = "only timeout_ms > 0 sets a deadline or the transaction rate (ready()'s two compares), so every value up to 0 waits as -1 does"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_build_query"
+operator = "core/NumberReplacer"
+original = "query[0:2] = txn_id"
+mutated = "query[0: 3] = txn_id"
+reason = "slice assignment resizes the bytearray, and the later fixed-position writes overwrite every shifted byte and end at the exact length: the same bytes (the third id byte is overwritten by the flags)"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_build_query"
+operator = "core/NumberReplacer"
+original = "query[2:4] = b\"\\x01\\x00\"  # QR=0 (query), Opcode=0 (standard), RD=1 (recursion desired)"
+mutated = "query[2: 5] = b\"\\x01\\x00\"*"
+reason = "slice assignment resizes the bytearray, and the later fixed-position writes overwrite every shifted byte and end at the exact length: the same bytes"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_build_query"
+operator = "core/NumberReplacer"
+original = "query[4:6] = b\"\\x00\\x01\"  # QDCOUNT=1 (ANCOUNT/NSCOUNT/ARCOUNT stay 0 - already zero-initialized)"
+mutated = "query[4: 7] = b\"\\x00\\x01\"*"
+reason = "slice assignment resizes the bytearray, and the later fixed-position writes overwrite every shifted byte and end at the exact length: the same bytes"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_build_query"
+operator = "core/ReplaceBinaryOperator_Add_Mul"
+original = "query[pos : pos + 2] = DNS_QTYPE_A"
+mutated = "query[pos : pos * 2] = DNS_QTYPE_A"
+reason = "slice assignment resizes the bytearray, and the later fixed-position writes overwrite every shifted byte and end at the exact length: the same bytes"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_build_query"
+operator = "core/ReplaceBinaryOperator_Add_Pow"
+original = "query[pos : pos + 2] = DNS_QTYPE_A"
+mutated = "query[pos : pos ** 2] = DNS_QTYPE_A"
+reason = "slice assignment resizes the bytearray, and the later fixed-position writes overwrite every shifted byte and end at the exact length: the same bytes"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_build_query"
+operator = "core/ReplaceBinaryOperator_Add_LShift"
+original = "query[pos : pos + 2] = DNS_QTYPE_A"
+mutated = "query[pos : pos << 2] = DNS_QTYPE_A"
+reason = "slice assignment resizes the bytearray, and the later fixed-position writes overwrite every shifted byte and end at the exact length: the same bytes"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_build_query"
+operator = "core/NumberReplacer"
+original = "query[pos : pos + 2] = DNS_QTYPE_A"
+mutated = "query[pos : pos + 3] = DNS_QTYPE_A"
+reason = "slice assignment resizes the bytearray, and the later fixed-position writes overwrite every shifted byte and end at the exact length: the same bytes"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_build_query"
+operator = "core/ReplaceBinaryOperator_Add_Mul"
+original = "query[pos + 2 : pos + 4] = _QCLASS_IN"
+mutated = "query[pos + 2 : pos * 4] = _QCLASS_IN"
+reason = "slice assignment resizes the bytearray, and the later fixed-position writes overwrite every shifted byte and end at the exact length: the same bytes"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_build_query"
+operator = "core/ReplaceBinaryOperator_Add_Pow"
+original = "query[pos + 2 : pos + 4] = _QCLASS_IN"
+mutated = "query[pos + 2 : pos ** 4] = _QCLASS_IN"
+reason = "slice assignment resizes the bytearray, and the later fixed-position writes overwrite every shifted byte and end at the exact length: the same bytes"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_build_query"
+operator = "core/ReplaceBinaryOperator_Add_LShift"
+original = "query[pos + 2 : pos + 4] = _QCLASS_IN"
+mutated = "query[pos + 2 : pos << 4] = _QCLASS_IN"
+reason = "slice assignment resizes the bytearray, and the later fixed-position writes overwrite every shifted byte and end at the exact length: the same bytes"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_build_query"
+operator = "core/NumberReplacer"
+original = "query[pos + 2 : pos + 4] = _QCLASS_IN"
+mutated = "query[pos + 2 : pos + 5] = _QCLASS_IN"
+reason = "slice assignment resizes the bytearray, and the later fixed-position writes overwrite every shifted byte and end at the exact length: the same bytes"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/ReplaceBinaryOperator_Add_Mul"
+original = "ip = rsp[data_start : data_start + _IPV4_OCTETS]"
+mutated = "ip = rsp[data_start : data_start * _IPV4_OCTETS]"
+reason = "the slice start is unchanged and only ip[0] to ip[3] are read, which the check above keeps inside rsp"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/ReplaceBinaryOperator_Add_Pow"
+original = "ip = rsp[data_start : data_start + _IPV4_OCTETS]"
+mutated = "ip = rsp[data_start : data_start ** _IPV4_OCTETS]"
+reason = "the slice start is unchanged and only ip[0] to ip[3] are read, which the check above keeps inside rsp"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/ReplaceBinaryOperator_Add_LShift"
+original = "ip = rsp[data_start : data_start + _IPV4_OCTETS]"
+mutated = "ip = rsp[data_start : data_start << _IPV4_OCTETS]"
+reason = "the slice start is unchanged and only ip[0] to ip[3] are read, which the check above keeps inside rsp"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "answer_count = (rsp[6] << 8) | rsp[7]"
+mutated = "answer_count = (rsp[6] << 8) + rsp[7]"
+reason = "a byte below 256 and a byte shifted left by 8 share no bit, so + and ^ give what | gives"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "answer_count = (rsp[6] << 8) | rsp[7]"
+mutated = "answer_count = (rsp[6] << 8) ^ rsp[7]"
+reason = "a byte below 256 and a byte shifted left by 8 share no bit, so + and ^ give what | gives"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "rtype = (rsp[pos + 2] << 8) | rsp[pos + 3]"
+mutated = "rtype = (rsp[pos + 2] << 8) + rsp[pos + 3]"
+reason = "a byte below 256 and a byte shifted left by 8 share no bit, so + and ^ give what | gives"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "rtype = (rsp[pos + 2] << 8) | rsp[pos + 3]"
+mutated = "rtype = (rsp[pos + 2] << 8) ^ rsp[pos + 3]"
+reason = "a byte below 256 and a byte shifted left by 8 share no bit, so + and ^ give what | gives"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "rclass = (rsp[pos + 4] << 8) | rsp[pos + 5]"
+mutated = "rclass = (rsp[pos + 4] << 8) + rsp[pos + 5]"
+reason = "a byte below 256 and a byte shifted left by 8 share no bit, so + and ^ give what | gives"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "rclass = (rsp[pos + 4] << 8) | rsp[pos + 5]"
+mutated = "rclass = (rsp[pos + 4] << 8) ^ rsp[pos + 5]"
+reason = "a byte below 256 and a byte shifted left by 8 share no bit, so + and ^ give what | gives"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "rdlength = (rsp[pos + 10] << 8) | rsp[pos + 11]"
+mutated = "rdlength = (rsp[pos + 10] << 8) + rsp[pos + 11]"
+reason = "a byte below 256 and a byte shifted left by 8 share no bit, so + and ^ give what | gives"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "rdlength = (rsp[pos + 10] << 8) | rsp[pos + 11]"
+mutated = "rdlength = (rsp[pos + 10] << 8) ^ rsp[pos + 11]"
+reason = "a byte below 256 and a byte shifted left by 8 share no bit, so + and ^ give what | gives"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/ReplaceBinaryOperator_LShift_Mul"
+original = "rtype = (rsp[pos + 2] << 8) | rsp[pos + 3]"
+mutated = "rtype = (rsp[pos + 2] * 8) | rsp[pos + 3]"
+reason = "rtype is only compared with 1, and (high * 8, << 7 or << 9) | low is 1 only for high 0 and low 1, as with << 8"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/NumberReplacer"
+original = "rtype = (rsp[pos + 2] << 8) | rsp[pos + 3]"
+mutated = "rtype = (rsp[pos + 2] << 9) | rsp[pos + 3]"
+reason = "rtype is only compared with 1, and (high * 8, << 7 or << 9) | low is 1 only for high 0 and low 1, as with << 8"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/NumberReplacer"
+original = "rtype = (rsp[pos + 2] << 8) | rsp[pos + 3]"
+mutated = "rtype = (rsp[pos + 2] << 7) | rsp[pos + 3]"
+reason = "rtype is only compared with 1, and (high * 8, << 7 or << 9) | low is 1 only for high 0 and low 1, as with << 8"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/ReplaceBinaryOperator_LShift_Mul"
+original = "rclass = (rsp[pos + 4] << 8) | rsp[pos + 5]"
+mutated = "rclass = (rsp[pos + 4] * 8) | rsp[pos + 5]"
+reason = "rclass is only compared with 1, and (high * 8, << 7 or << 9) | low is 1 only for high 0 and low 1, as with << 8"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/NumberReplacer"
+original = "rclass = (rsp[pos + 4] << 8) | rsp[pos + 5]"
+mutated = "rclass = (rsp[pos + 4] << 9) | rsp[pos + 5]"
+reason = "rclass is only compared with 1, and (high * 8, << 7 or << 9) | low is 1 only for high 0 and low 1, as with << 8"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/NumberReplacer"
+original = "rclass = (rsp[pos + 4] << 8) | rsp[pos + 5]"
+mutated = "rclass = (rsp[pos + 4] << 7) | rsp[pos + 5]"
+reason = "rclass is only compared with 1, and (high * 8, << 7 or << 9) | low is 1 only for high 0 and low 1, as with << 8"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/ReplaceBinaryOperator_BitAnd_FloorDiv"
+original = "if not (rsp[2] & 0x80):"
+mutated = "if not (rsp[2] // 0x80):"
+reason = "a byte below 256 // 0x80 is 1 exactly when its 0x80 bit is set, else 0"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/ReplaceComparisonOperator_Lt_LtE"
+original = "if len(rsp) < _HEADER_LEN or rsp[0:2] != query[0:2]:"
+mutated = "if len(rsp) <= _HEADER_LEN or rsp[0:2] != query[0:2]:"
+reason = "a 12-byte reply holds no answer: the loop starts at len(query) > 12 and breaks at once, so None either way"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "if pos + 12 > len(rsp) or (rsp[pos] & _PTR_MASK) != _PTR_MASK:"
+mutated = "if pos + 12 > len(rsp) or (rsp[pos] & _PTR_MASK) < _PTR_MASK:"
+reason = "the masked byte is 0x00, 0x40, 0x80 or 0xC0, so below 0xC0 is not 0xC0"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if pos + 12 > len(rsp) or (rsp[pos] & _PTR_MASK) != _PTR_MASK:"
+mutated = "if pos + 12 > len(rsp) or (rsp[pos] & _PTR_MASK) is not _PTR_MASK:"
+reason = "a masked byte and 0xC0 are small ints, one object each on MicroPython, so != and is not agree"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/ReplaceComparisonOperator_Gt_GtE"
+original = "if pos + 12 > len(rsp) or (rsp[pos] & _PTR_MASK) != _PTR_MASK:"
+mutated = "if pos + 12 >= len(rsp) or (rsp[pos] & _PTR_MASK) != _PTR_MASK:"
+reason = "a record whose header ends exactly at the end has no rdata, so it is no A answer and nothing follows it"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/NumberReplacer"
+original = "if pos + 12 > len(rsp) or (rsp[pos] & _PTR_MASK) != _PTR_MASK:"
+mutated = "if pos + 13 > len(rsp) or (rsp[pos] & _PTR_MASK) != _PTR_MASK:"
+reason = "it also breaks on a record whose header ends exactly at the end, which has no rdata, so is no A answer and nothing follows it"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/ReplaceBreakWithContinue"
+original = "break  # truncated, or a name that isn't a bare compression pointer"
+mutated = "continue  # truncated, or a name that isn't a bare compression pointer"
+reason = "pos is not advanced, so every later round meets the same condition and the loop ends with None either way"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "_parse_response"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if rtype == 1 and rclass == 1 and rdlength == _IPV4_OCTETS and data_start + _IPV4_OCTETS <= len(rsp):"
+mutated = "if rtype == 1 and rclass == 1 and rdlength is _IPV4_OCTETS and data_start + _IPV4_OCTETS <= len(rsp):"
+reason = "rdlength and 4 are small ints, one object each on MicroPython, so == and is agree"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "host_label_ok"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if not label or label[0] == \"-\" or label[-1] == \"-\":"
+mutated = "if not label or label[0] <= \"-\" or label[-1] == \"-\":"
+reason = "every character below '-' also fails the all() charset below, so the label is refused either way"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "host_label_ok"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if not label or label[0] == \"-\" or label[-1] == \"-\":"
+mutated = "if not label or label[0] == \"-\" or label[-1] <= \"-\":"
+reason = "every character below '-' also fails the all() charset below, so the label is refused either way"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "host_label_ok"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if not label or label[0] == \"-\" or label[-1] == \"-\":"
+mutated = "if not label or label[0] is \"-\" or label[-1] == \"-\":"
+reason = "a one-character str MicroPython builds is the existing qstr when one matches (py/objstr.c:319, 2470, v1.29.0), so is agrees with =="
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "host_label_ok"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if not label or label[0] == \"-\" or label[-1] == \"-\":"
+mutated = "if not label or label[0] == \"-\" or label[-1] is \"-\":"
+reason = "a one-character str MicroPython builds is the existing qstr when one matches (py/objstr.c:319, 2470, v1.29.0), so is agrees with =="
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "host_label_ok"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "return all(\"0\" <= ch <= \"9\" or \"A\" <= ch <= \"Z\" or \"a\" <= ch <= \"z\" or ch == \"-\" for ch in label)"
+mutated = "return all(\"0\" <= ch <= \"9\" or \"A\" <= ch <= \"Z\" or \"a\" <= ch <= \"z\" or ch is \"-\" for ch in label)"
+reason = "a one-character str MicroPython builds is the existing qstr when one matches (py/objstr.c:319, 2470, v1.29.0), so is agrees with =="
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "ipv4_to_int"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if len(parts) != _IPV4_OCTETS:"
+mutated = "if len(parts) is not _IPV4_OCTETS:"
+reason = "len() and 4 are small ints, one object each on MicroPython, so != and is not agree"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "ipv4_to_int"
+operator = "core/NumberReplacer"
+original = "if not part.isdigit() or not (0 <= int(part) <= _IPV4_OCTET_MAX):"
+mutated = "if not part.isdigit() or not ( -1 <= int(part) <= _IPV4_OCTET_MAX):"
+reason = "isdigit() holds first, so int(part) is never below 0"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "ipv4_to_int"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "return (a << 24) | (b << 16) | (c << 8) | d"
+mutated = "return (a << 24) + (b << 16) | (c << 8) | d"
+reason = "octets are 0-255, so the shifted terms share no bit and + gives what | gives"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "ipv4_to_int"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "return (a << 24) | (b << 16) | (c << 8) | d"
+mutated = "return (a << 24) | (b << 16) + (c << 8) | d"
+reason = "octets are 0-255, so the shifted terms share no bit and + gives what | gives"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "ipv4_to_int"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "return (a << 24) | (b << 16) | (c << 8) | d"
+mutated = "return (a << 24) ^ (b << 16) | (c << 8) | d"
+reason = "octets are 0-255, so the shifted terms share no bit and ^ gives what | gives"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "ipv4_to_int"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "return (a << 24) | (b << 16) | (c << 8) | d"
+mutated = "return (a << 24) | (b << 16) ^ (c << 8) | d"
+reason = "octets are 0-255, so the shifted terms share no bit and ^ gives what | gives"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "resolve_ipv4"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if server == \"0.0.0.0\" or ipv4_to_int(server) is None:"
+mutated = "if server <= \"0.0.0.0\" or ipv4_to_int(server) is None:"
+reason = "every str below '0.0.0.0' fails ipv4_to_int() (a digit after '0.0.0.' or a '.' where a digit is due), so it is skipped either way"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "resolve_ipv4"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if server == \"0.0.0.0\" or ipv4_to_int(server) is None:"
+mutated = "if server is \"0.0.0.0\" or ipv4_to_int(server) is None:"
+reason = "a str MicroPython builds whose text is an existing qstr is that qstr (py/objstr.c:2415, 2470, v1.29.0), so is agrees with =="
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "<module>"
+operator = "core/AddNot"
+original = "if TYPE_CHECKING:"
+mutated = "if not TYPE_CHECKING:"
+reason = "it only imports PrintLog from asy_print_log, a module every build carries and imports anyway"
+
+[[equivalent]]
+module = "src/asy_dns_client.py"
+function = "<module>"
+operator = "core/ReplaceFalseWithTrue"
+original = "TYPE_CHECKING = False"
+mutated = "TYPE_CHECKING = True"
+reason = "it only imports PrintLog from asy_print_log, a module every build carries and imports anyway"
+
+[[equivalent]]
+module = "src/asy_captive_dns.py"
+function = "DNSQuery.__init__"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if tipo == 0:  # Standard query"
+mutated = "if tipo <= 0:  # Standard query"
+reason = "tipo is an int masked with & 15, never below 0"
+
+[[equivalent]]
+module = "src/asy_captive_dns.py"
+function = "DNSQuery.__init__"
+operator = "core/ReplaceComparisonOperator_NotEq_Gt"
+original = "while lon != 0:"
+mutated = "while lon > 0:"
+reason = "lon is a byte of the datagram, never below 0"
+
+[[equivalent]]
+module = "src/asy_captive_dns.py"
+function = "CaptiveDNS.run"
+operator = "core/ReplaceAndWithOr"
+original = "if data is not None and addr is not None:"
+mutated = "if data is not None or addr is not None:"
+reason = "UDPSocket.recvfrom() returns both or (None, None), so one is None exactly when the other is"
+
+[[equivalent]]
+module = "src/asy_captive_dns.py"
+function = "DNSQuery.__init__"
+operator = "core/NumberReplacer"
+original = "self._question_end = 0  # set below once a full question is actually parsed"
+mutated = "self._question_end = 1  # set below once a full question is actually parsed"
+reason = "a successful parse overwrites it, and response() reads it only after a successful parse"
+
+[[equivalent]]
+module = "src/asy_captive_dns.py"
+function = "DNSQuery.__init__"
+operator = "core/NumberReplacer"
+original = "self._question_end = 0  # set below once a full question is actually parsed"
+mutated = "self._question_end = -1  # set below once a full question is actually parsed"
+reason = "a successful parse overwrites it, and response() reads it only after a successful parse"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient.__init__"
+operator = "core/NumberReplacer"
+original = "max_module_error=0,*"
+mutated = "max_module_error= -1,*"
+reason = "NTPClient never calls _error_check(), the only reader of _max_module_error"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient.__init__"
+operator = "core/NumberReplacer"
+original = "self._ntp_sec_count = 0"
+mutated = "self._ntp_sec_count = -1"
+reason = "_refresh_loop() sets it to 0 before its first read, and nothing else reads it"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._get_ntp_config"
+operator = "core/ReplaceComparisonOperator_NotEq_Gt"
+original = "if values is None or offs is None or len(values) != _NTP_STR_COUNT or len(offs) != 1:"
+mutated = "if values is None or offs is None or len(values) > _NTP_STR_COUNT or len(offs) != 1:"
+reason = "get_*_values() returns one value per schema entry or None (asy_config_manager.py _get_values, _get_typed_values), so the length is always 2"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._get_ntp_config"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if values is None or offs is None or len(values) != _NTP_STR_COUNT or len(offs) != 1:"
+mutated = "if values is None or offs is None or len(values) is not _NTP_STR_COUNT or len(offs) != 1:"
+reason = "len() and _NTP_STR_COUNT are small ints, which compare by identity"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._handle_ntp_sync_failure"
+operator = "core/ReplaceComparisonOperator_Lt_IsNot"
+original = "self._ntp_retries < _NTP_SYNC_RETRIES"
+mutated = "self._ntp_retries is not _NTP_SYNC_RETRIES"
+reason = "_ntp_retries stays in 0..3 (incremented only below 3, else reset to 0), so below 3 is not 3; small ints compare by identity"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._handle_ntp_sync_success"
+operator = "core/NumberReplacer"
+original = "await self._set_meas_data(NTP(Synced=True, LastSyncAge=0, TS=utc_now()))"
+mutated = "await self._set_meas_data(NTP(Synced=True, LastSyncAge= -1, TS=utc_now()))"
+reason = "stored with Synced=True; get_data(), the stored tuple's only reader, replaces LastSyncAge with the measured age while Synced"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._handle_ntp_sync_success"
+operator = "core/NumberReplacer"
+original = "await self._set_meas_data(NTP(Synced=True, LastSyncAge=0, TS=utc_now()))"
+mutated = "await self._set_meas_data(NTP(Synced=True, LastSyncAge= 1, TS=utc_now()))"
+reason = "stored with Synced=True; get_data(), the stored tuple's only reader, replaces LastSyncAge with the measured age while Synced"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._parse_ntp_reply"
+operator = "core/NumberReplacer"
+original = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] + 1, tm[3], tm[4], tm[5], 0))"
+mutated = "RTC().datetime((tm[0], tm[1], tm[2], tm[ 5] + 1, tm[3], tm[4], tm[5], 0))"
+reason = "the rp2 RTC.datetime() setter never reads the weekday field (ports/rp2/machine_rtc.c:86-94, v1.29.0)"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._parse_ntp_reply"
+operator = "core/NumberReplacer"
+original = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] + 1, tm[3], tm[4], tm[5], 0))"
+mutated = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] + 2, tm[3], tm[4], tm[5], 0))"
+reason = "the rp2 RTC.datetime() setter never reads the weekday field (ports/rp2/machine_rtc.c:86-94, v1.29.0)"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._parse_ntp_reply"
+operator = "core/ReplaceBinaryOperator_Add_BitAnd"
+original = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] + 1, tm[3], tm[4], tm[5], 0))"
+mutated = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] & 1, tm[3], tm[4], tm[5], 0))"
+reason = "the rp2 RTC.datetime() setter never reads the weekday field (ports/rp2/machine_rtc.c:86-94, v1.29.0)"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._parse_ntp_reply"
+operator = "core/ReplaceBinaryOperator_Add_LShift"
+original = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] + 1, tm[3], tm[4], tm[5], 0))"
+mutated = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] << 1, tm[3], tm[4], tm[5], 0))"
+reason = "the rp2 RTC.datetime() setter never reads the weekday field (ports/rp2/machine_rtc.c:86-94, v1.29.0)"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._parse_ntp_reply"
+operator = "core/ReplaceBinaryOperator_Add_Mod"
+original = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] + 1, tm[3], tm[4], tm[5], 0))"
+mutated = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] % 1, tm[3], tm[4], tm[5], 0))"
+reason = "the rp2 RTC.datetime() setter never reads the weekday field (ports/rp2/machine_rtc.c:86-94, v1.29.0)"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._parse_ntp_reply"
+operator = "core/ReplaceBinaryOperator_Add_Mul"
+original = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] + 1, tm[3], tm[4], tm[5], 0))"
+mutated = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] * 1, tm[3], tm[4], tm[5], 0))"
+reason = "the rp2 RTC.datetime() setter never reads the weekday field (ports/rp2/machine_rtc.c:86-94, v1.29.0)"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._parse_ntp_reply"
+operator = "core/ReplaceBinaryOperator_Add_Pow"
+original = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] + 1, tm[3], tm[4], tm[5], 0))"
+mutated = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] ** 1, tm[3], tm[4], tm[5], 0))"
+reason = "the rp2 RTC.datetime() setter never reads the weekday field (ports/rp2/machine_rtc.c:86-94, v1.29.0)"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._parse_ntp_reply"
+operator = "core/ReplaceBinaryOperator_Add_Sub"
+original = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] + 1, tm[3], tm[4], tm[5], 0))"
+mutated = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] - 1, tm[3], tm[4], tm[5], 0))"
+reason = "the rp2 RTC.datetime() setter never reads the weekday field (ports/rp2/machine_rtc.c:86-94, v1.29.0)"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._parse_ntp_reply"
+operator = "core/ReplaceBinaryOperator_Add_Div"
+original = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] + 1, tm[3], tm[4], tm[5], 0))"
+mutated = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] / 1, tm[3], tm[4], tm[5], 0))"
+reason = "the rp2 RTC.datetime() setter never reads the weekday field (ports/rp2/machine_rtc.c:86-94, v1.29.0)"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._parse_ntp_reply"
+operator = "core/ReplaceBinaryOperator_Add_FloorDiv"
+original = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] + 1, tm[3], tm[4], tm[5], 0))"
+mutated = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] // 1, tm[3], tm[4], tm[5], 0))"
+reason = "the rp2 RTC.datetime() setter never reads the weekday field (ports/rp2/machine_rtc.c:86-94, v1.29.0)"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._parse_ntp_reply"
+operator = "core/ReplaceBinaryOperator_Add_BitOr"
+original = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] + 1, tm[3], tm[4], tm[5], 0))"
+mutated = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] | 1, tm[3], tm[4], tm[5], 0))"
+reason = "the rp2 RTC.datetime() setter never reads the weekday field (ports/rp2/machine_rtc.c:86-94, v1.29.0)"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._parse_ntp_reply"
+operator = "core/ReplaceBinaryOperator_Add_BitXor"
+original = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] + 1, tm[3], tm[4], tm[5], 0))"
+mutated = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] ^ 1, tm[3], tm[4], tm[5], 0))"
+reason = "the rp2 RTC.datetime() setter never reads the weekday field (ports/rp2/machine_rtc.c:86-94, v1.29.0)"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._parse_ntp_reply"
+operator = "core/ReplaceBinaryOperator_Add_RShift"
+original = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] + 1, tm[3], tm[4], tm[5], 0))"
+mutated = "RTC().datetime((tm[0], tm[1], tm[2], tm[6] >> 1, tm[3], tm[4], tm[5], 0))"
+reason = "the rp2 RTC.datetime() setter never reads the weekday field (ports/rp2/machine_rtc.c:86-94, v1.29.0)"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._parse_ntp_reply"
+operator = "core/NumberReplacer"
+original = "raw_s = struct.unpack(\"!I\", msg[40:44])[0]"
+mutated = "raw_s = struct.unpack(\"!I\", msg[40:44])[ -1]"
+reason = "unpack of one I returns a one-element tuple"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._parse_ntp_reply"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "if leap_indicator == _NTP_LI_UNSYNCHRONIZED or stratum == _NTP_STRATUM_INVALID:"
+mutated = "if leap_indicator >= _NTP_LI_UNSYNCHRONIZED or stratum == _NTP_STRATUM_INVALID:"
+reason = "the leap indicator is two bits (& 0x3), so at least 3 is exactly 3, and small ints compare by identity"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._parse_ntp_reply"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if leap_indicator == _NTP_LI_UNSYNCHRONIZED or stratum == _NTP_STRATUM_INVALID:"
+mutated = "if leap_indicator is _NTP_LI_UNSYNCHRONIZED or stratum == _NTP_STRATUM_INVALID:"
+reason = "the leap indicator is two bits (& 0x3), so at least 3 is exactly 3, and small ints compare by identity"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._refresh_loop"
+operator = "core/NumberReplacer"
+original = "if self._sync_age.read() >= _NTP_ASYNC_INTERV * ntp_interv[0] * 3600:"
+mutated = "if self._sync_age.read() >= _NTP_ASYNC_INTERV * ntp_interv[ -1] * 3600:"
+reason = "ntp_interv has exactly one element, checked just above"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._refresh_loop"
+operator = "core/NumberReplacer"
+original = "self._unsynced_wait_s = 0"
+mutated = "self._unsynced_wait_s = 1"
+reason = "the wait grows in steps of 10 s and is compared against 10 or 60 s, both multiples of 10, so a start at 1 reaches each on the same check as 0"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient.cettime"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if time_offs is None or len(time_offs) != _TIME_OFFSET_COUNT:"
+mutated = "if time_offs is None or len(time_offs) is not _TIME_OFFSET_COUNT:"
+reason = "len() and _TIME_OFFSET_COUNT are small ints, which compare by identity"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient.cettime"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "if time_offs is None or len(time_offs) != _TIME_OFFSET_COUNT:"
+mutated = "if time_offs is None or len(time_offs) < _TIME_OFFSET_COUNT:"
+reason = "get_*_values() returns one value per schema entry or None (asy_config_manager.py _get_values, _get_typed_values), so the length is always 2"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient.cettime"
+operator = "core/ReplaceBinaryOperator_Sub_BitXor"
+original = "(year, 3, (31 - (int(5 * year / 4 + 4)) % 7), 1, 0, 0, 0, 0, 0),"
+mutated = "(year, 3, (31 ^ (int(5 * year / 4 + 4)) % 7), 1, 0, 0, 0, 0, 0),"
+reason = "x % 7 is 0..6, whose bits all lie inside 31, so 31 ^ x equals 31 - x"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient.cettime"
+operator = "core/ReplaceBinaryOperator_Sub_BitXor"
+original = "(year, 10, (31 - (int(5 * year / 4 + 1)) % 7), 1, 0, 0, 0, 0, 0),"
+mutated = "(year, 10, (31 ^ (int(5 * year / 4 + 1)) % 7), 1, 0, 0, 0, 0, 0),"
+reason = "x % 7 is 0..6, whose bits all lie inside 31, so 31 ^ x equals 31 - x"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient.cettime"
+operator = "core/NumberReplacer"
+original = "(year, 3, (31 - (int(5 * year / 4 + 4)) % 7), 1, 0, 0, 0, 0, 0),"
+mutated = "(year, 3, (31 - (int(5 * year / 4 + 4)) % 7), 1, 0, 0, 0, 1, 0),"
+reason = "mktime reads only the first six fields on rp2 (extmod/modtime.c:83-96, v1.29.0); the Unix port reads the dst flag, which is moot under TZ=UTC"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient.cettime"
+operator = "core/NumberReplacer"
+original = "(year, 10, (31 - (int(5 * year / 4 + 1)) % 7), 1, 0, 0, 0, 0, 0),"
+mutated = "(year, 10, (31 - (int(5 * year / 4 + 1)) % 7), 1, 0, 0, 0, 0, -1),"
+reason = "mktime reads only the first six fields on rp2 (extmod/modtime.c:83-96, v1.29.0); the Unix port reads the dst flag, which is moot under TZ=UTC"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient.cettime"
+operator = "core/ReplaceBinaryOperator_Div_FloorDiv"
+original = "(year, 10, (31 - (int(5 * year / 4 + 1)) % 7), 1, 0, 0, 0, 0, 0),"
+mutated = "(year, 10, (31 - (int(5 * year // 4 + 1)) % 7), 1, 0, 0, 0, 0, 0),"
+reason = "5 * year is a positive int, so int() of the true quotient plus 1 equals the floor quotient plus 1"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._get_ntp_config"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "if values is None or offs is None or len(values) != _NTP_STR_COUNT or len(offs) != 1:"
+mutated = "if values is None or offs is None or len(values) < _NTP_STR_COUNT or len(offs) != 1:"
+reason = "get_*_values() returns one value per schema entry or None (asy_config_manager.py _get_values, _get_typed_values), so the length is always 2"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._get_ntp_config"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "if values is None or offs is None or len(values) != _NTP_STR_COUNT or len(offs) != 1:"
+mutated = "if values is None or offs is None or len(values) != _NTP_STR_COUNT or len(offs) < 1:"
+reason = "get_int_values() returns one value per schema entry or None, so offs has exactly one"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._get_ntp_config"
+operator = "core/ReplaceOrWithAnd"
+original = "if values is None or offs is None or len(values) != _NTP_STR_COUNT or len(offs) != 1:"
+mutated = "if values is None or offs is None or len(values) != _NTP_STR_COUNT and len(offs) != 1:"
+reason = "both length tests are always false (one value per schema entry), so either joiner gives false"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._handle_ntp_sync_failure"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "self._ntp_retries < _NTP_SYNC_RETRIES"
+mutated = "self._ntp_retries != _NTP_SYNC_RETRIES"
+reason = "_ntp_retries stays in 0..3 (incremented only below 3, else reset to 0), so below 3 is not 3"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient._parse_ntp_reply"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if leap_indicator == _NTP_LI_UNSYNCHRONIZED or stratum == _NTP_STRATUM_INVALID:"
+mutated = "if leap_indicator == _NTP_LI_UNSYNCHRONIZED or stratum is _NTP_STRATUM_INVALID:"
+reason = "stratum is a byte of the reply, a small int, and small ints compare by identity"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient.cettime"
+operator = "core/NumberReplacer"
+original = "(year, 3, (31 - (int(5 * year / 4 + 4)) % 7), 1, 0, 0, 0, 0, 0),"
+mutated = "(year, 3, (31 - (int(5 * year / 4 + 4)) % 7), 1, 0, 0, 1, 0, 0),"
+reason = "mktime reads only the first six fields on rp2 (extmod/modtime.c:83-96, v1.29.0) and on the Unix port (ports/unix/modtime.c:178-185, v1.29.0)"
+
+[[equivalent]]
+module = "src/asy_ntp_client.py"
+function = "NTPClient.cettime"
+operator = "core/NumberReplacer"
+original = "(year, 10, (31 - (int(5 * year / 4 + 1)) % 7), 1, 0, 0, 0, 0, 0),"
+mutated = "(year, 10, (31 - (int(5 * year / 4 + 1)) % 7), 1, 0, 0, -1, 0, 0),"
+reason = "mktime reads only the first six fields on rp2 (extmod/modtime.c:83-96, v1.29.0) and on the Unix port (ports/unix/modtime.c:178-185, v1.29.0)"
+
+[[equivalent]]
+module = "src/asy_webserver_service.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_*"
+original = "RouteHandler = *"
+mutated = "RouteHandler = *"
+reason = "a type alias inside `if TYPE_CHECKING:`, which is False on MicroPython: the line never runs"
+
+[[equivalent]]
+module = "src/asy_webserver_service.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_*"
+original = "ErrorHandler = *"
+mutated = "ErrorHandler = *"
+reason = "a type alias inside `if TYPE_CHECKING:`, which is False on MicroPython: the line never runs"
+
+[[equivalent]]
+module = "src/asy_webserver_service.py"
+function = "_TimeoutStreamProxy.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_*"
+original = "head_refused: list[bool] | None = None,"
+mutated = "head_refused: list[bool] * None = None,"
+reason = "a parameter annotation on a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_webserver_service.py"
+function = "WebserverService.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_*"
+original = "static: StaticSite | None = None,*"
+mutated = "static: StaticSite * None = None,*"
+reason = "a parameter annotation on a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_webserver_service.py"
+function = "_PieceWriter.add"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if len(self._group) == _MAX_PENDING_FRAGMENTS:"
+mutated = "if len(self._group) is _MAX_PENDING_FRAGMENTS:"
+reason = "a list length is a small int, and small ints compare by identity"
+
+[[equivalent]]
+module = "src/asy_webserver_service.py"
+function = "_PieceWriter.add"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "if len(self._group) == _MAX_PENDING_FRAGMENTS:"
+mutated = "if len(self._group) >= _MAX_PENDING_FRAGMENTS:"
+reason = "the group grows by one per add and is joined to one entry at 16, so it never holds more than 16"
+
+[[equivalent]]
+module = "src/asy_webserver_service.py"
+function = "WebserverService._get_settings_flat"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "elif len(values) == 1 and values.get(\"error\") == UNAVAILABLE:*"
+mutated = "elif len(values) <= 1 and values.get(\"error\") == UNAVAILABLE:*"
+reason = "an empty dict has no \"error\" member, so its get() is None, never the marker"
+
+[[equivalent]]
+module = "src/asy_webserver_service.py"
+function = "WebserverService._get_settings_flat"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "elif len(values) == 1 and values.get(\"error\") == UNAVAILABLE:*"
+mutated = "elif len(values) == 1 and values.get(\"error\") >= UNAVAILABLE:*"
+reason = "no src/ schema has a field named error, so a one-member dict holding \"error\" is only the unavailable marker (Part C.6)"
+
+[[equivalent]]
+module = "src/asy_webserver_service.py"
+function = "WebserverService.__init__"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "(app.get if method == \"GET\" else app.put)(path)(getattr(self, handler))"
+mutated = "(app.get if method is \"GET\" else app.put)(path)(getattr(self, handler))"
+reason = "both words are source literals of this module, interned as one qstr, so is agrees with =="
+
+[[equivalent]]
+module = "src/asy_webserver_service.py"
+function = "_TimeoutStreamProxy.awrite"
+operator = "core/ReplaceComparisonOperator_NotEq_Gt"
+original = "if data != b\"\\r\\n\":"
+mutated = "if data > b\"\\r\\n\":"
+reason = "microdot's head writes before the blank line are the status line and header lines, each starting with a letter, above \\r"
+
+[[equivalent]]
+module = "src/asy_webserver_service.py"
+function = "WebserverService._dispatch_notification_led"
+operator = "core/ReplaceComparisonOperator_NotEq_Gt"
+original = "if self._notification_led is None or not isinstance(payload, dict) or len(payload) != len(_LIGHT_CMD_FIELDS):"
+mutated = "if self._notification_led is None or not isinstance(payload, dict) or len(payload) > len(_LIGHT_CMD_FIELDS):"
+reason = "a payload short of a member reads None for it, which every validator refuses: Invalid, not busy, either way"
+
+[[equivalent]]
+module = "src/asy_webserver_service.py"
+function = "_TimeoutStreamProxy._bounded_read"
+operator = "core/NumberReplacer"
+original = "self._peer_gone[0] = True"
+mutated = "self._peer_gone[ -1] = True"
+reason = "a one-element list, so [-1] is [0]: _serve() builds peer_gone as [False]"
+
+[[equivalent]]
+module = "src/asy_webserver_service.py"
+function = "_TimeoutStreamProxy.awrite"
+operator = "core/NumberReplacer"
+original = "*self._peer_gone[0]*"
+mutated = "*self._peer_gone[ -1]*"
+reason = "a one-element list, so [-1] is [0]: _serve() builds peer_gone as [False]"
+
+[[equivalent]]
+module = "src/asy_webserver_service.py"
+function = "_TimeoutStreamProxy._refuse"
+operator = "core/NumberReplacer"
+original = "self._head_refused[0] = True"
+mutated = "self._head_refused[ -1] = True"
+reason = "a one-element list, so [-1] is [0]: [False] or _serve()'s own [False]"
+
+[[equivalent]]
+module = "src/asy_webserver_service.py"
+function = "WebserverService._serve"
+operator = "core/NumberReplacer"
+original = "if head_refused[0]:"
+mutated = "if head_refused[ -1]:"
+reason = "a one-element list, so [-1] is [0], built two lines above as [False]"
+
+[[equivalent]]
+module = "src/asy_webserver_service.py"
+function = "WebserverService._serve"
+operator = "core/NumberReplacer"
+original = "elif peer_gone[0]:"
+mutated = "elif peer_gone[ -1]:"
+reason = "a one-element list, so [-1] is [0], built two lines above as [False]"
+
+[[equivalent]]
+module = "src/asy_webserver_service.py"
+function = "_TimeoutStreamProxy.__init__"
+operator = "core/ReplaceFalseWithTrue"
+original = "self._head_refused = [False] if head_refused is None else head_refused*"
+mutated = "self._head_refused = [True] if head_refused is None else head_refused*"
+reason = "only the writer proxy takes the default, and no one reads a writer's flag: it parses no head"
+
+[[equivalent]]
+module = "src/asy_webserver_service.py"
+function = "_PieceWriter.add_value_yielding"
+operator = "core/NumberReplacer"
+original = "await asyncio.sleep(0)"
+mutated = "await asyncio.sleep( -1)"
+reason = "sleep_ms() clamps a negative delay to 0 (extmod/asyncio/core.py:57, v1.29.0)"
+
+[[equivalent]]
+module = "src/asy_webserver_service.py"
+function = "<module>"
+operator = "core/NumberReplacer"
+original = "_PAUSE_TIME_FIELD: \"cm.FieldSchema\" = (\"PauseTime\", \"int\", 0, 0, _PAUSE_TIME_MAX, None)"
+mutated = "_PAUSE_TIME_FIELD: \"cm.FieldSchema\" = (\"PauseTime\", \"int\", *1, 0, _PAUSE_TIME_MAX, None)"
+reason = "the dispatch-only record's default is never read: checked_int() takes only its bounds (src/asy_config_manager.py:174)"
+
+[[equivalent]]
+module = "src/asy_webserver_service.py"
+function = "WebserverService.__init__"
+operator = "core/NumberReplacer"
+original = "self._chunk_bytes = max(serving.chunk_bytes, 1)*"
+mutated = "self._chunk_bytes = max(serving.chunk_bytes, 2)*"
+reason = "every build passes the shipped 256 (buildgen/codegen.py:624); the floor matters only for a 0, which both refuse"
+
+[[equivalent]]
+module = "src/asy_webserver_service.py"
+function = "WebserverService._serve"
+operator = "core/ReplaceFalseWithTrue"
+original = "counted = False  # this connection still holds its count*"
+mutated = "counted = True  # this connection still holds its count*"
+reason = "nothing before counted = True can raise: an increment of a small int and a read, with no await"
+
+[[equivalent]]
+module = "src/asy_webserver_service.py"
+function = "WebserverService.__init__"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "(app.get if method == \"GET\" else app.put)(path)(getattr(self, handler))"
+mutated = "(app.get if method <= \"GET\" else app.put)(path)(getattr(self, handler))"
+reason = "ROUTES holds only GET and PUT, and PUT sorts after GET, so <= GET is == GET"
+
+[[equivalent]]
+module = "src/asy_webserver_service.py"
+function = "WebserverService._dispatch_notification_led"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if self._notification_led is None or not isinstance(payload, dict) or len(payload) != len(_LIGHT_CMD_FIELDS):"
+mutated = "if self._notification_led is None or not isinstance(payload, dict) or len(payload) is not len(_LIGHT_CMD_FIELDS):"
+reason = "both lengths are small ints, and small ints compare by identity"
+
+[[equivalent]]
+module = "src/asy_webserver_service.py"
+function = "WebserverService._write_errcount_entry"
+operator = "core/NumberReplacer"
+original = "await asyncio.sleep(0)*"
+mutated = "await asyncio.sleep( -1)*"
+reason = "sleep_ms() clamps a negative delay to 0 (extmod/asyncio/core.py:57, v1.29.0)"
+
+[[equivalent]]
+module = "src/asy_notification_service.py"
+function = "NotificationService._auto_now"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "active = self._pause.read() == 0"
+mutated = "active = self._pause.read() <= 0"
+reason = "TickSeconds never goes below 0: restart() clamps at 0 and a count-down floors at 0 (src/asy_base_classes.py:233, 239)"
+
+[[equivalent]]
+module = "src/asy_notification_service.py"
+function = "NotificationService._auto_now"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if active != self._auto_active:"
+mutated = "if active is not self._auto_active:"
+reason = "both are bools, and True and False are singletons"
+
+[[equivalent]]
+module = "src/asy_notification_service.py"
+function = "NotificationService.__init__"
+operator = "core/NumberReplacer"
+original = "max_module_error=0,*"
+mutated = "max_module_error=*"
+reason = "nothing in this service calls _error_check(), the one reader of max_module_error (src/asy_base_classes.py:446)"
+
+[[equivalent]]
+module = "src/asy_notification_service.py"
+function = "NotificationService._check_one"
+operator = "core/NumberReplacer"
+original = "threshold = thresholds[0]*"
+mutated = "threshold = thresholds[ -1]*"
+reason = "one value per schema entry, and the constructor takes a one-field schema per signal, so [-1] is [0]"
+
+[[equivalent]]
+module = "src/asy_notification_service.py"
+function = "NotificationService._monitor_loop"
+operator = "core/NumberReplacer"
+original = "auto_on = cfg_bool[0]"
+mutated = "auto_on = cfg_bool[ -1]"
+reason = "_VAL_BOOL_FIELDS holds one field, so the one-element list's [-1] is [0]"
+
+[[equivalent]]
+module = "src/asy_notification_service.py"
+function = "NotificationService.set_override_led"
+operator = "core/NumberReplacer"
+original = "self._pause.restart(min(max(secs, 0), _MAX_OVERRIDE_TIME))"
+mutated = "self._pause.restart(min(max(secs, -1), _MAX_OVERRIDE_TIME))"
+reason = "TickSeconds.restart() clamps its value at 0 itself (src/asy_base_classes.py:239)"
+
+[[equivalent]]
+module = "src/asy_notification_service.py"
+function = "_LocalTime.*"
+operator = "core/RemoveDecorator"
+original = "*"
+mutated = "*"
+reason = "a Protocol inside `if TYPE_CHECKING:`, which is False on MicroPython: the line never runs"
+
+[[equivalent]]
+module = "src/asy_notification_service.py"
+function = "NotificationService._monitor_loop"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "or len(cfg_int) != len(_VAL_INT_FIELDS)"
+mutated = "or len(cfg_int) < len(_VAL_INT_FIELDS)"
+reason = "get_*_values() returns exactly one value per schema entry or None (the None arms come first), so every length test is false"
+
+[[equivalent]]
+module = "src/asy_notification_service.py"
+function = "NotificationService._monitor_loop"
+operator = "core/ReplaceComparisonOperator_NotEq_Gt"
+original = "or len(cfg_int) != len(_VAL_INT_FIELDS)"
+mutated = "or len(cfg_int) > len(_VAL_INT_FIELDS)"
+reason = "get_*_values() returns exactly one value per schema entry or None (the None arms come first), so every length test is false"
+
+[[equivalent]]
+module = "src/asy_notification_service.py"
+function = "NotificationService._monitor_loop"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "or len(cfg_int) != len(_VAL_INT_FIELDS)"
+mutated = "or len(cfg_int) is not len(_VAL_INT_FIELDS)"
+reason = "get_*_values() returns exactly one value per schema entry or None (the None arms come first), so every length test is false; small ints compare by identity"
+
+[[equivalent]]
+module = "src/asy_notification_service.py"
+function = "NotificationService._monitor_loop"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "or len(cfg_float) != len(_VAL_FLOAT_FIELDS)"
+mutated = "or len(cfg_float) < len(_VAL_FLOAT_FIELDS)"
+reason = "get_*_values() returns exactly one value per schema entry or None (the None arms come first), so every length test is false"
+
+[[equivalent]]
+module = "src/asy_notification_service.py"
+function = "NotificationService._monitor_loop"
+operator = "core/ReplaceComparisonOperator_NotEq_Gt"
+original = "or len(cfg_float) != len(_VAL_FLOAT_FIELDS)"
+mutated = "or len(cfg_float) > len(_VAL_FLOAT_FIELDS)"
+reason = "get_*_values() returns exactly one value per schema entry or None (the None arms come first), so every length test is false"
+
+[[equivalent]]
+module = "src/asy_notification_service.py"
+function = "NotificationService._monitor_loop"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "or len(cfg_float) != len(_VAL_FLOAT_FIELDS)"
+mutated = "or len(cfg_float) is not len(_VAL_FLOAT_FIELDS)"
+reason = "get_*_values() returns exactly one value per schema entry or None (the None arms come first), so every length test is false; small ints compare by identity"
+
+[[equivalent]]
+module = "src/asy_notification_service.py"
+function = "NotificationService._monitor_loop"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "or len(cfg_bool) != 1"
+mutated = "or len(cfg_bool) < 1"
+reason = "get_*_values() returns exactly one value per schema entry or None (the None arms come first), so every length test is false"
+
+[[equivalent]]
+module = "src/asy_notification_service.py"
+function = "NotificationService._monitor_loop"
+operator = "core/ReplaceComparisonOperator_NotEq_Gt"
+original = "or len(cfg_bool) != 1"
+mutated = "or len(cfg_bool) > 1"
+reason = "get_*_values() returns exactly one value per schema entry or None (the None arms come first), so every length test is false"
+
+[[equivalent]]
+module = "src/asy_notification_service.py"
+function = "NotificationService._monitor_loop"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "or len(cfg_bool) != 1"
+mutated = "or len(cfg_bool) is not 1"
+reason = "get_*_values() returns exactly one value per schema entry or None (the None arms come first), so every length test is false; small ints compare by identity"
+
+[[equivalent]]
+module = "src/asy_notification_service.py"
+function = "NotificationService._monitor_loop"
+operator = "core/ReplaceOrWithAnd"
+original = "or len(cfg_float) != len(_VAL_FLOAT_FIELDS)"
+mutated = "and len(cfg_float) != len(_VAL_FLOAT_FIELDS)"
+reason = "the None arms come first and get_*_values() returns one value per schema entry, so both length tests are false either way"
+
+[[equivalent]]
+module = "src/asy_notification_service.py"
+function = "NotificationService._monitor_loop"
+operator = "core/ReplaceOrWithAnd"
+original = "or len(cfg_bool) != 1"
+mutated = "and len(cfg_bool) != 1"
+reason = "the None arms come first and get_*_values() returns one value per schema entry, so both length tests are false either way"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "_country_ok"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "return len(value) == _COUNTRY_CODE_LEN and all(\"A\" <= ch <= \"Z\" for ch in value)"
+mutated = "return len(value) >= _COUNTRY_CODE_LEN and all(\"A\" <= ch <= \"Z\" for ch in value)"
+reason = "the one caller, _radio_value_ok(), reaches it only once the schema's own 2..2 character bounds hold, so the length is exactly 2"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "_country_ok"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "return len(value) == _COUNTRY_CODE_LEN and all(\"A\" <= ch <= \"Z\" for ch in value)"
+mutated = "return len(value) is _COUNTRY_CODE_LEN and all(\"A\" <= ch <= \"Z\" for ch in value)"
+reason = "small ints compare by identity in MicroPython"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "_radio_value_ok"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if field[0] == name_cfg(_VAL_COUNTRY):"
+mutated = "if field[0] is name_cfg(_VAL_COUNTRY):"
+reason = "both sides are the one interned qstr of the module's own \"Country\" literal: _with_default() rebuilds a schema around the same name object"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "_with_default"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "if kind != \"str\" or not (low <= len(value) <= high) or not _radio_value_ok(schema[0], value):"
+mutated = "if kind < \"str\" or not (low <= len(value) <= high) or not _radio_value_ok(schema[0], value):"
+reason = "ConfigManager's kinds are int, float, str and bool, and every one but str sorts before \"str\""
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._led_toggle"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if self._led is not None and self._conn_phase != _PHASE_SILENT:  # dark while silent, see _led_on()"
+mutated = "if self._led is not None and self._conn_phase is not _PHASE_SILENT:  # dark while silent, see _led_on()"
+reason = "small ints compare by identity in MicroPython"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._poll_sta_connect_status"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "elif status == network.STAT_CONNECTING:"
+mutated = "elif status is network.STAT_CONNECTING:"
+reason = "small ints compare by identity in MicroPython"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._read_wifi_led_cfg"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "if wifi_led is None or len(wifi_led) != 1:"
+mutated = "if wifi_led is None or len(wifi_led) < 1:"
+reason = "get_bool_values() returns exactly one value per schema entry or None, and _VAL_LED_WIFI_ON holds one entry"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._update_wifi_snapshot"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if self._conn_phase == _PHASE_DEACTIVATED:  # no radio in use: nothing to read"
+mutated = "if self._conn_phase is _PHASE_DEACTIVATED:  # no radio in use: nothing to read"
+reason = "small ints compare by identity in MicroPython"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._uptime_loop"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if self._conn_phase == _PHASE_DEACTIVATED:"
+mutated = "if self._conn_phase is _PHASE_DEACTIVATED:"
+reason = "small ints compare by identity in MicroPython"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._switch_wlan_mode"
+operator = "core/NumberReplacer"
+original = "self._wifi_uptime.restart(0)"
+mutated = "self._wifi_uptime.restart( -1)"
+reason = "TickSeconds.restart() clamps a negative value to 0 (asy_base_classes.py:239)"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "_radio_value_ok"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if field[0] == name_cfg(_VAL_HOSTNAME):"
+mutated = "if field[0] is name_cfg(_VAL_HOSTNAME):"
+reason = "both sides are the one interned qstr of the module's own \"Hostname\" literal: _with_default() rebuilds a schema around the same name object"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._apply_initial_led_config"
+operator = "core/NumberReplacer"
+original = "await self.set_wifi_led(status=_VAL_LED_WIFI_ON[0][2])"
+mutated = "await self.set_wifi_led(status=_VAL_LED_WIFI_ON[ -1][2])"
+reason = "_VAL_LED_WIFI_ON holds one entry, so index 0 and -1 name the same tuple"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._apply_initial_led_config"
+operator = "core/NumberReplacer"
+original = "await self.set_wifi_led(status=_VAL_LED_WIFI_ON[0][2])"
+mutated = "await self.set_wifi_led(status=_VAL_LED_WIFI_ON[0][ 1])"
+reason = "index 1 is the kind \"bool\", a truthy str, and the default it replaces is True; set_wifi_led() only tests the value's truth"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._connect_loop"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if self._conn_phase == _PHASE_DEACTIVATED:"
+mutated = "if self._conn_phase is _PHASE_DEACTIVATED:"
+reason = "small ints compare by identity in MicroPython"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._led_on"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if self._led is not None and self._conn_phase != _PHASE_SILENT:"
+mutated = "if self._led is not None and self._conn_phase is not _PHASE_SILENT:"
+reason = "small ints compare by identity in MicroPython"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._on_sta_disconnected"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "retry_due = self._conn_phase == _PHASE_STA_ESTABLISHED"
+mutated = "retry_due = self._conn_phase is _PHASE_STA_ESTABLISHED"
+reason = "small ints compare by identity in MicroPython"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._poll_sta_connect_status"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if status == network.STAT_IDLE:"
+mutated = "if status is network.STAT_IDLE:"
+reason = "small ints compare by identity in MicroPython"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._poll_sta_connect_status"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "elif status == _STAT_JOINED_NO_IP:"
+mutated = "elif status is _STAT_JOINED_NO_IP:"
+reason = "small ints compare by identity in MicroPython"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._poll_sta_connect_status"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "elif status == network.STAT_CONNECT_FAIL:"
+mutated = "elif status is network.STAT_CONNECT_FAIL:"
+reason = "small ints compare by identity in MicroPython"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._recover_device"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if self._conn_phase == _PHASE_DEACTIVATED:"
+mutated = "if self._conn_phase is _PHASE_DEACTIVATED:"
+reason = "small ints compare by identity in MicroPython"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._run_silent_mode"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if self._conn_phase == _PHASE_STA_ESTABLISHED:  # a link ends the period: a later loss takes the 60 s retry"
+mutated = "if self._conn_phase is _PHASE_STA_ESTABLISHED:  # a link ends the period: a later loss takes the 60 s retry"
+reason = "small ints compare by identity in MicroPython"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._update_wifi_snapshot"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "if len(ifcfg) == _IFCONFIG_FIELDS:"
+mutated = "if len(ifcfg) >= _IFCONFIG_FIELDS:"
+reason = "WLAN.ifconfig() always returns a 4-tuple (extmod/network_lwip.c:80, v1.29.0)"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._update_wifi_snapshot"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if len(ifcfg) == _IFCONFIG_FIELDS:"
+mutated = "if len(ifcfg) <= _IFCONFIG_FIELDS:"
+reason = "WLAN.ifconfig() always returns a 4-tuple (extmod/network_lwip.c:80, v1.29.0)"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._uptime_loop"
+operator = "core/NumberReplacer"
+original = "self._wifi_uptime.restart(0)"
+mutated = "self._wifi_uptime.restart( -1)"
+reason = "TickSeconds.restart() clamps a negative value to 0 (asy_base_classes.py:239)"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "_country_ok"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "return len(value) == _COUNTRY_CODE_LEN and all(\"A\" <= ch <= \"Z\" for ch in value)"
+mutated = "return len(value) <= _COUNTRY_CODE_LEN and all(\"A\" <= ch <= \"Z\" for ch in value)"
+reason = "the one caller, _radio_value_ok(), reaches it only once the schema's own 2..2 character bounds hold, so the length is exactly 2"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._on_sta_disconnected"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "elif self._conn_phase != _PHASE_SILENT:  # silent: one attempt per period, never a streak"
+mutated = "elif self._conn_phase is not _PHASE_SILENT:  # silent: one attempt per period, never a streak"
+reason = "small ints compare by identity in MicroPython"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._run_led_pattern"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if self._conn_phase == _PHASE_SILENT:"
+mutated = "if self._conn_phase is _PHASE_SILENT:"
+reason = "small ints compare by identity in MicroPython"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._switch_wlan_mode"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "self._ap_selected = mode == network.AP_IF"
+mutated = "self._ap_selected = mode is network.AP_IF"
+reason = "small ints compare by identity in MicroPython"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._uptime_loop"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "connected = status == network.STAT_GOT_IP"
+mutated = "connected = status is network.STAT_GOT_IP"
+reason = "small ints compare by identity in MicroPython"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._poll_sta_connect_status"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "elif status == network.STAT_GOT_IP:"
+mutated = "elif status is network.STAT_GOT_IP:"
+reason = "small ints compare by identity in MicroPython"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._update_wifi_snapshot"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if len(ifcfg) == _IFCONFIG_FIELDS:"
+mutated = "if len(ifcfg) is _IFCONFIG_FIELDS:"
+reason = "small ints compare by identity in MicroPython"
+
 # ---- drivers lane ----
