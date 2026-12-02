@@ -1859,7 +1859,7 @@ module = "src/asy_scd30_driver.py"
 function = "SCD30_Reader.__init__"
 operator = "core/NumberReplacer"
 original = "max_module_error: int = 5,"
-mutated = "max_module_error: int = 4,"
+mutated = "max_module_error: int = ?,"
 reason = "buildgen passes max_module_error to every SCD30_Reader it builds (codegen.py, _MAX_MODULE_ERROR): the default is never used"
 
 [[equivalent]]

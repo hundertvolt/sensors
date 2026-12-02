@@ -342,7 +342,8 @@ def test_read_measurement_data_matches_datasheet_worked_example() -> None:
         ),
     )
     run(scd.read_measurement())
-    assert len(i2c.log[-1][2]) == 18  # six words of two bytes and a CRC each  # type: ignore[misc]
+    entry = i2c.log[-1]
+    assert entry[0] == "readfrom_into" and len(entry[2]) == 18  # six words of two bytes and a CRC each
     assert abs((scd._co2 or 0) - 439.09) < 0.01
     assert abs((scd._temperature or 0) - 27.2) < 0.05
     assert abs((scd._relative_humidity or 0) - 48.8) < 0.05
@@ -436,7 +437,8 @@ def test_get_temperature_offset_matches_datasheet_example() -> None:
     scd, i2c = _make_scd()
     i2c.read_queue.append(bytes([0x01, 0xF4, 0x33]))
     assert run(scd.get_temperature_offset()) == 5.0
-    assert len(i2c.log[-1][2]) == 3  # one word and its CRC  # type: ignore[misc]
+    entry = i2c.log[-1]
+    assert entry[0] == "readfrom_into" and len(entry[2]) == 3  # one word and its CRC
     i2c.read_queue.append(register_frame(150))
     assert run(scd.get_temperature_offset()) == 1.5
 
@@ -692,10 +694,10 @@ def test_the_reader_logs_an_out_of_range_frame_as_a_failed_read_and_stores_nothi
 
 def test_the_temperature_gate_applies_the_cached_offset() -> None:
     # The chip reports its reading minus the offset (Interface Description 1.4.7): with 10 degC cached, a
-    # decoded -45 degC is a sensor reading of -35 degC (in range), a decoded -51 degC one of -41 degC; 60 and -50 degC are 70 and -40 exactly.
-    for reported, accepted in ((-45.0, True), (-51.0, False), (60.0, True), (-50.0, True)):
+    # decoded -45 degC is a sensor reading of -35 degC (in range), a decoded -51 degC one of -41 degC; 60 and -50 degC are 70 and -40 exactly; 10.50 degC lifts 60 to 70.5.
+    for ticks, reported, accepted in ((1000, -45.0, True), (1000, -51.0, False), (1000, 60.0, True), (1000, -50.0, True), (1050, 60.0, False)):
         scd, i2c = _make_scd()
-        scd._temp_offset_ticks = 1000
+        scd._temp_offset_ticks = ticks
         i2c.read_queue.append(register_frame(1))
         i2c.read_queue.append(data_frame(400.0, reported, 50.0))
         try:
