@@ -5065,6 +5065,1118 @@ original = "return reg_addr.to_bytes(bits // 8, \"big\")"
 mutated = "return reg_addr.to_bytes(bits // 7, \"big\")"
 reason = "bits is a multiple of 8 from 0 to 32 here, and for each bits // 7 equals bits // 8"
 
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray | memoryview], None], Callable[[bytearray | memoryview], None]]"
+mutated = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes + bytearray | memoryview], None], Callable[[bytearray | memoryview], None]]"
+reason = "Wiring sits under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray | memoryview], None], Callable[[bytearray | memoryview], None]]"
+mutated = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray + memoryview], None], Callable[[bytearray | memoryview], None]]"
+reason = "Wiring sits under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray | memoryview], None], Callable[[bytearray | memoryview], None]]"
+mutated = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray | memoryview], None], Callable[[bytearray + memoryview], None]]"
+reason = "Wiring sits under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPI.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes + bytearray | memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPI.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes | bytearray + memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPI.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "buffer_in: bytearray | memoryview,"
+mutated = "buffer_in: bytearray + memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.__aexit__"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "exc_type: type[BaseException] | None,"
+mutated = "exc_type: type[BaseException] + None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.__aexit__"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "exc_val: BaseException | None,"
+mutated = "exc_val: BaseException + None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes + bytearray | memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes | bytearray + memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "buffer_in: bytearray | memoryview,"
+mutated = "buffer_in: bytearray + memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto_sync"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes | bytearray + memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto_sync"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "buffer_in: bytearray | memoryview,"
+mutated = "buffer_in: bytearray + memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray | memoryview], None], Callable[[bytearray | memoryview], None]]"
+mutated = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes - bytearray | memoryview], None], Callable[[bytearray | memoryview], None]]"
+reason = "Wiring sits under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray | memoryview], None], Callable[[bytearray | memoryview], None]]"
+mutated = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray - memoryview], None], Callable[[bytearray | memoryview], None]]"
+reason = "Wiring sits under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray | memoryview], None], Callable[[bytearray | memoryview], None]]"
+mutated = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray | memoryview], None], Callable[[bytearray - memoryview], None]]"
+reason = "Wiring sits under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPI.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes - bytearray | memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPI.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes | bytearray - memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPI.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "buffer_in: bytearray | memoryview,"
+mutated = "buffer_in: bytearray - memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.__aexit__"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "exc_type: type[BaseException] | None,"
+mutated = "exc_type: type[BaseException] - None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.__aexit__"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "exc_val: BaseException | None,"
+mutated = "exc_val: BaseException - None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes - bytearray | memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes | bytearray - memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "buffer_in: bytearray | memoryview,"
+mutated = "buffer_in: bytearray - memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto_sync"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes - bytearray | memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto_sync"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes | bytearray - memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto_sync"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "buffer_in: bytearray | memoryview,"
+mutated = "buffer_in: bytearray - memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray | memoryview], None], Callable[[bytearray | memoryview], None]]"
+mutated = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes * bytearray | memoryview], None], Callable[[bytearray | memoryview], None]]"
+reason = "Wiring sits under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray | memoryview], None], Callable[[bytearray | memoryview], None]]"
+mutated = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray * memoryview], None], Callable[[bytearray | memoryview], None]]"
+reason = "Wiring sits under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray | memoryview], None], Callable[[bytearray | memoryview], None]]"
+mutated = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray | memoryview], None], Callable[[bytearray * memoryview], None]]"
+reason = "Wiring sits under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPI.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes * bytearray | memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPI.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes | bytearray * memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.__aexit__"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "exc_type: type[BaseException] | None,"
+mutated = "exc_type: type[BaseException] * None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.__aexit__"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "exc_val: BaseException | None,"
+mutated = "exc_val: BaseException * None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes * bytearray | memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes | bytearray * memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "buffer_in: bytearray | memoryview,"
+mutated = "buffer_in: bytearray * memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto_sync"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes * bytearray | memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto_sync"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes | bytearray * memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto_sync"
+operator = "core/ReplaceBinaryOperator_BitOr_Mul"
+original = "buffer_in: bytearray | memoryview,"
+mutated = "buffer_in: bytearray * memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray | memoryview], None], Callable[[bytearray | memoryview], None]]"
+mutated = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray / memoryview], None], Callable[[bytearray | memoryview], None]]"
+reason = "Wiring sits under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray | memoryview], None], Callable[[bytearray | memoryview], None]]"
+mutated = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray | memoryview], None], Callable[[bytearray / memoryview], None]]"
+reason = "Wiring sits under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPI.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes / bytearray | memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPI.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes | bytearray / memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPI.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "buffer_in: bytearray | memoryview,"
+mutated = "buffer_in: bytearray / memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.__aexit__"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "exc_type: type[BaseException] | None,"
+mutated = "exc_type: type[BaseException] / None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.__aexit__"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "exc_val: BaseException | None,"
+mutated = "exc_val: BaseException / None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes / bytearray | memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes | bytearray / memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "buffer_in: bytearray | memoryview,"
+mutated = "buffer_in: bytearray / memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto_sync"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes / bytearray | memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto_sync"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes | bytearray / memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto_sync"
+operator = "core/ReplaceBinaryOperator_BitOr_Div"
+original = "buffer_in: bytearray | memoryview,"
+mutated = "buffer_in: bytearray / memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray | memoryview], None], Callable[[bytearray | memoryview], None]]"
+mutated = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes // bytearray | memoryview], None], Callable[[bytearray | memoryview], None]]"
+reason = "Wiring sits under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray | memoryview], None], Callable[[bytearray | memoryview], None]]"
+mutated = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray // memoryview], None], Callable[[bytearray | memoryview], None]]"
+reason = "Wiring sits under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray | memoryview], None], Callable[[bytearray | memoryview], None]]"
+mutated = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray | memoryview], None], Callable[[bytearray // memoryview], None]]"
+reason = "Wiring sits under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPI.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes // bytearray | memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPI.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes | bytearray // memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPI.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "buffer_in: bytearray | memoryview,"
+mutated = "buffer_in: bytearray // memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.__aexit__"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "exc_type: type[BaseException] | None,"
+mutated = "exc_type: type[BaseException] // None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.__aexit__"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "exc_val: BaseException | None,"
+mutated = "exc_val: BaseException // None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes // bytearray | memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes | bytearray // memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "buffer_in: bytearray | memoryview,"
+mutated = "buffer_in: bytearray // memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto_sync"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes // bytearray | memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto_sync"
+operator = "core/ReplaceBinaryOperator_BitOr_FloorDiv"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes | bytearray // memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray | memoryview], None], Callable[[bytearray | memoryview], None]]"
+mutated = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes % bytearray | memoryview], None], Callable[[bytearray | memoryview], None]]"
+reason = "Wiring sits under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray | memoryview], None], Callable[[bytearray | memoryview], None]]"
+mutated = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray % memoryview], None], Callable[[bytearray | memoryview], None]]"
+reason = "Wiring sits under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray | memoryview], None], Callable[[bytearray | memoryview], None]]"
+mutated = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray | memoryview], None], Callable[[bytearray % memoryview], None]]"
+reason = "Wiring sits under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPI.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes % bytearray | memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPI.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "buffer_in: bytearray | memoryview,"
+mutated = "buffer_in: bytearray % memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.__aexit__"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "exc_type: type[BaseException] | None,"
+mutated = "exc_type: type[BaseException] % None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.__aexit__"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "exc_val: BaseException | None,"
+mutated = "exc_val: BaseException % None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes % bytearray | memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "buffer_in: bytearray | memoryview,"
+mutated = "buffer_in: bytearray % memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto_sync"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes | bytearray % memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto_sync"
+operator = "core/ReplaceBinaryOperator_BitOr_Mod"
+original = "buffer_in: bytearray | memoryview,"
+mutated = "buffer_in: bytearray % memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray | memoryview], None], Callable[[bytearray | memoryview], None]]"
+mutated = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes ** bytearray | memoryview], None], Callable[[bytearray | memoryview], None]]"
+reason = "Wiring sits under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray | memoryview], None], Callable[[bytearray | memoryview], None]]"
+mutated = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray | memoryview], None], Callable[[bytearray ** memoryview], None]]"
+reason = "Wiring sits under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPI.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes ** bytearray | memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPI.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes | bytearray ** memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPI.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "buffer_in: bytearray | memoryview,"
+mutated = "buffer_in: bytearray ** memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.__aexit__"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "exc_type: type[BaseException] | None,"
+mutated = "exc_type: type[BaseException] ** None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.__aexit__"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "exc_val: BaseException | None,"
+mutated = "exc_val: BaseException ** None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes ** bytearray | memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes | bytearray ** memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "buffer_in: bytearray | memoryview,"
+mutated = "buffer_in: bytearray ** memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto_sync"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes ** bytearray | memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto_sync"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes | bytearray ** memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto_sync"
+operator = "core/ReplaceBinaryOperator_BitOr_Pow"
+original = "buffer_in: bytearray | memoryview,"
+mutated = "buffer_in: bytearray ** memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray | memoryview], None], Callable[[bytearray | memoryview], None]]"
+mutated = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes >> bytearray | memoryview], None], Callable[[bytearray | memoryview], None]]"
+reason = "Wiring sits under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray | memoryview], None], Callable[[bytearray | memoryview], None]]"
+mutated = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray >> memoryview], None], Callable[[bytearray | memoryview], None]]"
+reason = "Wiring sits under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray | memoryview], None], Callable[[bytearray | memoryview], None]]"
+mutated = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray | memoryview], None], Callable[[bytearray >> memoryview], None]]"
+reason = "Wiring sits under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPI.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes >> bytearray | memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPI.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes | bytearray >> memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPI.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "buffer_in: bytearray | memoryview,"
+mutated = "buffer_in: bytearray >> memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.__aexit__"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "exc_type: type[BaseException] | None,"
+mutated = "exc_type: type[BaseException] >> None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.__aexit__"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "exc_val: BaseException | None,"
+mutated = "exc_val: BaseException >> None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes >> bytearray | memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "buffer_in: bytearray | memoryview,"
+mutated = "buffer_in: bytearray >> memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto_sync"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes >> bytearray | memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto_sync"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes | bytearray >> memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto_sync"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "buffer_in: bytearray | memoryview,"
+mutated = "buffer_in: bytearray >> memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray | memoryview], None], Callable[[bytearray | memoryview], None]]"
+mutated = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray << memoryview], None], Callable[[bytearray | memoryview], None]]"
+reason = "Wiring sits under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray | memoryview], None], Callable[[bytearray | memoryview], None]]"
+mutated = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray | memoryview], None], Callable[[bytearray << memoryview], None]]"
+reason = "Wiring sits under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPI.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes << bytearray | memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPI.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes | bytearray << memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.__aexit__"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "exc_type: type[BaseException] | None,"
+mutated = "exc_type: type[BaseException] << None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.__aexit__"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "exc_val: BaseException | None,"
+mutated = "exc_val: BaseException << None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes << bytearray | memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes | bytearray << memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "buffer_in: bytearray | memoryview,"
+mutated = "buffer_in: bytearray << memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto_sync"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes << bytearray | memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto_sync"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes | bytearray << memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto_sync"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "buffer_in: bytearray | memoryview,"
+mutated = "buffer_in: bytearray << memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray | memoryview], None], Callable[[bytearray | memoryview], None]]"
+mutated = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes & bytearray | memoryview], None], Callable[[bytearray | memoryview], None]]"
+reason = "Wiring sits under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray | memoryview], None], Callable[[bytearray | memoryview], None]]"
+mutated = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray & memoryview], None], Callable[[bytearray | memoryview], None]]"
+reason = "Wiring sits under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray | memoryview], None], Callable[[bytearray | memoryview], None]]"
+mutated = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray | memoryview], None], Callable[[bytearray & memoryview], None]]"
+reason = "Wiring sits under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPI.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes & bytearray | memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPI.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes | bytearray & memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPI.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "buffer_in: bytearray | memoryview,"
+mutated = "buffer_in: bytearray & memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.__aexit__"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "exc_type: type[BaseException] | None,"
+mutated = "exc_type: type[BaseException] & None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.__aexit__"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "exc_val: BaseException | None,"
+mutated = "exc_val: BaseException & None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes & bytearray | memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes | bytearray & memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "buffer_in: bytearray | memoryview,"
+mutated = "buffer_in: bytearray & memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto_sync"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes & bytearray | memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto_sync"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes | bytearray & memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto_sync"
+operator = "core/ReplaceBinaryOperator_BitOr_BitAnd"
+original = "buffer_in: bytearray | memoryview,"
+mutated = "buffer_in: bytearray & memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray | memoryview], None], Callable[[bytearray | memoryview], None]]"
+mutated = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes ^ bytearray | memoryview], None], Callable[[bytearray | memoryview], None]]"
+reason = "Wiring sits under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray | memoryview], None], Callable[[bytearray | memoryview], None]]"
+mutated = "Wiring = tuple[Callable[[bool], object], bool, Callable[[bytes | bytearray ^ memoryview], None], Callable[[bytearray | memoryview], None]]"
+reason = "Wiring sits under if TYPE_CHECKING, which is False on MicroPython (typing does not import), so the line never runs"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPI.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes | bytearray ^ memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPI.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "buffer_in: bytearray | memoryview,"
+mutated = "buffer_in: bytearray ^ memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.__aexit__"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "exc_type: type[BaseException] | None,"
+mutated = "exc_type: type[BaseException] ^ None,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes ^ bytearray | memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes | bytearray ^ memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "buffer_in: bytearray | memoryview,"
+mutated = "buffer_in: bytearray ^ memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto_sync"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "buffer_out: bytes | bytearray | memoryview,"
+mutated = "buffer_out: bytes | bytearray ^ memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
+[[equivalent]]
+module = "src/asy_spi_driver.py"
+function = "SPIDevice.write_readinto_sync"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "buffer_in: bytearray | memoryview,"
+mutated = "buffer_in: bytearray ^ memoryview,"
+reason = "a parameter annotation is never evaluated (py/compile.c, checked on the Unix port)"
+
 # ---- network lane ----
 
 [[equivalent]]
