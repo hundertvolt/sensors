@@ -8523,4 +8523,58 @@ mutated = "@dataclass(frozen=False)"
 before = "@dataclass(frozen="
 reason = "nothing hashes a RequiresTag or assigns to one, so a mutable dataclass behaves the same"
 
+[[equivalent]]
+module = "buildgen/graph.py"
+function = "build_construction_order"
+operator = "core/ReplaceBinaryOperator_Add_LShift"
+original = "priority.update({spec.key: len(_FIXED_INFRA_ORDER) + spec.order_index for spec in model.instances.values()})"
+mutated = "priority.update({spec.key: len(_FIXED_INFRA_ORDER) << spec.order_index for spec in model.instances.values()})"
+before = "priority.update({spec.key: len(_FIXED_INFRA_ORDER)"
+reason = "3 << i grows strictly with i and stays above the infra priorities 0..2, and priorities are only compared, so the order is the same"
+
+[[equivalent]]
+module = "buildgen/graph.py"
+function = "_urgency.visit"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "best = min(best, visit(d, path | {n}))"
+mutated = "best = min(best, visit(d, path ^ {n}))"
+before = "best = min(best, visit(d, path"
+reason = "n is never in path: the top call passes an empty set and every recursion adds the node it visits, which was not in path"
+
+[[equivalent]]
+module = "buildgen/graph.py"
+function = "build_construction_order"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "ready = sorted((n for n in nodes if in_degree[n] == 0), key=sort_key)"
+mutated = "ready = sorted((n for n in nodes if in_degree[n] <= 0), key=sort_key)"
+before = "ready = sorted((n for n in nodes if in_degree[n]"
+reason = "an in-degree is a set's length, never negative"
+
+[[equivalent]]
+module = "buildgen/graph.py"
+function = "build_construction_order"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if in_degree[dep] == 0:"
+mutated = "if in_degree[dep] <= 0:"
+before = "if in_degree[dep]"
+reason = "an in-degree only falls to 0, one edge at a time, never below"
+
+[[equivalent]]
+module = "buildgen/graph.py"
+function = "build_construction_order"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "if len(order) != len(nodes):"
+mutated = "if len(order) < len(nodes):"
+before = "if len(order)"
+reason = "order holds each node at most once, so it is never longer than nodes"
+
+[[equivalent]]
+module = "buildgen/graph.py"
+function = "build_construction_order"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if len(order) != len(nodes):"
+mutated = "if len(order) is not len(nodes):"
+before = "if len(order)"
+reason = "node counts are small ints, which CPython caches"
+
 # ---- drivers lane ----
