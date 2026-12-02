@@ -8505,4 +8505,22 @@ mutated = "if initiator_bus is None and responder_bus is None:"
 before = "if initiator_bus is None"
 reason = "build_model refuses a device with links unless exactly one initiator and one responder exist, so both buses are set or neither"
 
+[[equivalent]]
+module = "buildgen/requires_tag.py"
+function = "<module>"
+operator = "core/AddNot"
+original = "if TYPE_CHECKING:"
+mutated = "if not TYPE_CHECKING:"
+before = "if"
+reason = "the block imports buildgen.model's TomlDoc alias; model imports this module only under TYPE_CHECKING, so a run-time import succeeds, and annotations name it as a string"
+
+[[equivalent]]
+module = "buildgen/requires_tag.py"
+function = "RequiresTag"
+operator = "core/ReplaceTrueWithFalse"
+original = "@dataclass(frozen=True)"
+mutated = "@dataclass(frozen=False)"
+before = "@dataclass(frozen="
+reason = "nothing hashes a RequiresTag or assigns to one, so a mutable dataclass behaves the same"
+
 # ---- drivers lane ----
