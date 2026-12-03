@@ -2918,6 +2918,300 @@ def test_a_listener_whose_callbacks_were_cleared_refuses_instead_of_dispatching(
     assert persisted(pair.responder) == [_e("BAD_ARG")], persisted(pair.responder)
 
 
+@_on_poll_rounds
+def test_a_refused_train_logs_the_size_its_chunks_declare() -> None:
+    # Three data chunks declare 3 x payload_size: the figure each refusal hands the error history, cap and
+    # size-mismatch alike, on both ends; four CHUNKS keep every operator swap off the true figure.
+    over = bytes(2 * PAYLOAD_SIZE + 1)
+    pair = _cap_pair("initiator", over, debug=ERROR_LEVEL)
+    with record_prints(pair.initiator.pr) as rec:
+        assert run(pair.with_listener(pair.initiator.uart_get(0x25), listener_may_stall=True)) is None
+    assert f"answer declares {3 * PAYLOAD_SIZE} bytes, the cap is {2 * PAYLOAD_SIZE}" in rec.text(), rec.text()
+    pair = _cap_pair("responder", debug=ERROR_LEVEL)
+    with record_prints(pair.responder.pr) as rec:
+        assert _set_with_listener(pair, 0x23, over)[0] is False
+    assert f"train declares {3 * PAYLOAD_SIZE} bytes, the cap is {2 * PAYLOAD_SIZE}" in rec.text(), rec.text()
+    full = bytes(3 * PAYLOAD_SIZE)
+    pair = run(build_pair(timeout=_SHORT_REPLY_TIMEOUT_MS, get_callback=echo_get(full), set_callback=accept_set(), debug=ERROR_LEVEL))
+    with record_prints(pair.initiator.pr) as rec:
+        assert run(pair.with_listener(pair.initiator.uart_get(1, exp_size=len(full) + 1), listener_may_stall=True)) is None
+    assert f"expected {len(full) + 1} bytes, the train can carry at most {len(full)}" in rec.text(), rec.text()
+    pair = run(build_pair(timeout=_SHORT_REPLY_TIMEOUT_MS, get_callback=echo_get(b""), set_callback=accept_set(len(full) + 1), debug=ERROR_LEVEL))
+    with record_prints(pair.responder.pr) as rec:
+        assert _set_with_listener(pair, 1, full)[0] is False
+    assert f"expected {len(full) + 1} bytes, train can carry at most {len(full)}" in rec.text(), rec.text()
+
+
+def test_a_set_callback_size_is_bounded_by_the_largest_train_exactly() -> None:
+    # -1 is the don't-care size and (CHUNKS_MAX - 1) x payload_size the largest any train declares: one past either
+    # end is the callback's fault, while the largest itself only fails this short train's own size check.
+    largest = (_const("_CHUNKS_MAX") - 1) * PAYLOAD_SIZE
+    for exp_size, sent, errnos in ((-1, True, []), (-2, False, [_e("CALLBACK")]), (largest, False, [_e("UART_SIZE_MISMATCH")]), (largest + 1, False, [_e("CALLBACK")])):
+        pair = run(build_pair(timeout=_SHORT_REPLY_TIMEOUT_MS, get_callback=echo_get(b""), set_callback=accept_set(exp_size)))
+        assert _set_with_listener(pair, 1, b"ab")[0] is sent, exp_size
+        assert persisted(pair.responder) == errnos, (exp_size, persisted(pair.responder))
+
+
+def _floor_comm(payload_size: int, *, crc: "CRC16 | None" = None, baudrate: int = 115200, poll: int = 2, idle: int = 2, timeout: int = 1000, rxbuf: int = 4096) -> UARTComm:
+    # One link on its own bus, every receive parameter explicit, for the construction floors (J.6).
+    DMA.reset_registry()
+    bus = UART(0, tx_pin=0, rx_pin=1, baudrate=baudrate, poll_wait_ms=poll, poll_idle_ms=idle, rxbuf=rxbuf, rx_ring=8192, crc=crc)
+    bus.poller = LinkPoller(bus._uart)  # type: ignore[arg-type, assignment]  # never a real select.poll()
+    return UARTComm(bus, ROLE_INITIATOR, limits=transfer_limits(payload_size=payload_size, timeout=timeout))
+
+
+def test_the_receive_floors_hold_their_exact_values() -> None:
+    # Each floor from J.6's own terms, on inputs where every term decides: one framed frame (5 + 58 + 2), one poll's bytes
+    # (1071 B/s for 9 + 5 ms), the flush hold of 2129 ms over 4 x 100 ms at two frame sizes, and the reply budget.
+    assert _floor_comm(58, crc=CRC16(), baudrate=9600)._min_rxbuf() == 65
+    assert _floor_comm(1, baudrate=10719, poll=9)._min_rxbuf() == 14
+    assert _floor_comm(37, crc=CRC16(), timeout=100)._min_rx_ring() == 512  # 44 x 6 rounded up
+    assert _floor_comm(14, crc=CRC16(), timeout=100)._min_rx_ring() == 128  # 21 x 6 rounded up
+    assert _floor_comm(PAYLOAD_SIZE, poll=4, idle=10)._min_timeout() == 39  # 2 x 4 + 10 + the 21 ms GC pause
+    for rxbuf, timeout, expected in ((80, 1000, 0), (79, 1000, code("E", "UART_RXBUF")), (80, 27, 0), (80, 26, code("E", "UART_TIMEOUT_PARAM"))):
+        assert _floor_comm(PAYLOAD_SIZE, rxbuf=rxbuf, timeout=timeout)._init_errno == expected, (rxbuf, timeout)
+
+
+def test_the_boot_drain_waits_two_polls_and_a_frame_for_its_first_probe() -> None:
+    comm = _floor_comm(PAYLOAD_SIZE, poll=6, idle=6)
+    seen: list[int | None] = []
+    real = comm._drain
+
+    async def drain(device: UART, first_ms: int | None = None) -> int:
+        seen.append(first_ms)
+        return await real(device, first_ms)
+
+    comm._drain = drain  # type: ignore[method-assign]
+    assert run(comm.setup()) is True
+    assert seen == [2 * 6 + _const("_POLL_JITTER_MS")], seen
+
+
+def test_the_frame_buffers_are_sized_exactly_and_keep_their_size() -> None:
+    # A payload of 6 under CRC16 sets bits an OR or XOR of the sizes would merge; a frame built into the TX buffer
+    # with a misaligned slice grows it instead of failing, so its length after a SET is the check.
+    comm = _floor_comm(6, crc=CRC16())
+    assert (len(comm._ack), len(comm._zero), len(comm._cmd_buf)) == (5 + 6 + 2, 6, 1)
+    pair = Pair(payload_size=6, get_callback=echo_get(b""), set_callback=accept_set())
+    assert run(pair.setup()) is True
+    before = len(pair.initiator._tx.get_buf())  # type: ignore[arg-type]
+    assert _set_with_listener(pair, 1, b"abc")[0] is True
+    assert len(pair.initiator._tx.get_buf()) == before  # type: ignore[arg-type]
+
+
+def test_frame_buffers_that_could_not_be_allocated_refuse_construction() -> None:
+    # The TX and RX frames failing while the smaller scratch buffers succeed still refuses, on the frames alone.
+    driver = UART(0, tx_pin=0, rx_pin=1, poll_wait_ms=POLL_WAIT_MS, poll_idle_ms=POLL_WAIT_MS, rxbuf=1024)
+    driver.poller = LinkPoller(driver._uart)  # type: ignore[arg-type, assignment]  # never a real select.poll()
+
+    def failing(*_args: object) -> bytearray:
+        raise MemoryError("injected for the frame buffers")  # worded clear of the memory gates' markers
+
+    asy_base_classes.bytearray = failing  # type: ignore[attr-defined]
+    try:
+        comm = UARTComm(driver, ROLE_INITIATOR, limits=transfer_limits())
+    finally:
+        del asy_base_classes.bytearray  # type: ignore[attr-defined]
+    assert len(comm._cmd_buf) == 1  # the scratch group did allocate
+    assert comm._init_errno == code("E", "ALLOC")
+
+
+def test_a_hold_off_one_millisecond_short_of_its_end_still_waits_it_out() -> None:
+    comm = _make_comm()
+    assert _gate_sleeps(comm, Ticks30Time(1000), comm._resync_window_ms() - 1) == ([1], False)
+
+
+def test_the_command_id_and_size_arguments_take_exactly_their_ranges() -> None:
+    pair = run(build_pair(timeout=_SHORT_REPLY_TIMEOUT_MS, get_callback=echo_get(b"v"), set_callback=accept_set()))
+    for cmd_id in (0, 0xFF):
+        assert _set_with_listener(pair, cmd_id, b"x")[0] is True, cmd_id
+    assert run(pair.initiator.uart_set(-1, b"x")) is False
+    assert run(pair.with_listener(pair.initiator.uart_get(1, exp_size=-1), listener_may_stall=True)) is None
+    assert persisted(pair.initiator) == [_e("BAD_ARG")], persisted(pair.initiator)
+
+
+def test_an_initiator_asked_to_listen_is_refused_by_role() -> None:
+    pair = run(build_pair(timeout=_SHORT_REPLY_TIMEOUT_MS, get_callback=echo_get(b""), set_callback=accept_set()))
+    pair.fake_a.feed_rx(b"x")  # a listen let through stops on this byte instead of waiting forever
+    assert run(pair.initiator.uart_listen()).cmd_id is None
+    assert persisted(pair.initiator) == [_e("UART_ROLE_REFUSED")], persisted(pair.initiator)
+
+
+def test_a_valid_frame_restarts_the_blind_resync_streak_at_zero() -> None:
+    comm = _make_comm()
+    comm._blind_resyncs = 1
+    comm._note_valid_frame()
+    assert comm._blind_resyncs == 0
+
+
+@_on_poll_rounds
+def test_a_train_of_an_even_chunk_count_at_the_cap_is_accepted() -> None:
+    pair = _cap_pair("responder")
+    pair.responder._max_transfer_bytes = 3 * PAYLOAD_SIZE  # four CHUNKS, three of them data
+    assert _set_with_listener(pair, 0x24, bytes(3 * PAYLOAD_SIZE))[0] is True
+
+
+def test_a_pull_callback_returning_a_count_outside_its_chunk_is_refused() -> None:
+    for count in (-1, 5):
+        pair = run(build_pair(timeout=_SHORT_REPLY_TIMEOUT_MS, get_callback=echo_get(b""), set_callback=accept_set()))
+        sent = run(pair.with_listener(pair.initiator.uart_set_stream(1, 4, lambda chunk, buf, n=count: n), listener_may_stall=True))
+        assert sent is False, count
+        assert persisted(pair.initiator) == [_e("CALLBACK")], (count, persisted(pair.initiator))
+
+
+@_on_poll_rounds
+def test_an_answer_echoing_a_lower_id_is_refused() -> None:
+    pair = Pair(timeout=_SHORT_REPLY_TIMEOUT_MS, get_callback=echo_get(b"ab"), set_callback=accept_set())
+    assert run(pair.setup()) is True
+    real_send_train = pair.responder._send_train
+
+    async def answers_an_earlier_question(
+        device: UART, cmd_id: int, payload: "bytes | bytearray | memoryview | PieceBuffer | None", total: int, pull: "_PullCallback | None",
+    ) -> bool:
+        return await real_send_train(device, cmd_id - 1, payload, total, pull)
+
+    pair.responder._send_train = answers_an_earlier_question  # type: ignore[method-assign]
+    assert run(pair.with_listener(pair.initiator.uart_get(0x40))) is None
+    assert persisted(pair.initiator) == [_e("UART_GET_ID_MISMATCH")], persisted(pair.initiator)
+
+
+@_on_poll_rounds
+def test_a_wrong_kind_of_frame_mid_train_is_reported_as_its_own_fault() -> None:
+    # A GET frame where chunk 2 of an answer was due keeps the validator's code rather than a generic invalid frame.
+    pair = Pair(timeout=_SHORT_REPLY_TIMEOUT_MS, get_callback=echo_get(bytes(2 * PAYLOAD_SIZE)), set_callback=accept_set())
+    assert run(pair.setup()) is True
+    real_write = pair.responder._write_frame_with_ack
+
+    async def get_at_chunk_two(device: UART, cmd: int, chunks: int, cur_chunk: int, data: "bytes | None", size: int) -> bool:
+        return await real_write(device, _CMD_GET if cur_chunk == 2 else cmd, chunks, cur_chunk, data, size)
+
+    pair.responder._write_frame_with_ack = get_at_chunk_two  # type: ignore[method-assign]
+    assert run(pair.with_listener(pair.initiator.uart_get(1), listener_may_stall=True)) is None
+    assert persisted(pair.initiator) == [_e("UART_WRONG_KIND")], persisted(pair.initiator)
+
+
+@_on_poll_rounds
+def test_a_train_overshooting_its_expected_size_is_caught_before_the_copy() -> None:
+    # The overshoot check names itself; past it, the copy into the sized destination would refuse under another text.
+    for answer, exp_size in ((bytes(2 * PAYLOAD_SIZE), PAYLOAD_SIZE + 1), (b"x", 0)):
+        pair = run(build_pair(timeout=_SHORT_REPLY_TIMEOUT_MS, get_callback=echo_get(answer), set_callback=accept_set(), debug=ERROR_LEVEL))
+        with record_prints(pair.initiator.pr) as rec:
+            assert run(pair.with_listener(pair.initiator.uart_get(1, exp_size=exp_size), listener_may_stall=True)) is None
+        assert f"train overshoots expected size {exp_size}" in rec.text(), rec.text()
+
+
+@_on_poll_rounds
+def test_a_push_callback_sees_each_chunk_at_its_own_length_and_only_true_accepts() -> None:
+    source = bytes(range(2 * PAYLOAD_SIZE + 3))
+    seen: list[bytes] = []
+
+    def push(chunk: int, buf: memoryview) -> bool:
+        seen.append(bytes(buf))
+        return True
+
+    pair = run(build_pair(get_callback=echo_get(source), set_callback=accept_set()))
+    assert run(pair.with_listener(pair.initiator.uart_get_stream(1, push))) == len(source)
+    assert [len(chunk) for chunk in seen] == [PAYLOAD_SIZE, PAYLOAD_SIZE, 3], seen
+    pair = run(build_pair(timeout=_SHORT_REPLY_TIMEOUT_MS, get_callback=echo_get(source), set_callback=accept_set()))
+    assert run(pair.with_listener(pair.initiator.uart_get_stream(1, lambda chunk, buf: 1), listener_may_stall=True)) is None
+    assert persisted(pair.initiator) == [_e("CALLBACK")], persisted(pair.initiator)
+
+
+@_on_poll_rounds
+def test_an_answer_filling_its_destination_exactly_lands_in_place() -> None:
+    source = bytes(range(2 * PAYLOAD_SIZE))
+    dest = bytearray(len(source))
+    pair = run(build_pair(get_callback=echo_get(source), set_callback=accept_set()))
+    assert run(pair.with_listener(pair.initiator.uart_get_into(1, dest))) == len(source)
+    assert (len(dest), bytes(dest)) == (len(source), source)
+
+
+def test_a_resync_counts_the_bytes_a_failed_read_dropped_with_the_drained_ones() -> None:
+    pair = run(build_pair(get_callback=echo_get(b""), set_callback=accept_set(), debug=ERROR_LEVEL))
+    pair.fake_a.feed_rx(b"xyz")
+    pair.driver_a.discarded_bytes += 4
+
+    async def scenario() -> None:
+        async with pair.driver_a as device:
+            await pair.initiator._resync(device)
+
+    with record_prints(pair.initiator.pr) as rec:
+        run(scenario())
+    assert rec.lines == [("UART_A", "Resyncing the link, drained", 7, "bytes")], rec.lines
+
+
+def test_a_delimited_frame_of_the_wrong_length_counts_exactly_its_own_bytes() -> None:
+    bus = UART(0, tx_pin=0, rx_pin=1, poll_wait_ms=POLL_WAIT_MS, poll_idle_ms=POLL_WAIT_MS, rxbuf=1024, framing=FramingCOBS(64))
+    bus.poller = LinkPoller(bus._uart)  # type: ignore[arg-type, assignment]  # never a real select.poll()
+    fake_of(bus).rx_rate = float("inf")  # fed bytes land at once, not on the fake clock
+    comm = UARTComm(bus, ROLE_INITIATOR, limits=transfer_limits())
+    assert run(comm.setup()) is True
+
+    async def scenario() -> int:
+        short = bytearray(b"\x01\x02\x03\x04\x05")
+        encoded = await FramingCOBS(64).encode_into(short, len(short))
+        assert encoded is not None
+        async with bus as device:
+            fake_of(bus).feed_rx(bytes(encoded))
+            assert await comm._read_frame(device, TIMEOUT_MS) is False
+        return comm._take_discarded()
+
+    assert run(scenario()) == 5
+
+
+def test_a_codec_one_byte_short_of_a_frame_is_refused_at_every_payload_size() -> None:
+    # Payloads of 6 and 3 under CRC16 set bits a merged sum would lose.
+    for payload_size in (6, 3):
+        frame = 5 + payload_size + CRC16().length()
+        for size, expected in ((frame - 1, code("E", "UART_CODEC_SIZE")), (frame, 0)):
+            bus = UART(0, tx_pin=0, rx_pin=1, poll_wait_ms=POLL_WAIT_MS, poll_idle_ms=POLL_WAIT_MS, rxbuf=1024, crc=CRC16(), framing=FramingCOBS(size))
+            bus.poller = LinkPoller(bus._uart)  # type: ignore[arg-type, assignment]  # never a real select.poll()
+            assert UARTComm(bus, ROLE_INITIATOR, limits=transfer_limits(payload_size=payload_size))._init_errno == expected, (payload_size, size)
+
+
+@_on_poll_rounds
+def test_a_set_from_a_read_only_buffer_is_sent() -> None:
+    pair = run(build_pair(get_callback=echo_get(b""), set_callback=accept_set()))
+    assert _set_with_listener(pair, 1, memoryview(b"abc"))[0] is True  # type: ignore[arg-type]
+
+
+def test_a_stream_without_a_declared_total_is_refused() -> None:
+    pair = run(build_pair(get_callback=echo_get(b""), set_callback=accept_set()))
+    assert run(pair.initiator.uart_set_stream(1, None, lambda chunk, buf: 0)) is False  # type: ignore[arg-type]
+    assert persisted(pair.initiator) == [_e("BAD_ARG")], persisted(pair.initiator)
+
+
+@_on_poll_rounds
+def test_a_pull_callback_calling_back_in_is_refused_instead_of_deadlocking() -> None:
+    pair = run(build_pair(get_callback=echo_get(b""), set_callback=accept_set()))
+    nested: list[bool] = []
+
+    async def pull(chunk: int, buf: memoryview) -> int:
+        nested.append(await pair.initiator.uart_set(9, b"x"))
+        return len(buf)
+
+    assert run(pair.with_listener(pair.initiator.uart_set_stream(1, 4, pull))) is True
+    assert nested == [False]
+    assert persisted(pair.initiator) == [_e("UART_REENTRANT")], persisted(pair.initiator)
+
+
+@_on_poll_rounds
+def test_a_pull_callback_may_short_fill_the_final_chunk() -> None:
+    # Only a non-final short supply aborts; the last chunk carries what the callback had.
+    pair = run(build_pair(get_callback=echo_get(b""), set_callback=accept_set()))
+    assert run(pair.with_listener(pair.initiator.uart_set_stream(1, PAYLOAD_SIZE + 4, lambda chunk, buf: 2 if chunk == 3 else len(buf)))) is True
+
+
+def test_a_callback_result_of_one_mapped_item_is_refused_like_any_malformed_result() -> None:
+    # Its length is checked before any lookup, so a mapping missing key 1 is refused rather than raising KeyError.
+    assert UARTComm._pair({0: True}) is None
+
+
+@_on_poll_rounds
+def test_a_get_answered_with_no_payload_delivers_nothing() -> None:
+    pair = run(build_pair(get_callback=echo_get(None), set_callback=accept_set()))
+    assert copied_out(run(pair.with_listener(pair.initiator.uart_get(1)))) == b""
+
+
 def fail_write_after(fake: "FakeUART", successes: int) -> None:
     # machine.py's own write_limit is a fixed per-call cap; these paths need the Nth write of an
     # exchange to fail instead, which is what a TX path dying mid-transaction actually looks like.
