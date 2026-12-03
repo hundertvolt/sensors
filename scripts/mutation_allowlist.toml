@@ -11851,3 +11851,3044 @@ before = "@functools.lru_cache(maxsize="
 reason = "the cache size changes how many trees stay cached, never a result"
 
 # ---- drivers lane ----
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_*"
+original = "BMPResults = tuple[float | None, float | None, int | None]  # pressure, temperature, timestamp"
+mutated = "BMPResults = *"
+reason = "a type alias inside `if TYPE_CHECKING:`, which is False on MicroPython: the line never runs"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_Reader.__init__"
+operator = "core/NumberReplacer"
+original = "trigger_s: int = 1,"
+mutated = "trigger_s: int = 0,"
+reason = "_trigger_loop() compares the counter after its increment, so it is >= 1 and periods 0 and 1 fire on every tick"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_Reader.__init__"
+operator = "core/NumberReplacer"
+original = "max_module_error: int = 5,"
+mutated = "max_module_error: int = 6,"
+reason = "the generated modules always pass max_module_error=_MAX_MODULE_ERROR (buildgen/codegen.py), so the default never applies"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_Reader._apply_stored_config"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "if cfg_values is None or len(cfg_values) != _N_INT_CFG:"
+mutated = "if cfg_values is None or len(cfg_values) < _N_INT_CFG:"
+reason = "get_int_values() returns None or one value per key asked, always 4 here, so != 4 and < 4 are both False"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_Reader._apply_stored_config"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if cfg_values is None or len(cfg_values) != _N_INT_CFG:"
+mutated = "if cfg_values is None or len(cfg_values) is not _N_INT_CFG:"
+reason = "a length and 4 are small ints, one object on MicroPython, so != and is not agree"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_I2C._read"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if data[0] & _STATUS_DATA_READY != _STATUS_DATA_READY:  # a bus or chip fault: the conversion outran its maximum"
+mutated = "if data[0] & _STATUS_DATA_READY is not _STATUS_DATA_READY:  # a bus or chip fault: the conversion outran its maximum"
+reason = "both sides are small ints below 0x100, one object on MicroPython, so != and is not agree"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_I2C._read"
+operator = "core/NumberReplacer"
+original = "if not isinstance(osr, int) or osr & 0x07 >= len(_OSR_SETTINGS) or osr >> 3 & 0x07 >= len(_OSR_SETTINGS):"
+mutated = "if not isinstance(osr, int) or osr & 6 >= len(_OSR_SETTINGS) or osr >> 3 & 0x07 >= len(_OSR_SETTINGS):"
+reason = "osr & 6 >= 6 needs bits 1 and 2 set, exactly when osr & 7 is 6 or 7, so both reject the same encodings"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_I2C._read"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "adc_t = data[6] << 16 | data[5] << 8 | data[4]"
+mutated = "adc_t = data[6] << 16 | data[5] << 8 ^ data[4]"
+before = "adc_t = data[6] << 16 | data[5] << 8"
+reason = "data[5] << 8 has its low byte clear and data[4] is a byte, so the bits never overlap and ^ is |"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_I2C._read_coefficients"
+operator = "core/NumberReplacer"
+original = "if raw == bytes([raw[0]]) * len(raw) and raw[0] in (0x00, 0xFF):"
+mutated = "if raw == bytes([raw[0]]) * len(raw) and raw[ -1] in (0x00, 0xFF):"
+reason = "the right operand runs only when every byte equals raw[0], so raw[-1] is raw[0] there"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "_conversion_wait_ms"
+operator = "core/NumberReplacer"
+original = "return ((234 + 392 + 163 + 2020 * (osr_p + osr_t)) * 6 // 5 + 999) // 1000 + 1"
+mutated = "return (( 233 + 392 + 163 + 2020 * (osr_p + osr_t)) * 6 // 5 + 999) // 1000 + 1"
+reason = "a 1 us change moves no result: all 36 oversampling pairs, the only arguments _read() passes, give the same whole ms"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "_conversion_wait_ms"
+operator = "core/NumberReplacer"
+original = "return ((234 + 392 + 163 + 2020 * (osr_p + osr_t)) * 6 // 5 + 999) // 1000 + 1"
+mutated = "return (( 235 + 392 + 163 + 2020 * (osr_p + osr_t)) * 6 // 5 + 999) // 1000 + 1"
+reason = "a 1 us change moves no result: all 36 oversampling pairs, the only arguments _read() passes, give the same whole ms"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "_conversion_wait_ms"
+operator = "core/NumberReplacer"
+original = "return ((234 + 392 + 163 + 2020 * (osr_p + osr_t)) * 6 // 5 + 999) // 1000 + 1"
+mutated = "return ((234 + 391 + 163 + 2020 * (osr_p + osr_t)) * 6 // 5 + 999) // 1000 + 1"
+reason = "a 1 us change moves no result: all 36 oversampling pairs, the only arguments _read() passes, give the same whole ms"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "_conversion_wait_ms"
+operator = "core/NumberReplacer"
+original = "return ((234 + 392 + 163 + 2020 * (osr_p + osr_t)) * 6 // 5 + 999) // 1000 + 1"
+mutated = "return ((234 + 393 + 163 + 2020 * (osr_p + osr_t)) * 6 // 5 + 999) // 1000 + 1"
+reason = "a 1 us change moves no result: all 36 oversampling pairs, the only arguments _read() passes, give the same whole ms"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "_conversion_wait_ms"
+operator = "core/NumberReplacer"
+original = "return ((234 + 392 + 163 + 2020 * (osr_p + osr_t)) * 6 // 5 + 999) // 1000 + 1"
+mutated = "return ((234 + 392 + 162 + 2020 * (osr_p + osr_t)) * 6 // 5 + 999) // 1000 + 1"
+reason = "a 1 us change moves no result: all 36 oversampling pairs, the only arguments _read() passes, give the same whole ms"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "_conversion_wait_ms"
+operator = "core/NumberReplacer"
+original = "return ((234 + 392 + 163 + 2020 * (osr_p + osr_t)) * 6 // 5 + 999) // 1000 + 1"
+mutated = "return ((234 + 392 + 164 + 2020 * (osr_p + osr_t)) * 6 // 5 + 999) // 1000 + 1"
+reason = "a 1 us change moves no result: all 36 oversampling pairs, the only arguments _read() passes, give the same whole ms"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "_conversion_wait_ms"
+operator = "core/NumberReplacer"
+original = "return ((234 + 392 + 163 + 2020 * (osr_p + osr_t)) * 6 // 5 + 999) // 1000 + 1"
+mutated = "return ((234 + 392 + 163 + 2019 * (osr_p + osr_t)) * 6 // 5 + 999) // 1000 + 1"
+reason = "a 1 us change moves no result: all 36 oversampling pairs, the only arguments _read() passes, give the same whole ms"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "_conversion_wait_ms"
+operator = "core/NumberReplacer"
+original = "return ((234 + 392 + 163 + 2020 * (osr_p + osr_t)) * 6 // 5 + 999) // 1000 + 1"
+mutated = "return ((234 + 392 + 163 + 2021 * (osr_p + osr_t)) * 6 // 5 + 999) // 1000 + 1"
+reason = "a 1 us change moves no result: all 36 oversampling pairs, the only arguments _read() passes, give the same whole ms"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_I2C._read_byte"
+operator = "core/NumberReplacer"
+original = "return (await self._read_register(register, 1))[0]"
+mutated = "return (await self._read_register(register, 2))[0]"
+reason = "its one caller reads CHIP_ID at 0x00; a 2-byte burst (DS001 5.2.2) adds reserved 0x01, and [0] is still CHIP_ID"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_I2C._read_coefficients"
+operator = "core/NumberReplacer"
+original = "if raw == bytes([raw[0]]) * len(raw) and raw[0] in (0x00, 0xFF):"
+mutated = "if raw == bytes([raw[0]]) * len(raw) and raw[ 1] in (0x00, 0xFF):"
+reason = "the left operand holds only for a uniform block, whose bytes all equal raw[0]"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_I2C._read_coefficients"
+operator = "core/NumberReplacer"
+original = "raise RuntimeError(f\"calibration data implausible (all bytes {raw[0]:#04x})\")"
+mutated = "raise RuntimeError(f\"calibration data implausible (all bytes {raw[ 1]:#04x})\")"
+reason = "raised only for a uniform 21-byte block, whose bytes all equal raw[0]"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_I2C._read_coefficients"
+operator = "core/NumberReplacer"
+original = "raise RuntimeError(f\"calibration data implausible (all bytes {raw[0]:#04x})\")"
+mutated = "raise RuntimeError(f\"calibration data implausible (all bytes {raw[ -1]:#04x})\")"
+reason = "raised only for a uniform 21-byte block, whose bytes all equal raw[0]"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_I2C._read_coefficients"
+operator = "core/ReplaceBinaryOperator_Div_FloorDiv"
+original = "coeff[0] / 2**-8.0,  # T1"
+mutated = "coeff[0] // 2**-8.0,  # T1"
+reason = "an unsigned 16-bit int times 256 is a whole number below 2**24, exact even in single precision, so its floor is itself"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_I2C._read_coefficients"
+operator = "core/ReplaceBinaryOperator_Div_FloorDiv"
+original = "coeff[7] / 2**-3.0,  # P5"
+mutated = "coeff[7] // 2**-3.0,  # P5"
+reason = "an unsigned 16-bit int times 8 is a whole number below 2**24, exact even in single precision, so its floor is itself"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_I2C._read"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "adc_p = data[3] << 16 | data[2] << 8 | data[1]"
+mutated = "adc_p = data[3] << 16 | data[2] << 8 ^ data[1]"
+before = "adc_p = data[3] << 16 | data[2] << 8"
+reason = "data[2] << 8 has its low 8 bits clear and data[1] is one byte, so ^ and | agree"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_I2C._read"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "adc_t = data[6] << 16 | data[5] << 8 | data[4]"
+mutated = "adc_t = data[6] << 16 ^ data[5] << 8 | data[4]"
+before = "adc_t = data[6] << 16"
+reason = "data[6] << 16 and data[5] << 8 share no set bit (one byte each), so ^ and | agree"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_Reader._read_bmp"
+operator = "core/ReplaceComparisonOperator_NotEq_Gt"
+original = "if values is None or len(values) != _N_FLOAT_CFG:"
+mutated = "if values is None or len(values) > _N_FLOAT_CFG:"
+reason = "get_float_values() returns None or one value per key asked, always 4 here, so the length test is never True"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_Reader._read_bmp"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "if values is None or len(values) != _N_FLOAT_CFG:"
+mutated = "if values is None or len(values) < _N_FLOAT_CFG:"
+reason = "get_float_values() returns None or one value per key asked, always 4 here, so the length test is never True"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_Reader._read_bmp"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if values is None or len(values) != _N_FLOAT_CFG:"
+mutated = "if values is None or len(values) is not _N_FLOAT_CFG:"
+reason = "get_float_values() returns None or one value per key asked, always 4 here, so the length test is never True"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_Reader._apply_stored_config"
+operator = "core/ReplaceComparisonOperator_NotEq_Gt"
+original = "if cfg_values is None or len(cfg_values) != _N_INT_CFG:"
+mutated = "if cfg_values is None or len(cfg_values) > _N_INT_CFG:"
+reason = "get_int_values() returns None or one value per key asked, always 4 here, so != 4 and > 4 are both False"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_Reader._store_bmp"
+operator = "core/ReplaceOrWithAnd"
+original = "if results[0] is None or results[1] is None:"
+mutated = "if results[0] is None and results[1] is None:"
+before = "if results[0] is None"
+reason = "its one caller passes _read_bmp()'s result, whose pressure and temperature are both set or both None"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_Reader._read_loop"
+operator = "core/NumberReplacer"
+original = "if not await self._error_check(results, condition=results[0] is None):"
+mutated = "if not await self._error_check(results, condition=results[ 1] is None):"
+reason = "_read_bmp() sets pressure and temperature together from one unpack, or both None, so either one tells a failed read"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "<module>"
+operator = "core/NumberReplacer"
+original = "_COMP_FALLBACK = const((0.0, 0.0, 0.0, 15.0))"
+mutated = "_COMP_FALLBACK = const((0.0, 0.0, 0.0, 16.0))"
+reason = "the mean temperature reaches only pressure_at_height(), whose height is the fallback's -0.0 here: exp(0) leaves p unchanged"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_Reader.__init__"
+operator = "core/NumberReplacer"
+original = "self._trigger_counter = 0"
+mutated = "self._trigger_counter = -1"
+reason = "_trigger_loop() sets the counter to 0 before its first tick, and nothing else reads it"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_Reader.__init__"
+operator = "core/NumberReplacer"
+original = "self._trigger_counter = 0"
+mutated = "self._trigger_counter = 1"
+reason = "_trigger_loop() sets the counter to 0 before its first tick, and nothing else reads it"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_Reader.set_trigger_s"
+operator = "core/NumberReplacer"
+original = "secs = checked_int(value, _VAL_SAMPLE_INTERVAL[0])  # a whole number of seconds in range; bool, NaN, +-inf refused"
+mutated = "secs = checked_int(value, _VAL_SAMPLE_INTERVAL[ -1])  # a whole number of seconds in range; bool, NaN, +-inf refused"
+reason = "_VAL_SAMPLE_INTERVAL holds one schema row, so [-1] is [0]"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_I2C.__init__"
+operator = "core/NumberReplacer"
+original = "def __init__(self, i2c: I2C, address: int = 0x77) -> None:"
+mutated = "def __init__(self, i2c: I2C, address: int = 118) -> None:"
+reason = "its one constructor call (BMP3XX_Reader.__init__) always passes address=, so the default never applies"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_I2C._read_coefficients"
+operator = "core/NumberReplacer"
+original = "if raw == bytes([raw[0]]) * len(raw) and raw[0] in (0x00, 0xFF):"
+mutated = "if raw == bytes([raw[ -1]]) * len(raw) and raw[0] in (0x00, 0xFF):"
+before = "if raw == bytes([raw["
+reason = "a block equals one byte repeated only if it is uniform, and then raw[-1] is raw[0]"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "_conversion_wait_ms"
+operator = "core/NumberReplacer"
+original = "return ((234 + 392 + 163 + 2020 * (osr_p + osr_t)) * 6 // 5 + 999) // 1000 + 1"
+mutated = "return ((234 + 392 + 163 + 2020 * (osr_p + osr_t)) * 6 // 5 + 1000) // 1000 + 1"
+reason = "+999 and +1000 differ only on a whole-ms microsecond count, which none of the 36 oversampling pairs _read() passes gives"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_Reader._store_bmp"
+operator = "core/NumberReplacer"
+original = "if results[0] is None or results[1] is None:"
+mutated = "if results[0] is None or results[ 0] is None:"
+before = "if results[0] is None or results["
+reason = "its one caller passes _read_bmp()'s result, whose pressure and temperature are both set or both None"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_I2C._read_byte"
+operator = "core/NumberReplacer"
+original = "return (await self._read_register(register, 1))[0]"
+mutated = "return (await self._read_register(register, 1))[ -1]"
+before = "return (await self._read_register(register, 1))["
+reason = "_read_register() returns exactly the one byte asked for, so [-1] is [0]"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_I2C._read_coefficients"
+operator = "core/NumberReplacer"
+original = "if raw == bytes([raw[0]]) * len(raw) and raw[0] in (0x00, 0xFF):"
+mutated = "if raw == bytes([raw[ 1]]) * len(raw) and raw[0] in (0x00, 0xFF):"
+before = "if raw == bytes([raw["
+reason = "a block equals one byte repeated only if it is uniform, and then raw[1] is raw[0]"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "BMP3XX_I2C._read"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "adc_p = data[3] << 16 | data[2] << 8 | data[1]"
+mutated = "adc_p = data[3] << 16 ^ data[2] << 8 | data[1]"
+before = "adc_p = data[3] << 16"
+reason = "data[3] << 16 and data[2] << 8 share no set bit (one byte each), so ^ and | agree"
+
+[[equivalent]]
+module = "src/asy_bmp3xx_driver.py"
+function = "<module>"
+operator = "core/NumberReplacer"
+original = "_COMP_FALLBACK = const((0.0, 0.0, 0.0, 15.0))"
+mutated = "_COMP_FALLBACK = const((0.0, 0.0, 0.0, 14.0))"
+reason = "the mean temperature reaches only pressure_at_height(), whose height is the fallback's -0.0 here: exp(0) leaves p unchanged"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_*"
+original = "SCDResults = tuple[float | None, float | None, float | None, int | None]  # CO2, temperature, humidity, timestamp"
+mutated = "SCDResults = *"
+reason = "a type alias inside `if TYPE_CHECKING:`, which is False on MicroPython: the line never runs"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._irq_loop"
+operator = "core/ReplaceBinaryOperator_Add_BitOr"
+original = "if self._frc_idle_ticks < idle_limit + 2:"
+mutated = "if self._frc_idle_ticks < idle_limit | 2:"
+reason = "the interval is an int in 2..1800 (Interface Description 1.4.3), so 4 * interval has bits 1..0 clear and | 2, ^ 2 and + 2 agree"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._irq_loop"
+operator = "core/ReplaceBinaryOperator_Add_BitXor"
+original = "if self._frc_idle_ticks < idle_limit + 2:"
+mutated = "if self._frc_idle_ticks < idle_limit ^ 2:"
+reason = "the interval is an int in 2..1800 (Interface Description 1.4.3), so 4 * interval has bits 1..0 clear and | 2, ^ 2 and + 2 agree"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._frc_step"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if self._frc_count < target or self._frc_verdict == 0 or not self._frc_cfg_ok:"
+mutated = "if self._frc_count < target or self._frc_verdict <= 0 or not self._frc_cfg_ok:"
+reason = "the verdict is 0 or a code _frc_close() returns (2, 3 or 4), never negative, so <= 0 and == 0 agree"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._irq_loop"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "if self._irq_pin.value() == 1 and self._scd_timer_triggers < self._trigger_half_ticks:"
+mutated = "if self._irq_pin.value() >= 1 and self._scd_timer_triggers < self._trigger_half_ticks:"
+reason = "Pin.value() of an input reads 0 or 1, so >= 1 and == 1 agree"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_I2C.get_self_calibration_enabled"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "return await self._read_register(_CMD_AUTOMATIC_SELF_CALIBRATION) == 1"
+mutated = "return await self._read_register(_CMD_AUTOMATIC_SELF_CALIBRATION) >= 1"
+reason = "the ASC status word is 1 or 0 (Interface Description 1.4.6, p. 13) and the driver writes only those, so >= 1 and == 1 agree"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._frc_add"
+operator = "core/ReplaceComparisonOperator_Lt_IsNot"
+original = "if self._frc_n < _FRC_MAX_WINDOW:"
+mutated = "if self._frc_n is not _FRC_MAX_WINDOW:"
+reason = "the count starts at 0 and rises by 1 only below 1800, so it never passes it; small ints are one object, so is not is !="
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._frc_step"
+operator = "core/ReplaceComparisonOperator_GtE_Is"
+original = "if self._frc_count >= target:"
+mutated = "if self._frc_count is target:"
+reason = "the count rises only while below the target, so >= means ==; both are small ints, one object on MicroPython"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._irq_loop"
+operator = "core/ReplaceComparisonOperator_GtE_Is"
+original = "if self._scd_timer_triggers >= self._trigger_half_ticks:"
+mutated = "if self._scd_timer_triggers is self._trigger_half_ticks:"
+reason = "the count rises only while below the threshold, so >= means ==; both are small ints, one object on MicroPython"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._frc_step"
+operator = "core/ReplaceTrueWithFalse"
+original = "self._frc_measuring = True"
+mutated = "self._frc_measuring = False"
+reason = "no production code reads _frc_measuring: it is written in four places and read only by tests"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader.__init__"
+operator = "core/ReplaceFalseWithTrue"
+original = "self._frc_measuring = False"
+mutated = "self._frc_measuring = True"
+reason = "no production code reads _frc_measuring: it is written in four places and read only by tests"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._store_scd"
+operator = "core/ReplaceOrWithAnd"
+original = "if results[0] is None or results[1] is None or results[2] is None:"
+mutated = "if results[0] is None and results[1] is None or results[2] is None:"
+reason = "the three readings are None together or floats together: one assignment block in read_measurement(), all None on any failure in _read_scd()"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._store_scd"
+operator = "core/ReplaceOrWithAnd"
+original = "if results[0] is None or results[1] is None or results[2] is None:"
+mutated = "if results[0] is None or results[1] is None and results[2] is None:"
+reason = "the three readings are None together or floats together: one assignment block in read_measurement(), all None on any failure in _read_scd()"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._store_scd"
+operator = "core/NumberReplacer"
+original = "if results[0] is None or results[1] is None or results[2] is None:"
+mutated = "if results[0] is None or results[1] is None or results[ 1] is None:"
+reason = "the three readings are None together or floats together: one assignment block in read_measurement(), all None on any failure in _read_scd()"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader.__init__"
+operator = "core/NumberReplacer"
+original = "self._frc_rate: float = _VAL_FRC_RATE[0][2]"
+mutated = "self._frc_rate: float = _VAL_FRC_RATE[ -1][2]"
+reason = "a one-entry schema tuple: [-1] and [0] name the same entry"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader.__init__"
+operator = "core/NumberReplacer"
+original = "self._frc_window_s: int = _VAL_FRC_WINDOW[0][2]"
+mutated = "self._frc_window_s: int = _VAL_FRC_WINDOW[ -1][2]"
+reason = "a one-entry schema tuple: [-1] and [0] name the same entry"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader.__init__"
+operator = "core/NumberReplacer"
+original = "self._frc_co2_first = 0.0"
+mutated = "self._frc_co2_first = 1.0"
+reason = "_store_scd() runs only after _init_scd(), whose _frc_reset() clears the window sums; the first sample sets the first values, every sample the last"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader.__init__"
+operator = "core/NumberReplacer"
+original = "self._frc_co2_first = 0.0"
+mutated = "self._frc_co2_first = -1.0"
+reason = "_store_scd() runs only after _init_scd(), whose _frc_reset() clears the window sums; the first sample sets the first values, every sample the last"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader.__init__"
+operator = "core/NumberReplacer"
+original = "self._frc_t_last = 0.0"
+mutated = "self._frc_t_last = -1.0"
+reason = "_store_scd() runs only after _init_scd(), whose _frc_reset() clears the window sums; the first sample sets the first values, every sample the last"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_I2C.read_measurement"
+operator = "core/NumberReplacer"
+original = "temperature: float = unpack(\">f\", b[6:8] + b[9:11])[0]"
+mutated = "temperature: float = unpack(\">f\", b[6:8] + b[9:11])[ -1]"
+reason = "unpack(\">f\") returns a one-value tuple: [-1] and [0] name the same value"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader.__init__"
+operator = "core/NumberReplacer"
+original = "self._frc_noise: float = _VAL_FRC_NOISE[0][2]"
+mutated = "self._frc_noise: float = _VAL_FRC_NOISE[ -1][2]"
+reason = "_VAL_FRC_NOISE holds one field: [-1] and [0] name the same entry"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._set_mgr_cfg"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if result == INVALID:"
+mutated = "if result <= INVALID:"
+reason = "of the four result words only \"Failed\" also sorts at or below \"Invalid\", and compare_before_write() answers Failed only for a key missing from current, which holds all six chip keys whenever a chip key is in the body"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._frc_add"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if self._frc_n == 0:"
+mutated = "if self._frc_n <= 0:"
+reason = "_frc_n is only ever set to 0 or incremented, never negative"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._frc_add"
+operator = "core/ReplaceComparisonOperator_Lt_LtE"
+original = "if self._frc_n < _FRC_MAX_WINDOW:"
+mutated = "if self._frc_n <= _FRC_MAX_WINDOW:"
+reason = "a window has at most ceil(3600 / 2) = 1800 samples and _frc_step() closes and clears it in the same step it reaches its size, so _frc_add() never runs at 1800 samples"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._frc_step"
+operator = "core/ReplaceComparisonOperator_GtE_Eq"
+original = "if self._frc_count >= target:"
+mutated = "if self._frc_count == target:"
+reason = "_frc_count grows only while below target and target changes only with the interval, whose every change resets the count: the count never exceeds target"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._frc_step"
+operator = "core/ReplaceComparisonOperator_Lt_Gt"
+original = "if self._frc_count < target or self._frc_verdict == 0 or not self._frc_cfg_ok:"
+mutated = "if self._frc_count > target or self._frc_verdict == 0 or not self._frc_cfg_ok:"
+reason = "the count never exceeds target (it grows only below it; an interval change resets it), so != and is not (small ints) equal <, and > is never true while a count below target leaves the verdict 0: only a close at the target sets it, and every count reset zeroes it"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._frc_step"
+operator = "core/ReplaceComparisonOperator_Lt_IsNot"
+original = "if self._frc_count < target or self._frc_verdict == 0 or not self._frc_cfg_ok:"
+mutated = "if self._frc_count is not target or self._frc_verdict == 0 or not self._frc_cfg_ok:"
+reason = "the count never exceeds target (it grows only below it; an interval change resets it), so != and is not (small ints) equal <, and > is never true while a count below target leaves the verdict 0: only a close at the target sets it, and every count reset zeroes it"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._frc_step"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "if self._frc_count < target or self._frc_verdict == 0 or not self._frc_cfg_ok:"
+mutated = "if self._frc_count != target or self._frc_verdict == 0 or not self._frc_cfg_ok:"
+reason = "the count never exceeds target (it grows only below it; an interval change resets it), so != and is not (small ints) equal <, and > is never true while a count below target leaves the verdict 0: only a close at the target sets it, and every count reset zeroes it"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._irq_loop"
+operator = "core/ReplaceComparisonOperator_Lt_IsNot"
+original = "if self._irq_pin.value() == 1 and self._scd_timer_triggers < self._trigger_half_ticks:"
+mutated = "if self._irq_pin.value() == 1 and self._scd_timer_triggers is not self._trigger_half_ticks:"
+reason = "the count grows only below the threshold and is otherwise reset to 0, so it never exceeds it: != and is not (small ints) equal <"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._irq_loop"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "if self._irq_pin.value() == 1 and self._scd_timer_triggers < self._trigger_half_ticks:"
+mutated = "if self._irq_pin.value() == 1 and self._scd_timer_triggers != self._trigger_half_ticks:"
+reason = "the count grows only below the threshold and is otherwise reset to 0, so it never exceeds it: != and is not (small ints) equal <"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._irq_loop"
+operator = "core/ReplaceComparisonOperator_Lt_IsNot"
+original = "if self._frc_idle_ticks < idle_limit + 2:"
+mutated = "if self._frc_idle_ticks is not idle_limit + 2:"
+reason = "the ticks grow only below idle_limit + 2 and are otherwise set to 0, and the interval behind idle_limit changes only with a readiness reset: != and is not (small ints, at most 7202) equal <"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._irq_loop"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "if self._frc_idle_ticks < idle_limit + 2:"
+mutated = "if self._frc_idle_ticks != idle_limit + 2:"
+reason = "the ticks grow only below idle_limit + 2 and are otherwise set to 0, and the interval behind idle_limit changes only with a readiness reset: != and is not (small ints, at most 7202) equal <"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._read_loop"
+operator = "core/NumberReplacer"
+original = "if not await self._error_check(results, condition=results[0] is None):"
+mutated = "if not await self._error_check(results, condition=results[ 1] is None):"
+reason = "_read_scd() sets CO2, temperature and humidity together, all values or all None"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._store_scd"
+operator = "core/NumberReplacer"
+original = "if results[0] is None or results[1] is None or results[2] is None:"
+mutated = "if results[0] is None or results[ *] is None or results[2] is None:"
+reason = "_read_scd() sets CO2, temperature and humidity together, all values or all None"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_I2C._read_dev_register"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if self.crc.check_from(self._buffer, 3) != _WORD_BYTES:"
+mutated = "if self.crc.check_from(self._buffer, 3) is not _WORD_BYTES:"
+reason = "check_from() answers a small int and _WORD_BYTES is one: identity equals =="
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_I2C._send_dev_command"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if self.crc.add_into(self._buffer, 2, start=2) != _WORD_CRC_BYTES:"
+mutated = "if self.crc.add_into(self._buffer, 2, start=2) is not _WORD_CRC_BYTES:"
+reason = "add_into() answers None or a small int and _WORD_CRC_BYTES is a small int: identity equals !="
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_I2C.read_measurement"
+operator = "core/NumberReplacer"
+original = "co2: float = unpack(\">f\", b[0:2] + b[3:5])[0]"
+mutated = "co2: float = unpack(\">f\", b[0:2] + b[3:5])[ -1]"
+reason = "unpack(\">f\") returns a one-value tuple: [-1] and [0] name the same value"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_I2C.read_measurement"
+operator = "core/NumberReplacer"
+original = "co2: float = unpack(\">f\", b[0:2] + b[3:5])[0]"
+mutated = "co2: float = unpack(\">f\", b[0:2] + b[3: 6])[0]"
+reason = "the slice only adds the word's CRC byte at the end; unpack() rejects only a buffer shorter than the format and reads a longer one from its start (py/modstruct.c, v1.29.0)"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_I2C.read_measurement"
+operator = "core/NumberReplacer"
+original = "humidity: float = unpack(\">f\", b[12:14] + b[15:17])[0]"
+mutated = "humidity: float = unpack(\">f\", b[12:14] + b[15: 18])[0]"
+reason = "the slice only adds the word's CRC byte at the end; unpack() rejects only a buffer shorter than the format and reads a longer one from its start (py/modstruct.c, v1.29.0)"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_I2C.reset"
+operator = "core/ReplaceBinaryOperator_Add_BitOr"
+original = "await asyncio.sleep_ms(_BOOT_UP_MAX_MS + 1)"
+mutated = "await asyncio.sleep_ms(_BOOT_UP_MAX_MS | 1)"
+reason = "_BOOT_UP_MAX_MS is 2000, bit 0 clear: + 1, | 1 and ^ 1 are all 2001"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_I2C.reset"
+operator = "core/ReplaceBinaryOperator_Add_BitXor"
+original = "await asyncio.sleep_ms(_BOOT_UP_MAX_MS + 1)"
+mutated = "await asyncio.sleep_ms(_BOOT_UP_MAX_MS ^ 1)"
+reason = "_BOOT_UP_MAX_MS is 2000, bit 0 clear: + 1, | 1 and ^ 1 are all 2001"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._frc_close"
+operator = "core/ReplaceBinaryOperator_Div_FloorDiv"
+original = "s_i = n * (n - 1) / 2"
+mutated = "s_i = n * (n - 1) // 2"
+reason = "n * (n - 1) is even and at most 1800 * 1799, exact in float32 and double: / 2 and // 2 agree"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._frc_step"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "if self._frc_count < target:"
+mutated = "if self._frc_count != target:"
+reason = "the count never exceeds target (it grows only below it; an interval change resets it): != equals <"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._frc_add"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "if self._frc_n < _FRC_MAX_WINDOW:"
+mutated = "if self._frc_n != _FRC_MAX_WINDOW:"
+reason = "a window has at most ceil(3600 / 2) = 1800 samples and _frc_step() closes and clears it in the same step it reaches its size: _frc_add() runs below 1800 samples only, where != equals <"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._irq_loop"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "if self._frc_idle_ticks == idle_limit:"
+mutated = "if self._frc_idle_ticks >= idle_limit:"
+reason = "the ticks stop at idle_limit + 2, so the mutant repeats the restart and the not-measuring publish at idle_limit + 1; with no measurement between, both find the state they set one tick before"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._irq_loop"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if self._frc_idle_ticks == idle_limit:"
+mutated = "if self._frc_idle_ticks is idle_limit:"
+reason = "both are small ints (at most 7200): identity equals =="
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_I2C.get_config_snapshot"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "self_cal = await self._read_dev_register(scd30, _CMD_AUTOMATIC_SELF_CALIBRATION) == 1"
+mutated = "self_cal = await self._read_dev_register(scd30, _CMD_AUTOMATIC_SELF_CALIBRATION) >= 1"
+reason = "the ASC status word is 1 or 0 (Interface Description 1.4.6, p. 13): >= 1 equals == 1"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._set_mgr_cfg"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if result == INVALID:"
+mutated = "if result is INVALID:"
+reason = "compare_before_write() stores the module's own INVALID object, never an equal copy: identity equals =="
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_I2C.read_measurement"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if self.crc.check_from(self._buffer, 3, start=i) == _WORD_BYTES:"
+mutated = "if self.crc.check_from(self._buffer, 3, start=i) is _WORD_BYTES:"
+reason = "check_from() answers a small int and _WORD_BYTES is one: identity equals =="
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_I2C.read_measurement"
+operator = "core/NumberReplacer"
+original = "for i in range(0, 18, 3):"
+mutated = "for i in range(0, 17, 3):"
+reason = "both ranges are 0, 3, 6, 9, 12, 15"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_I2C.read_measurement"
+operator = "core/NumberReplacer"
+original = "temperature: float = unpack(\">f\", b[6:8] + b[9:11])[0]"
+mutated = "temperature: float = unpack(\">f\", b[6:8] + b[9: 12])[0]"
+reason = "the slice only adds the word's CRC byte at the end; unpack() rejects only a buffer shorter than the format and reads a longer one from its start (py/modstruct.c, v1.29.0)"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._store_scd"
+operator = "core/NumberReplacer"
+original = "if results[0] is None or results[1] is None or results[2] is None:"
+mutated = "if results[ 1] is None or results[1] is None or results[2] is None:"
+reason = "_read_scd() sets CO2, temperature and humidity together, all values or all None"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._capture_frc_config"
+operator = "core/NumberReplacer"
+original = "self._frc_window_s = ints[0]"
+mutated = "self._frc_window_s = ints[ -1]"
+reason = "get_int_values(_VAL_FRC_WINDOW) answers one value: [-1] and [0] name the same value"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader.__init__"
+operator = "core/NumberReplacer"
+original = "max_module_error: int = 5,"
+mutated = "max_module_error: int = ?,"
+reason = "buildgen passes max_module_error to every SCD30_Reader it builds (codegen.py, _MAX_MODULE_ERROR): the default is never used"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader.__init__"
+operator = "core/NumberReplacer"
+original = "self._frc_t_first = 0.0"
+mutated = "self._frc_t_first = 1.0"
+reason = "the first sample of every window sets the first temperature and every sample the last, before _frc_close() reads either"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader.__init__"
+operator = "core/NumberReplacer"
+original = "self._frc_t_first = 0.0"
+mutated = "self._frc_t_first = -1.0"
+reason = "the first sample of every window sets the first temperature and every sample the last, before _frc_close() reads either"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader.__init__"
+operator = "core/NumberReplacer"
+original = "self._frc_t_last = 0.0"
+mutated = "self._frc_t_last = 1.0"
+reason = "the first sample of every window sets the first temperature and every sample the last, before _frc_close() reads either"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._set_mgr_cfg"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "elif key == \"AmbPres\":  # 0x0010 (re)starts continuous measurement"
+mutated = "elif key is \"AmbPres\":  # 0x0010 (re)starts continuous measurement"
+reason = "key comes from this module's own _APPLY_ORDER tuple, never from parsed input: the same interned literal, so identity equals =="
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._set_mgr_cfg"
+operator = "core/ReplaceFalseWithTrue"
+original = "return False, {}"
+mutated = "return True, {}"
+reason = "the base PUT turns persisted=True with no results into Failed for every key (results.setdefault), the same answer as persisted=False, and pushes nothing, no key being Valid"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._frc_step"
+operator = "core/ReplaceComparisonOperator_Lt_LtE"
+original = "if to_close < left:"
+mutated = "if to_close <= left:"
+reason = "at to_close == left the added term is ceil(0 / size) * size = 0"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_Reader._frc_step"
+operator = "core/ReplaceComparisonOperator_Lt_IsNot"
+original = "if self._frc_count < target:"
+mutated = "if self._frc_count is not target:"
+reason = "the count never exceeds target (it grows only below it; an interval change resets it), and both are small ints: is not equals <"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_I2C.read_measurement"
+operator = "core/ReplaceComparisonOperator_Gt_NotEq"
+original = "new_data = await self._read_dev_register(scd30, _CMD_GET_DATA_READY) > 0"
+mutated = "new_data = await self._read_dev_register(scd30, _CMD_GET_DATA_READY) != 0"
+reason = "_read_dev_register() unpacks an unsigned word (\">H\"), never negative: != 0 equals > 0"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_I2C._read_dev_register"
+operator = "core/NumberReplacer"
+original = "value: int = unpack_from(\">H\", self._buffer)[0]"
+mutated = "value: int = unpack_from(\">H\", self._buffer)[ -1]"
+reason = "unpack_from(\">H\") returns a one-value tuple: [-1] and [0] name the same value"
+
+[[equivalent]]
+module = "src/asy_scd30_driver.py"
+function = "SCD30_I2C.read_measurement"
+operator = "core/NumberReplacer"
+original = "humidity: float = unpack(\">f\", b[12:14] + b[15:17])[0]"
+mutated = "humidity: float = unpack(\">f\", b[12:14] + b[15:17])[ -1]"
+reason = "unpack(\">f\") returns a one-value tuple: [-1] and [0] name the same value"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "<module>"
+operator = "core/ReplaceTrueWithFalse"
+original = "_VAL_RESET_VOC = const(((\"ResetVOC\", \"bool\", None, None, None, True),))"
+mutated = "_VAL_RESET_VOC = const(((\"ResetVOC\", \"bool\", None, None, None, False),))"
+reason = "a bool special-alone field's special is only tested for being a non-tuple scalar (check_cfg_get_default) and the bool validator checks the type alone"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "*"
+operator = "core/ReplaceBinaryOperator_BitOr_*"
+original = "backup: SgpBackup | None = None,"
+mutated = "*"
+reason = "a parameter annotation on a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._run_*"
+operator = "core/ReplaceBinaryOperator_BitOr_*"
+original = "cfg_values: tuple?int, int, int] | None,"
+mutated = "*"
+reason = "a parameter annotation on a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_I2C.measure_index_and_raw"
+operator = "core/ReplaceBinaryOperator_BitOr_*"
+original = "buf: bytearray | memoryview | None = None,"
+mutated = "*"
+reason = "a parameter annotation on a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader.__init__"
+operator = "core/NumberReplacer"
+original = "max_module_error: int = 5,"
+mutated = "max_module_error: int = ?,"
+reason = "buildgen passes max_module_error to every SGP40_Reader it builds (codegen.py, _MAX_MODULE_ERROR): the default is never used"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader.__init__"
+operator = "core/NumberReplacer"
+original = "self._backup_counter = 0"
+mutated = "self._backup_counter = *"
+reason = "_read_loop() runs _init_sgp(), which sets the counter to 0, before anything reads it"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._init_sgp"
+operator = "core/NumberReplacer"
+original = "self._voc_init = 0"
+mutated = "self._voc_init = 1"
+reason = "a True return sets it again with storage, _check_storage() zeroes it first without, and a False return ends the task, whose restart runs _init_sgp() anew"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._check_storage"
+operator = "core/ReplaceBinaryOperator_Mul_BitAnd"
+original = "self.pr.all(\"Backup counter:\", self._backup_counter, \"Trigger:\", 60 * cfg_values?0])"
+mutated = "self.pr.all(\"Backup counter:\", self._backup_counter, \"Trigger:\", 60 & cfg_values?0])"
+reason = "a value on a console-only trace line (PrintLog._line prints it, nothing persists; / and % would raise at BackupPeriod 0)"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._check_storage"
+operator = "core/ReplaceBinaryOperator_Mul_RShift"
+original = "self.pr.all(\"Backup counter:\", self._backup_counter, \"Trigger:\", 60 * cfg_values?0])"
+mutated = "self.pr.all(\"Backup counter:\", self._backup_counter, \"Trigger:\", 60 >> cfg_values?0])"
+reason = "a value on a console-only trace line (PrintLog._line prints it, nothing persists; / and % would raise at BackupPeriod 0)"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._init_sgp"
+operator = "core/ReplaceComparisonOperator_Gt_NotEq"
+original = "if cfg_values?0] > 0:  # backup verification period setting"
+mutated = "if cfg_values?0] != 0:  # backup verification period setting"
+reason = "get_int_values() returns schema-checked values, and BackupPeriod's minimum is 0: != 0 equals > 0"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._run_backup"
+operator = "core/ReplaceComparisonOperator_Gt_NotEq"
+original = "if cfg_values?0] > 0:  # SGPBackupPeriod -  backup verification period setting"
+mutated = "if cfg_values?0] != 0:  # SGPBackupPeriod -  backup verification period setting"
+reason = "a backup runs only when _check_storage() found BackupPeriod > 0, so the test holds either way"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._run_backup"
+operator = "core/ReplaceOrWithAnd"
+original = "if not serialize or self._ts_storage is None or buf is None or cfg_values is None:"
+mutated = "if not serialize or self._ts_storage is None and buf is None or cfg_values is None:"
+reason = "serialize is True only when _check_storage() had storage, a config and a buffer, so storage and buf are never None then"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._run_restore"
+operator = "core/ReplaceOrWithAnd"
+original = "if not deserialize or self._ts_storage is None or buf is None or cfg_values is None:"
+mutated = "if not deserialize or self._ts_storage is None or buf is None and cfg_values is None:"
+reason = "deserialize is True only when _check_storage() had storage, a config and a buffer, so buf and cfg_values are never None then"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._run_backup"
+operator = "core/ReplaceComparisonOperator_Gt_NotEq"
+original = "require_ntp = self._voc_write > 0"
+mutated = "require_ntp = self._voc_write != 0"
+reason = "_voc_write is never negative: set from min-0 config values and decremented only above 0"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._run_backup"
+operator = "core/*"
+original = "self._backup_counter = 60 * cfg_values?0]  # SGPBackupPeriod"
+mutated = "self._backup_counter = 6? <? cfg_values?0]  # SGPBackupPeriod"
+reason = "any count of at least 60 * BackupPeriod makes the next _check_storage() due, which tests the due count before the wrap"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._run_backup"
+operator = "core/NumberReplacer"
+original = "self._backup_counter = 60 * cfg_values?0]  # SGPBackupPeriod"
+mutated = "self._backup_counter = 61 * cfg_values?0]  # SGPBackupPeriod"
+reason = "any count of at least 60 * BackupPeriod makes the next _check_storage() due, which tests the due count before the wrap"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._run_restore"
+operator = "core/ReplaceComparisonOperator_Gt_NotEq"
+original = "if self._voc_init > 0:"
+mutated = "if self._voc_init != 0:"
+reason = "_voc_init is never negative: set to 0, 1 or max(1, wait) and decremented only above 0"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._voc_state"
+operator = "core/ReplaceComparisonOperator_GtE_Is"
+original = "if self._voc_samples >= _VOC_SETTLED_SAMPLES:"
+mutated = "if self._voc_samples is _VOC_SETTLED_SAMPLES:"
+reason = "the count saturates at the cap, so >= is ==, and small-int identity is =="
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_I2C.initialize"
+operator = "core/ReplaceComparisonOperator_NotEq_Gt"
+original = "if serialnumber?0] != 0x0000:"
+mutated = "if serialnumber?0] > 0x0000:"
+reason = "_read_words() unpacks unsigned words (\">H\"), never negative: > 0 equals != 0"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_I2C.initialize"
+operator = "core/NumberReplacer"
+original = "self_test = (await self._read_words(sgp40, _SELF_TEST_WAIT_MS, 1))?0]"
+mutated = "self_test = (await self._read_words(sgp40, _SELF_TEST_WAIT_MS, 1))? -1]"
+reason = "_read_words(..., 1) returns a one-word list: [-1] and [0] name the same word"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_I2C.measure_index_and_raw"
+operator = "core/ReplaceFalseWithTrue"
+original = "serialize: bool = False,"
+mutated = "serialize: bool = True,"
+reason = "_read_sgp(), the one caller, passes every keyword: the default is never used"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_I2C.measure_raw"
+operator = "core/NumberReplacer"
+original = "self._celsius_to_ticks(temperature, mv?5:7])"
+mutated = "self._celsius_to_ticks(temperature, mv?5: 8])"
+reason = "_celsius_to_ticks() writes buf[0] and buf[1] only: both slices start at byte 5 and the same two bytes are written"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._push_reset_voc"
+operator = "core/ReplaceComparisonOperator_Is_*"
+original = "await self.reset_voc(flag=value is True)"
+mutated = "await self.reset_voc(flag=value >= True)"
+reason = "only a validated bool arrives (the shared validation): for a bool, >= True is is True"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_I2C.turn_heater_off"
+operator = "core/ReplaceBinaryOperator_Add_LShift"
+original = "await asyncio.sleep_ms(_HEATER_OFF_MAX_MS + 1)*"
+mutated = "await asyncio.sleep_ms(_HEATER_OFF_MAX_MS << 1)*"
+reason = "_HEATER_OFF_MAX_MS is const(1): 1 << 1 and 1 + 1 are both 2"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._check_storage"
+operator = "core/ReplaceBinaryOperator_Mul_Add"
+original = "self.pr.all(\"Backup counter:\", self._backup_counter, \"Trigger:\", 60 * cfg_values?0])"
+mutated = "self.pr.all(\"Backup counter:\", self._backup_counter, \"Trigger:\", 60 + cfg_values?0])"
+reason = "a trace value printed to the console only (PrintLog._line); + cannot raise"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._check_storage"
+operator = "core/NumberReplacer"
+original = "self.pr.all(\"Backup counter:\", self._backup_counter, \"Trigger:\", 60 * cfg_values?0])"
+mutated = "self.pr.all(\"Backup counter:\", self._backup_counter, \"Trigger:\", *)"
+reason = "a trace value printed to the console only (PrintLog._line); cfg_values is always a 3-tuple, so no index raises"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._check_storage"
+operator = "core/ReplaceComparisonOperator_GtE_Eq"
+original = "if self._backup_counter >= _BACKUP_COUNTER_MAX:"
+mutated = "if self._backup_counter == _BACKUP_COUNTER_MAX:"
+reason = "the counter steps by 1 from values set no higher than 60 * 1440 = 86400, so it meets 100000 exactly before passing it"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._run_backup"
+operator = "core/ReplaceBinaryOperator_Mul_Pow"
+original = "self._backup_counter = 60 * cfg_values?0]*"
+mutated = "self._backup_counter = 60 ** cfg_values?0]*"
+reason = "BackupPeriod is >= 1 here (only a due backup serializes): 60 ** P and 60 << P are >= 60 * P, so the next cycle is due and resets the counter either way"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._run_backup"
+operator = "core/ReplaceBinaryOperator_Mul_LShift"
+original = "self._backup_counter = 60 * cfg_values?0]*"
+mutated = "self._backup_counter = 60 << cfg_values?0]*"
+reason = "BackupPeriod is >= 1 here (only a due backup serializes): 60 ** P and 60 << P are >= 60 * P, so the next cycle is due and resets the counter either way"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._run_backup"
+operator = "core/NumberReplacer"
+original = "self._backup_counter = 60 * cfg_values?0]*"
+mutated = "self._backup_counter = 61 * cfg_values?0]*"
+reason = "61 * P >= 60 * P: the next cycle is due and resets the counter either way"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader.__init__"
+operator = "core/ReplaceTrueWithFalse"
+original = "self._reset_fram_cleared = True"
+mutated = "self._reset_fram_cleared = False"
+reason = "read only while a reset is pending, and reset_voc(True), the one way to start one, sets it False first"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._init_sgp"
+operator = "core/NumberReplacer"
+original = "self._voc_write = 0"
+mutated = "self._voc_write = 1"
+reason = "overwritten before any read: with storage by the wait set at the end of _init_sgp, without it by _check_storage's reset to 0"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._read_loop"
+operator = "core/NumberReplacer"
+original = "if not await self._error_check(data, condition=compensated and data?0] is None):"
+mutated = "if not await self._error_check(data, condition=compensated and data? 1] is None):"
+reason = "VOC index and raw are None together: measure_index_and_raw() returns both or neither, and a failed read clears both"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._voc_state"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if voc_index == 0:*"
+mutated = "if voc_index <= 0:*"
+reason = "the index is never negative: voc_algorithm keeps mvoc_index at 0 or >= 0.5 and casts it plus 0.5 down"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_I2C.__init__"
+operator = "core/NumberReplacer"
+original = "self._reply_buffer = bytearray(9)*"
+mutated = "self._reply_buffer = bytearray( 10)*"
+reason = "every read and parse stops at replylen <= 9: the tenth byte is never touched"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_I2C._read_words"
+operator = "core/NumberReplacer"
+original = "return ?unpack_from(\">H\", self._reply_buffer, i)?0] for i in range(0, replylen, 3)]"
+mutated = "return ?unpack_from(\">H\", self._reply_buffer, i)? -1] for i in range(0, replylen, 3)]"
+reason = "unpack_from(\">H\", ...) returns a one-element tuple: [-1] and [0] name the same value"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_I2C.measure_index_and_raw"
+operator = "core/ReplaceFalseWithTrue"
+original = "deserialize: bool = False,"
+mutated = "deserialize: bool = True,"
+reason = "_read_sgp(), the one caller, passes every keyword: the default is never used"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_I2C.measure_index_and_raw"
+operator = "core/NumberReplacer"
+original = "temperature: float = 25,"
+mutated = "temperature: float = *,"
+reason = "_read_sgp(), the one caller, passes the temperature: the default is never used"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "<module>"
+operator = "core/NumberReplacer"
+original = "_VAL_WAIT_TIME_NTP = const(((\"WaitTimeNTP\", \"int\", 30, 0, 600, 0),))"
+mutated = "_VAL_WAIT_TIME_NTP = const(((\"WaitTimeNTP\", \"int\", 30, 1, 600, 0),))"
+reason = "the special 0 is accepted before the range check, so min 0 and 1 validate alike; the website's min 0 is pinned by tests_scripts/test_api_reference.py, outside the mutation scope"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "<module>"
+operator = "core/NumberReplacer"
+original = "_VAL_BACKUP_MAX_AGE = const(((\"BackupMaxAge\", \"int\", 7200, 0, 10080, 0),))"
+mutated = "_VAL_BACKUP_MAX_AGE = const(((\"BackupMaxAge\", \"int\", 7200, 1, 10080, 0),))"
+reason = "the special 0 is accepted before the range check, so min 0 and 1 validate alike; the website's min 0 is pinned by tests_scripts/test_api_reference.py, outside the mutation scope"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._run_backup"
+operator = "core/NumberReplacer"
+original = "if cfg_values?0] > 0:  # SGPBackupPeriod -  backup verification period setting"
+mutated = "if cfg_values?0] > -1:  # SGPBackupPeriod -  backup verification period setting"
+reason = "a backup runs only when _check_storage() found BackupPeriod > 0, so the test holds either way"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._check_storage"
+operator = "core/ReplaceBinaryOperator_Mul_Sub"
+original = "self.pr.all(\"Backup counter:\", self._backup_counter, \"Trigger:\", 60 * cfg_values?0])"
+mutated = "self.pr.all(\"Backup counter:\", self._backup_counter, \"Trigger:\", 60 - cfg_values?0])"
+reason = "a trace value printed to the console only (PrintLog._line); this operator cannot raise on BackupPeriod 0 to 1440"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._check_storage"
+operator = "core/ReplaceBinaryOperator_Mul_Pow"
+original = "self.pr.all(\"Backup counter:\", self._backup_counter, \"Trigger:\", 60 * cfg_values?0])"
+mutated = "self.pr.all(\"Backup counter:\", self._backup_counter, \"Trigger:\", 60 ** cfg_values?0])"
+reason = "a trace value printed to the console only (PrintLog._line); this operator cannot raise on BackupPeriod 0 to 1440"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._check_storage"
+operator = "core/ReplaceBinaryOperator_Mul_LShift"
+original = "self.pr.all(\"Backup counter:\", self._backup_counter, \"Trigger:\", 60 * cfg_values?0])"
+mutated = "self.pr.all(\"Backup counter:\", self._backup_counter, \"Trigger:\", 60 << cfg_values?0])"
+reason = "a trace value printed to the console only (PrintLog._line); this operator cannot raise on BackupPeriod 0 to 1440"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._check_storage"
+operator = "core/ReplaceBinaryOperator_Mul_BitOr"
+original = "self.pr.all(\"Backup counter:\", self._backup_counter, \"Trigger:\", 60 * cfg_values?0])"
+mutated = "self.pr.all(\"Backup counter:\", self._backup_counter, \"Trigger:\", 60 | cfg_values?0])"
+reason = "a trace value printed to the console only (PrintLog._line); this operator cannot raise on BackupPeriod 0 to 1440"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._check_storage"
+operator = "core/ReplaceBinaryOperator_Mul_BitXor"
+original = "self.pr.all(\"Backup counter:\", self._backup_counter, \"Trigger:\", 60 * cfg_values?0])"
+mutated = "self.pr.all(\"Backup counter:\", self._backup_counter, \"Trigger:\", 60 ^ cfg_values?0])"
+reason = "a trace value printed to the console only (PrintLog._line); this operator cannot raise on BackupPeriod 0 to 1440"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._check_storage"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "if cfg_values is None or len(cfg_values) != _N_STORAGE_CFG:"
+mutated = "if cfg_values is None or len(cfg_values) < _N_STORAGE_CFG:"
+reason = "_get_values() returns one value per schema name, so the length always equals the count and only None can fail"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._init_sgp"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "if cfg_values is None or len(cfg_values) != _N_SETUP_CFG:"
+mutated = "if cfg_values is None or len(cfg_values) < _N_SETUP_CFG:"
+reason = "_get_values() returns one value per schema name, so the length always equals the count and only None can fail"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._check_storage"
+operator = "core/ReplaceComparisonOperator_NotEq_Gt"
+original = "if cfg_values is None or len(cfg_values) != _N_STORAGE_CFG:"
+mutated = "if cfg_values is None or len(cfg_values) > _N_STORAGE_CFG:"
+reason = "_get_values() returns one value per schema name, so the length always equals the count and only None can fail"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._check_storage"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if cfg_values is None or len(cfg_values) != _N_STORAGE_CFG:"
+mutated = "if cfg_values is None or len(cfg_values) is not _N_STORAGE_CFG:"
+reason = "_get_values() returns one value per schema name, so the length always equals the count and only None can fail"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._init_sgp"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if cfg_values is None or len(cfg_values) != _N_SETUP_CFG:"
+mutated = "if cfg_values is None or len(cfg_values) is not _N_SETUP_CFG:"
+reason = "_get_values() returns one value per schema name, so the length always equals the count and only None can fail"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._run_backup"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if current_verify != desired_verify:"
+mutated = "if current_verify is not desired_verify:"
+reason = "both sides are small ints (verify counts): identity equals equality"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_I2C.initialize"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if (self_test >> 8) != _SELF_TEST_PASS:"
+mutated = "if (self_test >> 8) is not _SELF_TEST_PASS:"
+reason = "a byte value against a small-int constant: identity equals equality"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._voc_state"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "if self._voc_samples < _VOC_SETTLED_SAMPLES:"
+mutated = "if self._voc_samples != _VOC_SETTLED_SAMPLES:"
+reason = "_voc_samples steps by 1 from 0 and stops at the cap, so it never passes it: < equals != and is not"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._voc_state"
+operator = "core/ReplaceComparisonOperator_Lt_IsNot"
+original = "if self._voc_samples < _VOC_SETTLED_SAMPLES:"
+mutated = "if self._voc_samples is not _VOC_SETTLED_SAMPLES:"
+reason = "_voc_samples steps by 1 from 0 and stops at the cap, so it never passes it: < equals != and is not"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._check_storage"
+operator = "core/ReplaceComparisonOperator_Gt_NotEq"
+original = "if cfg_values?0] > 0 and self._backup_counter >= (60 * cfg_values?0]):"
+mutated = "if cfg_values?0] != 0 and self._backup_counter >= (60 * cfg_values?0]):"
+reason = "BackupPeriod is schema-checked to 0..1440, never negative: != 0 equals > 0"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._run_backup"
+operator = "core/ReplaceComparisonOperator_Gt_NotEq"
+original = "if self._voc_write > 0:"
+mutated = "if self._voc_write != 0:"
+reason = "_voc_write is never negative: set from WaitTimeNTP (>= 0) and decremented only while > 0"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._run_backup"
+operator = "core/ReplaceComparisonOperator_Gt_GtE"
+original = "if cfg_values?0] > 0:  # SGPBackupPeriod -  backup verification period setting"
+mutated = "if cfg_values?0] >= 0:  # SGPBackupPeriod -  backup verification period setting"
+reason = "a backup runs only when _check_storage() found BackupPeriod > 0, so the test holds either way"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._voc_state"
+operator = "core/ReplaceComparisonOperator_GtE_Eq"
+original = "if self._voc_samples >= _VOC_SETTLED_SAMPLES:"
+mutated = "if self._voc_samples == _VOC_SETTLED_SAMPLES:"
+reason = "_voc_samples never passes the cap: >= equals == (small ints)"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._check_storage"
+operator = "core/ReplaceComparisonOperator_GtE_Is"
+original = "if self._backup_counter >= _BACKUP_COUNTER_MAX:"
+mutated = "if self._backup_counter is _BACKUP_COUNTER_MAX:"
+reason = "the counter stays below 2**30, a small int in MicroPython: identity equals equality"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._voc_state"
+operator = "core/ReplaceComparisonOperator_GtE_Is"
+original = "if self._voc_samples >= _VOC_SETTLED_SAMPLES:"
+mutated = "if self._voc_samples is _VOC_SETTLED_SAMPLES:"
+reason = "_voc_samples never passes the cap: >= equals == (small ints)"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._push_reset_voc"
+operator = "core/ReplaceComparisonOperator_Is_Eq"
+original = "await self.reset_voc(flag=value is True)"
+mutated = "await self.reset_voc(flag=value == True)"
+reason = "only a validated bool arrives (the shared validation): == True equals is True"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader.__init__"
+operator = "core/ReplaceTrueWithFalse"
+original = "self._reset_algo_applied = True"
+mutated = "self._reset_algo_applied = False"
+reason = "read only while a reset is pending, and reset_voc(True), the one way to start one, sets it False first"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader._run_restore"
+operator = "core/ReplaceOrWithAnd"
+original = "if not deserialize or self._ts_storage is None or buf is None or cfg_values is None:"
+mutated = "if not deserialize or self._ts_storage is None and buf is None or cfg_values is None:"
+reason = "_check_storage() returns buf None only with deserialize False (no storage, or a failed buffer allocation)"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "<module>"
+operator = "core/NumberReplacer"
+original = "_VAL_BACKUP_PERIOD = const(((\"BackupPeriod\", \"int\", 1, 0, 1440, 0),))"
+mutated = "_VAL_BACKUP_PERIOD = const(((\"BackupPeriod\", \"int\", 1, 1, 1440, 0),))"
+reason = "the special 0 is accepted before the range check, so min 0 and 1 validate alike; the website's min 0 is pinned by tests_scripts/test_api_reference.py, outside the mutation scope"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader.__init__"
+operator = "core/NumberReplacer"
+original = "self._voc_write = 0"
+mutated = "self._voc_write = 1"
+reason = "overwritten by _init_sgp() before the read loop's first use"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_Reader.__init__"
+operator = "core/NumberReplacer"
+original = "self._voc_write = 0"
+mutated = "self._voc_write = -1"
+reason = "overwritten by _init_sgp() before the read loop's first use"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_I2C._measure_in_session"
+operator = "core/NumberReplacer"
+original = "return (await self._read_words(sgp40, _MEASURE_WAIT_MS, 1))?0]"
+mutated = "return (await self._read_words(sgp40, _MEASURE_WAIT_MS, 1))? -1]"
+reason = "_read_words(..., 1) returns a one-word list: [-1] and [0] name the same word"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_I2C.measure_index_and_raw"
+operator = "core/NumberReplacer"
+original = "relative_humidity: float = 50,"
+mutated = "relative_humidity: float = 51,"
+reason = "_read_sgp(), the one caller, passes the humidity: the default is never used"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_I2C.measure_index_and_raw"
+operator = "core/NumberReplacer"
+original = "relative_humidity: float = 50,"
+mutated = "relative_humidity: float = 49,"
+reason = "_read_sgp(), the one caller, passes the humidity: the default is never used"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_I2C.measure_index_and_raw"
+operator = "core/NumberReplacer"
+original = "if raw is None or raw < 0:"
+mutated = "if raw is None or raw < -1:"
+reason = "raw is an unsigned word, never negative: < -1 and < 0 are both never true"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_I2C.measure_raw"
+operator = "core/NumberReplacer"
+original = "mv?0] = 0x26"
+mutated = "mv? 1] = 0x26"
+reason = "_measure_command starts with 0x26 0x0F and nothing rewrites bytes 0-1, so the following write restores byte 1"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_I2C.measure_raw"
+operator = "core/NumberReplacer"
+original = "mv?1] = 0x0F  # compensated read command"
+mutated = "mv? 2] = 0x0F  # compensated read command"
+reason = "_measure_command starts with 0x26 0x0F and nothing rewrites bytes 0-1; byte 2 is overwritten by the humidity ticks next"
+
+[[equivalent]]
+module = "src/asy_sgp40_driver.py"
+function = "SGP40_I2C.measure_raw"
+operator = "core/NumberReplacer"
+original = "self._relative_humidity_to_ticks(relative_humidity, mv?2:4])"
+mutated = "self._relative_humidity_to_ticks(relative_humidity, mv?2: 5])"
+reason = "_relative_humidity_to_ticks() writes buf[0] and buf[1] only: both slices start at byte 2 and the same two bytes are written"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "<module>"
+operator = "*"
+original = "_VOCALGORITHM_* = const(*)"
+mutated = "*"
+reason = "the named header constants are documentation only: no code reads them, and an underscored const() is no module attribute"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "_int32"
+operator = "core/ReplaceBinaryOperator_BitAnd_FloorDiv"
+original = "return value - 0x100000000 if value & 0x80000000 else value"
+mutated = "*"
+reason = "value is masked to 0..2**32-1 just before: value // 2**31 is 1 exactly when bit 31 is set, the same truth value"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "DFRobot_vocalgorithmParams.reset"
+operator = "*"
+original = "self.m_* = 0"
+mutated = "*"
+reason = "every caller runs vocalgorithm_init() next, which rewrites these fields; lowpass x1..x3 are seeded from the first sample before any read"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "DFRobot_vocalgorithmParams.reset"
+operator = "*"
+original = "self.msraw_std_initial = 0"
+mutated = "*"
+reason = "every caller runs vocalgorithm_init() next, which sets msraw_std_initial to F16(50)"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_mul"
+operator = "core/NumberReplacer"
+original = "if not -0x800000000000 <= product <= 0x7FFFFFFFFFFF:"
+mutated = "if not - 140737488355327 <= product <= 0x7FFFFFFFFFFF:"
+reason = "the one product it moves, -2**47, rounds to -2**31 in range, the value of the overflow sentinel it would return instead"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_div"
+operator = "core/NumberReplacer"
+original = "divider = -b if b < 0 else b"
+mutated = "divider = -b if b < 1 else b"
+reason = "b == 0 has returned just above, so for an int b < 1 is b < 0"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_sqrt"
+operator = "core/ReplaceBinaryOperator_Add_BitOr"
+original = "if num >= result + bit:"
+mutated = "*"
+reason = "result's lowest set bit always lies above bit's (each step shifts result by one and bit by two), so + and | agree"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_sqrt"
+operator = "core/NumberReplacer"
+original = "num = *(num << 16)* & 0xFFFFFFFF"
+mutated = "num = *(num << 16)* & 4294967294"
+reason = "num << 16 has bit 0 clear, and less 0x8000 still does, so clearing bit 0 in the mask changes nothing"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_sqrt"
+operator = "core/ReplaceBinaryOperator_Add_BitXor"
+original = "result = ((result << 16) + 0x8000) & 0xFFFFFFFF"
+mutated = "*"
+reason = "result << 16 has its low 16 bits clear, so adding 0x8000 and xoring it agree"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._vocalgorithm__mean_variance_estimator__init"
+operator = "*"
+original = "self._vocalgorithm__mean_variance_estimator__set_parameters(0, 0, 0)"
+mutated = "*"
+reason = "its one caller, _init_instances(), calls set_parameters() again at once, which rewrites every field this call sets"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._vocalgorithm__mean_variance_estimator___sigmoid__init"
+operator = "*"
+original = "*"
+mutated = "*"
+reason = "the estimator sigmoid is read only by _calculate_gamma(), which sets all three parameters before each of its reads"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._vocalgorithm__mean_variance_estimator___calculate_gamma"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "if self.params.m_mean_variance_estimator_uptime_gating < uptime_limit:"
+mutated = "*"
+reason = "the gating uptime only ever holds 0 or whole F16(1) steps up to the limit, itself a whole step: below and unequal agree"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._vocalgorithm__mean_variance_estimator__process"
+operator = "*"
+original = "if (self.params.m_mean_variance_estimator_mean >= 6553600) or (  # F16(100.0)"
+mutated = "*"
+reason = "folding the mean into the offset keeps their sum, and the estimator only reads sraw - offset - mean and offset + mean"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._vocalgorithm__mean_variance_estimator__process"
+operator = "*"
+original = "self.params.m_mean_variance_estimator_mean <= -6553600  # F16(-100.0)"
+mutated = "*"
+reason = "folding the mean into the offset keeps their sum, and the estimator only reads sraw - offset - mean and offset + mean"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._vocalgorithm__mean_variance_estimator__process"
+operator = "core/NumberReplacer"
+original = "c = std - delta_sgp if delta_sgp < 0 else std + delta_sgp"
+mutated = "c = std - delta_sgp if delta_sgp < 1 else std + delta_sgp"
+reason = "the one value it moves, delta_sgp == 0, gives std on both branches"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._vocalgorithm__adaptive_lowpass__process"
+operator = "*"
+original = "if abs_delta < 0:"
+mutated = "if abs_delta <= 0:"
+reason = "negating zero leaves zero"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm.vocalgorithm_process"
+operator = "*"
+original = "if self.params.msraw > 0:"
+mutated = "if self.params.msraw != 0:"
+reason = "msraw is 0 or F16(sraw - 20000) of a sraw clamped to 20001 and up; set_states(), the other writer, has no caller"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm.vocalgorithm_proc_ser_des"
+operator = "*"
+original = "buf: bytearray | memoryview | None = None,"
+mutated = "*"
+reason = "an annotation: MicroPython parses but never evaluates it"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm.vocalgorithm_proc_ser_des"
+operator = "core/ReplaceFalseWithTrue"
+original = "serialize: bool = False,"
+mutated = "serialize: bool = True,"
+reason = "the one caller, asy_sgp40_driver, always passes serialize"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "_int32"
+operator = "core/ReplaceComparisonOperator_LtE_Eq"
+original = "if _FIX16_MINIMUM <= value <= _FIX16_MAXIMUM:"
+mutated = "if _FIX16_MINIMUM == value <= _FIX16_MAXIMUM:"
+reason = "the fast path only narrows to a value already in range; the masking path below returns every in-range value unchanged"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "_int32"
+operator = "core/ReplaceComparisonOperator_LtE_Is"
+original = "if _FIX16_MINIMUM <= value <= _FIX16_MAXIMUM:"
+mutated = "if _FIX16_MINIMUM is value <= _FIX16_MAXIMUM:"
+reason = "the fast path only narrows (or, on a port without small ints there, empties); the masking path returns every in-range value unchanged"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_mul"
+operator = "core/NumberReplacer"
+original = "return (product + (0x7FFF if product < 0 else 0x8000)) >> 16"
+mutated = "return (product + (0x7FFF if product < 1 else 0x8000)) >> 16"
+reason = "only a zero product moves to the 0x7FFF bias, and both biases shift 0 down to 0"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_div"
+operator = "core/NumberReplacer"
+original = "if (a < 0) != (b < 0):"
+mutated = "if (a < 0) != (b < 1):"
+reason = "b == 0 has already returned: b < 1 is b < 0"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_div"
+operator = "core/NumberReplacer"
+original = "if (a < 0) != (b < 0):"
+mutated = "if (a < 1) != (b < 0):"
+reason = "a == 0 gives a zero quotient, and negating zero leaves it zero"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_div"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "if quotient == 0x80000000:"
+mutated = "if quotient >= 0x80000000:"
+reason = "the overflow check above bounds remainder by divider << 15, so the rounded quotient is at most 0x80000000"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_sqrt"
+operator = "core/ReplaceBinaryOperator_Add_BitXor"
+original = "if num >= result + bit:"
+mutated = "if num >= result ^ bit:"
+reason = "result holds bits only above bit's (the bit-serial square root), so the sum, or and xor agree"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_sqrt"
+operator = "core/NumberReplacer"
+original = "result = ((result << 16) + 0x8000) & 0xFFFFFFFF"
+mutated = "result = ((result << 16) + 0x8000) & 4294967294"
+reason = "the value is even: a shift by 16 plus 0x8000 never sets bit 0"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_sqrt"
+operator = "core/ReplaceBinaryOperator_BitAnd_Mod"
+original = "result = ((result << 16) + 0x8000) & 0xFFFFFFFF"
+mutated = "result = ((result << 16) + 0x8000) % 0xFFFFFFFF"
+reason = "result is at most 0xFFFF here, so the value is at most 0xFFFF8000: below both moduli"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._vocalgorithm__mean_variance_estimator___calculate_gamma"
+operator = "core/NumberReplacer"
+original = "342097920,  # F16(INITI_DURATION_VARIANCE)"
+mutated = "*342097919,*"
+reason = "uptime_gamma steps in whole seconds, so uptime minus x0 is a multiple of 65536 and k = 655 times one more never crosses the 0x8000 rounding bias"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "_int32"
+operator = "core/ReplaceComparisonOperator_LtE_Lt"
+original = "if _FIX16_MINIMUM <= value <= _FIX16_MAXIMUM:"
+mutated = "if _FIX16_MINIMUM < value <= _FIX16_MAXIMUM:"
+reason = "the fast path only narrows to a value already in range; the masking path below returns every in-range value unchanged"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_mul"
+operator = "core/ReplaceUnaryOperator_USub_Invert"
+original = "if not -0x800000000000 <= product <= 0x7FFFFFFFFFFF:"
+mutated = "if not ~0x800000000000 <= product <= 0x7FFFFFFFFFFF:"
+reason = "the one product it admits, -2**47 - 1, rounds to -0x80000000: the overflow value itself"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_sqrt"
+operator = "core/ReplaceComparisonOperator_Gt_Eq"
+original = "while bit > num:"
+mutated = "while bit == num:"
+reason = "a start bit above the root only adds idle rounds; the one input the mutant shifts on, 2**30, gives 2**23 both ways (pinned by a test)"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_sqrt"
+operator = "core/ReplaceBinaryOperator_BitAnd_Mod"
+original = "num = ((num << 16) - 0x8000) & 0xFFFFFFFF"
+mutated = "num = ((num << 16) - 0x8000) % 0xFFFFFFFF"
+reason = "num - result is 1..65536 here, so the value lies in 0x8000..2**32 - 0x8000: below both moduli"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_exp"
+operator = "core/NumberReplacer"
+original = "if x < 0:"
+mutated = "if x < -1:"
+reason = "only x == -1 moves to the positive table, and one LSB is below every table step there: both return 1.0"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._vocalgorithm__sigmoid_scaled__process"
+operator = "core/NumberReplacer"
+original = "if x < -3276800:  # F16(-50.0)"
+mutated = "if x < - 3276799:  # F16(-50.0)"
+reason = "at x == -50 the sample is past x0, exp(-50) is 0, and the formula returns exactly SIGMOID_L, the early return's value"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm.vocalgorithm_process"
+operator = "core/ReplaceComparisonOperator_Lt_LtE"
+original = "if sraw < _SRAW_CLAMP_MIN:"
+mutated = "if sraw <= _SRAW_CLAMP_MIN:"
+reason = "at the bound the clamp assigns the value sraw already has"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm.vocalgorithm_process"
+operator = "core/NumberReplacer"
+original = "if self.params.msraw > 0:"
+mutated = "if self.params.msraw > 1:"
+reason = "msraw is 0 or F16(sraw - 20000) with sraw >= 20001, a multiple of 65536: never 1"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_sqrt"
+operator = "core/ReplaceBinaryOperator_Add_Bit*r"
+original = "num = num - (result + bit) & 0xFFFFFFFF"
+mutated = "*"
+reason = "the digit-by-digit root keeps result's set bits above bit's, so result + bit, | and ^ are the same value"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_sqrt"
+operator = "core/ReplaceBinaryOperator_Add_Bit*r"
+original = "result = (result >> 1) + bit"
+mutated = "*"
+reason = "result >> 1 keeps its set bits above bit's (the digit-by-digit invariant), so + bit, | bit and ^ bit agree"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_sqrt"
+operator = "core/ReplaceBinaryOperator_Add_BitOr"
+original = "result = ((result << 16) + 0x8000) & 0xFFFFFFFF"
+mutated = "*"
+reason = "result << 16 has a clear low half, so + 0x8000 and | 0x8000 set the same bit"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_sqrt"
+operator = "core/ReplaceBinaryOperator_BitAnd_Mod"
+original = "num = (num - result) & 0xFFFFFFFF"
+mutated = "*"
+reason = "the branch has num > 0xFFFF >= result (the first-pass root): num - result is below 2**32 - 1, where % and & agree"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_sqrt"
+operator = "core/ReplaceBinaryOperator_BitAnd_Mod"
+original = "num = (num << 16) & 0xFFFFFFFF"
+mutated = "*"
+reason = "the branch has num <= 0xFFFF, so num << 16 is below 2**32 - 1, where % and & agree"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_sqrt"
+operator = "core/ReplaceBinaryOperator_BitAnd_Mod"
+original = "result = (result << 16) & 0xFFFFFFFF"
+mutated = "*"
+reason = "the first-pass root is at most 0xFFFF, so result << 16 is below 2**32 - 1, where % and & agree"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_sqrt"
+operator = "core/NumberReplacer"
+original = "result = (result << 16) & 0xFFFFFFFF"
+mutated = "result = (result << 16) & 4294967294"
+reason = "bit 0 of result << 16 is always clear"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_sqrt"
+operator = "core/NumberReplacer"
+original = "for n in range(2):"
+mutated = "for n in range( 3):"
+reason = "the second pass ends with bit 0 and only pass 0 resets it: a third pass does nothing"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_sqrt"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if n == 0:"
+mutated = "if n <= 0:"
+reason = "n is 0 or 1"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_sqrt"
+operator = "core/ReplaceComparisonOperator_Gt_Is"
+original = "while bit > num:"
+mutated = "while bit is num:"
+reason = "starting from 2**30 is correct for any num (leading zero digits leave result 0); the narrowing only saves iterations"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._vocalgorithm__mean_variance_estimator__process"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if self.params.m_mean_variance_estimator_initialized == 0:"
+mutated = "*"
+reason = "the flag is only ever 0, 1 or True: never negative"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._vocalgorithm__adaptive_lowpass__process"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if self.params.m_adaptive_lowpass_initialized == 0:"
+mutated = "*"
+reason = "the flag is only ever 0 or 1: never negative"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_div"
+operator = "core/ReplaceComparisonOperator_Eq_Gt"
+original = "if quotient == 0x80000000:"
+mutated = "if quotient > 0x80000000:"
+reason = "the overflow check bounds quotient by 2**31, and -2**31 wraps to the overflow value the early return gives"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_div"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if (a < 0) != (b < 0):"
+mutated = "*"
+reason = "both operands are bools, which are singletons"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_div"
+operator = "core/ReplaceComparisonOperator_Lt_LtE"
+original = "if (a < 0) != (b < 0):"
+mutated = "*"
+reason = "a == 0 gives quotient 0, whose sign does not matter, and b == 0 returned before"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_div"
+operator = "core/ReplaceComparisonOperator_Lt_LtE"
+original = "remainder = -a if a < 0 else a"
+mutated = "*"
+reason = "-0 is 0"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_div"
+operator = "core/ReplaceComparisonOperator_Lt_LtE"
+original = "divider = -b if b < 0 else b"
+mutated = "*"
+reason = "-0 is 0, and b == 0 returned before"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_div"
+operator = "core/ReplaceComparisonOperator_Lt_LtE"
+original = "if (divider << 15) < remainder:"
+mutated = "*"
+reason = "at equality the quotient is 2**31, which both sign paths turn into the same overflow value"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_mul"
+operator = "core/ReplaceComparisonOperator_Lt_LtE"
+original = "return (product + (0x7FFF if product < 0 else 0x8000)) >> 16"
+mutated = "*"
+reason = "at product 0 both biases shift to 0"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_mul"
+operator = "core/NumberReplacer"
+original = "return (product + (0x7FFF if product < 0 else 0x8000)) >> 16"
+mutated = "return (product + (0x7FFF if product < -1 else 0x8000)) >> 16"
+reason = "at product -1 both biases shift to 0"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._vocalgorithm__mean_variance_estimator__process"
+operator = "core/ReplaceComparisonOperator_Lt_LtE"
+original = "c = std - delta_sgp if delta_sgp < 0 else std + delta_sgp"
+mutated = "*"
+reason = "std - 0 is std + 0"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._vocalgorithm__*sigmoid*__process"
+operator = "*"
+original = "if x < -3276800:  # F16(-50.0)"
+mutated = "if x == -3276800:*"
+reason = "below F16(-11.7835) _fix16_exp() returns 0, so the formula returns exactly the early return's L (the scaled sigmoid's sample is positive there)"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._vocalgorithm__*sigmoid*__process"
+operator = "*"
+original = "if x < -3276800:  # F16(-50.0)"
+mutated = "if x <= -3276800:*"
+reason = "below F16(-11.7835) _fix16_exp() returns 0, so the formula returns exactly the early return's L (the scaled sigmoid's sample is positive there)"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._vocalgorithm__*sigmoid*__process"
+operator = "*"
+original = "if x < -3276800:  # F16(-50.0)"
+mutated = "if x is -3276800:*"
+reason = "below F16(-11.7835) _fix16_exp() returns 0, so the formula returns exactly the early return's L (the scaled sigmoid's sample is positive there)"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._vocalgorithm__*sigmoid*__process"
+operator = "*"
+original = "if x < -3276800:  # F16(-50.0)"
+mutated = "if x < ~3276800:*"
+reason = "below F16(-11.7835) _fix16_exp() returns 0, so the formula returns exactly the early return's L (the scaled sigmoid's sample is positive there)"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._vocalgorithm__*sigmoid*__process"
+operator = "*"
+original = "if x < -3276800:  # F16(-50.0)"
+mutated = "if x < - 3276801:*"
+reason = "below F16(-11.7835) _fix16_exp() returns 0, so the formula returns exactly the early return's L (the scaled sigmoid's sample is positive there)"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._vocalgorithm__mean_variance_estimator___calculate_gamma"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "if self.params.m_mean_variance_estimator_uptime_gamma < uptime_limit:"
+mutated = "*"
+reason = "uptime_gamma only holds multiples of F16(1) from 0 (set_states' F16(10800) too), and the limit is one: it stops on it"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._vocalgorithm__mean_variance_estimator___calculate_gamma"
+operator = "core/NumberReplacer"
+original = "uptime_limit = 2147352576  # F16(MEAN_VARIANCE_ESTIMATOR__FIX16_MAX - SAMPLING_INTERVAL)"
+mutated = "uptime_limit = 2147352575*"
+reason = "both uptimes step by F16(1) from 0: one below the limit they still step onto it and stop"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "_int32"
+operator = "core/ReplaceComparisonOperator_LtE_Eq"
+original = "if _FIX16_MINIMUM <= value <= _FIX16_MAXIMUM:"
+mutated = "if _FIX16_MINIMUM <= value == _FIX16_MAXIMUM:"
+reason = "the fast path only narrows to a value already in range; the masking path below returns every in-range value unchanged"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "_int32"
+operator = "core/ReplaceComparisonOperator_LtE_Lt"
+original = "if _FIX16_MINIMUM <= value <= _FIX16_MAXIMUM:"
+mutated = "if _FIX16_MINIMUM <= value < _FIX16_MAXIMUM:"
+reason = "the fast path only narrows to a value already in range; the masking path below returns every in-range value unchanged"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm.vocalgorithm_process"
+operator = "core/ReplaceComparisonOperator_Gt_NotEq"
+original = "if (sraw > 0) and (sraw < _SRAW_VALID_MAX):"
+mutated = "*"
+reason = "the one caller passes the SGP40's unsigned 16-bit raw word: never negative"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm.vocalgorithm_process"
+operator = "core/ReplaceComparisonOperator_Gt_GtE"
+original = "elif sraw > _SRAW_CLAMP_MAX:"
+mutated = "*"
+reason = "at the bound the clamp assigns the value sraw already has"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm.vocalgorithm_process"
+operator = "core/NumberReplacer"
+original = "if self.params.muptime <= 2949120:  # F16(INITIAL_BLACKOUT)"
+mutated = "*2949121:*"
+reason = "muptime steps by F16(1) from 0: never 2949121"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm.vocalgorithm_proc_ser_des"
+operator = "core/ReplaceFalseWithTrue"
+original = "deserialize: bool = False,"
+mutated = "deserialize: bool = True,"
+reason = "the one caller, asy_sgp40_driver, always passes deserialize"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "DFRobot_vocalgorithmParams.reset"
+operator = "*"
+original = "self.mtau_mean_variance_hours = 0"
+mutated = "*"
+reason = "every caller runs vocalgorithm_init() next, which sets mtau_mean_variance_hours"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "DFRobot_vocalgorithmParams.reset"
+operator = "*"
+original = "self.mgating_max_duration_minutes = 0"
+mutated = "*"
+reason = "every caller runs vocalgorithm_init() next, which sets mgating_max_duration_minutes"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._vocalgorithm__mox_model__init"
+operator = "*"
+original = "self._vocalgorithm__mox_model__set_parameters(65536, 0)"
+mutated = "*"
+reason = "_vocalgorithm__init_instances(), its one caller, sets both from the estimator right after"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._vocalgorithm__sigmoid_scaled__init"
+operator = "*"
+original = "self._vocalgorithm__sigmoid_scaled__set_parameters(0)"
+mutated = "*"
+reason = "_vocalgorithm__init_instances(), its one caller, sets the offset right after"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._vocalgorithm__adaptive_lowpass__process"
+operator = "core/NumberReplacer"
+original = "if abs_delta < 0:"
+mutated = "*"
+reason = "at 0, -0 is 0; at -1, F16(LP_ALPHA) times +-1 both round to 0"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_BitOr_*"
+original = "ISLResults = tuple[int | None, *"
+mutated = "ISLResults = *"
+reason = "a type alias inside `if TYPE_CHECKING:`, which is False on MicroPython: the line never runs"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.configure"
+operator = "core/ReplaceBinaryOperator_BitOr_*"
+original = "*: * | None = None,"
+mutated = "*"
+reason = "a parameter annotation on a multi-line def, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader.__init__"
+operator = "core/ReplaceBinaryOperator_BitOr_*"
+original = "self._*: * | None* = *"
+mutated = "self._*: * = *"
+reason = "an attribute annotation, which MicroPython never evaluates"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._measure_gain_ratio"
+operator = "core/ReplaceComparisonOperator_NotEq_Gt"
+original = "if self._band_code(green_counts) != 1:"
+mutated = "*"
+reason = "_band_code() answers 1, 2 or 3 alone, so != 1 and > 1 agree"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._measure_gain_ratio"
+operator = "core/ReplaceComparisonOperator_Gt_NotEq"
+original = "if not self._range_auto or self._isl.time_to_settle_ms() > 0:"
+mutated = "*"
+reason = "time_to_settle_ms() never answers below 0"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.configure"
+operator = "core/ReplaceFalseWithTrue"
+original = "wrote_config1 = False"
+mutated = "*"
+reason = "a dead store: every path that reads it assigns it first, and the early return skips the read"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.configure"
+operator = "core/ReplaceComparisonOperator_Lt_IsNot"
+original = "self._write_failures = self._write_failures + 1 if self._write_failures < COUNTER_CAP else 0"
+mutated = "*"
+reason = "the counter steps by 1 from 0 and wraps at COUNTER_CAP, a MicroPython small int"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "*"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "*self._resolution == _RESOLUTION_12BIT*"
+mutated = "*"
+reason = "identity against a small int const"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "*"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "*here == _RANGE_LOW_LUX*"
+mutated = "*"
+reason = "identity against a small int const"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._gain_correction"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if range_fs != _RANGE_HIGH_LUX:"
+mutated = "*"
+reason = "identity against a small int const"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._verify_after_failed_write"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if seen == self._reconciled_write_failures:"
+mutated = "*"
+reason = "both are counters capped at COUNTER_CAP, MicroPython small ints"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.matches_shadow"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "return all(raw[i] & masks[i] == shadow[i] & masks[i] for i in range(_CONFIG_BURST_LEN))"
+mutated = "*"
+reason = "identity of two byte-sized small ints"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._note_candidate"
+operator = "core/ReplaceComparisonOperator_GtE_Is"
+original = "if len(self._cal_recent) >= _CAL_CONVERGE_N:"
+mutated = "*"
+reason = "the list grows by one and reaching _CAL_CONVERGE_N ends the run, so it never passes it; small ints"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.fraction_to_counts"
+operator = "core/ReplaceComparisonOperator_NotEq_*t"
+original = "if fraction != fraction:  # NaN, which no comparison below would catch"
+mutated = "*"
+reason = "these forms are False for every float; a NaN then reaches `not counts > 0.0` and returns the same 0"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.fraction_to_counts"
+operator = "core/ReplaceComparisonOperator_Gt_GtE"
+original = "if not counts > 0.0:  # also catches -inf"
+mutated = "*"
+reason = "at 0.0 or -0.0 the fall-through round() also returns 0"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.fraction_to_counts"
+operator = "core/ReplaceComparisonOperator_GtE_Gt"
+original = "if counts >= _FULL_SCALE_COUNTS:  # also catches +inf"
+mutated = "*"
+reason = "at exactly 65535.0 the fall-through round() also returns 65535"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader.__init__"
+operator = "*"
+original = "self._ar_thresh = 85.0"
+mutated = "*"
+reason = "a placeholder: _init_isl() loads the stored config before any sample, and _read_isl() captures the filter each cycle"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader.__init__"
+operator = "*"
+original = "self._ar_dwell_s = 10.0"
+mutated = "*"
+reason = "a placeholder: _init_isl() loads the stored config before any sample, and _read_isl() captures the filter each cycle"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader.__init__"
+operator = "*"
+original = "self._filt_coeff = -1.0"
+mutated = "*"
+reason = "a placeholder: _init_isl() loads the stored config before any sample, and _read_isl() captures the filter each cycle"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader.__init__"
+operator = "*"
+original = "self._cycle_filter = -1.0"
+mutated = "*"
+reason = "a placeholder: _init_isl() loads the stored config before any sample, and _read_isl() captures the filter each cycle"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ema_step"
+operator = "core/ReplaceComparisonOperator_LtE_Lt"
+original = "if coefficient is None or not (0.0 < coefficient <= 1.0):  # a NaN coefficient lands here too"
+mutated = "*"
+reason = "at 1.0 the filter step p + (s - p) is the sample itself, up to one rounding step"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C._dark_offset"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "return _DARK_COUNTS if range_fs == _RANGE_LOW_LUX else 0"
+mutated = "*"
+reason = "identity against a small int const"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.configure"
+operator = "core/NumberReplacer"
+original = "self._write_failures = self._write_failures + 1 if self._write_failures < COUNTER_CAP else 0"
+mutated = "self._write_failures = self._write_failures + 2 if *"
+reason = "the count is only compared for change (_verify_after_failed_write); +2 changes it on every failure too"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.configure"
+operator = "core/ReplaceBinaryOperator_Add_Sub"
+original = "self._write_failures = self._write_failures + 1 if self._write_failures < COUNTER_CAP else 0"
+mutated = "*"
+reason = "the count is only compared for change (_verify_after_failed_write); -1 changes it on every failure too"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.configure"
+operator = "core/ReplaceBinaryOperator_Add_BitXor"
+original = "self._write_failures = self._write_failures + 1 if self._write_failures < COUNTER_CAP else 0"
+mutated = "*"
+reason = "the count is only compared for change (_verify_after_failed_write); ^1 changes it on every failure too"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.encode_shadow"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "config1 |= (_CONFIG1_BITS if self._resolution == _RESOLUTION_12BIT else 0) | (_CONFIG1_SYNC if self._sync else 0)"
+mutated = "*"
+reason = "configure() admits resolution 12 or 16 alone, so <= 12 is == 12"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.encode_shadow"
+operator = "core/ReplaceBinaryOperator_BitOr_RShift"
+original = "config1 |= (_CONFIG1_BITS if self._resolution == _RESOLUTION_12BIT else 0) | (_CONFIG1_SYNC if self._sync else 0)"
+mutated = "*"
+reason = "every writer sets sync 0 (setup, reset, construction), so the shift is by 0"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "rgb_to_hsb"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if bri == red:"
+mutated = "*"
+reason = "bri is max(red, green, blue), which returns its first maximal argument: the red object itself whenever red is the maximum"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader.__init__"
+operator = "core/NumberReplacer"
+original = "trigger_s: int = 1,"
+mutated = "*"
+reason = "_init_isl() sets the stored SampleInterval, schema-bounded to 1..3600 by the config load, before the trigger task runs"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader.__init__"
+operator = "core/NumberReplacer"
+original = "max_module_error: int = 5,"
+mutated = "*"
+reason = "every generated module passes max_module_error; the default serves the test tiers alone"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader.__init__"
+operator = "core/ReplaceFalseWithTrue"
+original = "self._int_held = False"
+mutated = "*"
+reason = "a placeholder: _init_isl() clears it first, before any read cycle"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._checked_cfg"
+operator = "core/NumberReplacer"
+original = "self.pr.err_s(\"Error setting\", schema[0][0], \"- out of range:\", value, errno=_ERR_BAD_ARG)"
+mutated = "*schema? -1?*"
+reason = "every caller passes a one-field schema, where [-1] is [0]; console text only"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._evaluate_range"
+operator = "core/ReplaceComparisonOperator_Gt_NotEq"
+original = "if self._isl.time_to_settle_ms() > 0:"
+mutated = "*"
+reason = "time_to_settle_ms() never answers below 0"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "*"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if self._active_range == _RANGE_*:"
+mutated = "if self._active_range is _RANGE_*:"
+reason = "_active_range holds 375 or 10000 alone: is, <= on the low and >= on the high value agree with =="
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "*"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if self._active_range == _RANGE_*:"
+mutated = "if self._active_range <= _RANGE_LOW_LUX:"
+reason = "_active_range holds 375 or 10000 alone: is, <= on the low and >= on the high value agree with =="
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "*"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "if self._active_range == _RANGE_*:"
+mutated = "if self._active_range >= _RANGE_HIGH_LUX:"
+reason = "_active_range holds 375 or 10000 alone: is, <= on the low and >= on the high value agree with =="
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._write_thresholds_locked"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if range_fs == _RANGE_LOW_LUX:"
+mutated = "*"
+reason = "range_fs is 375 or 10000 alone, so <= 375 is == 375"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._init_isl"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "or len(int_values) != _N_INT_CFG"
+mutated = "*"
+reason = "identity against a small int const"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._measure_gain_ratio"
+operator = "core/NumberReplacer"
+original = "if green_counts <= 0 or abs(back - green_counts) > green_counts * _CAL_STABILITY_TOL:"
+mutated = "if green_counts <= 1 or *"
+reason = "the band gate above passes only green above the derived down point, over 1000 counts"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._store_isl"
+operator = "core/ReplaceBinaryBoolOp_Or_And"
+original = "if green is None or red is None or blue is None or sample_range is None or sample_span is None:"
+mutated = "*"
+reason = "_read_isl() returns the three channels together or None for all three"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "rgb_to_hsb"
+operator = "core/ReplaceBinaryOperator_Mod_Sub"
+original = "hue = 60.0 * (((green - blue) / chroma) % 6.0)"
+mutated = "*"
+reason = "60 * (a - 6) and 60 * (a % 6) differ by a multiple of 360, which hue %= 360 removes"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C._dark_offset"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "return _DARK_COUNTS if range_fs == _RANGE_LOW_LUX else 0"
+mutated = "*"
+reason = "range_fs is 375 or 10000 alone, so <= 375 is == 375"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C._decode_rgb_burst"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if raw is None or len(raw) != _DATA_BURST_LEN:"
+mutated = "*"
+reason = "identity against a small int const"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C._write_shadow_locked"
+operator = "core/ReplaceBinaryOperator_Sub_RShift"
+original = "payload = self.encode_shadow()[first_register - _REGISTER_CONFIG1 :]"
+mutated = "*"
+reason = "the one caller passes register 1 or 2, where >> 1 gives the same 0 or 1 as - 1"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.encode_shadow"
+operator = "core/ReplaceBinaryOperator_BitAnd_Mod"
+original = "config1 = (self._mode & _CONFIG1_MODE_MASK) | (_CONFIG1_RNG if self._range_fs == _RANGE_HIGH_LUX else 0)"
+mutated = "*"
+reason = "the mode is only ever 0 or 5, where % 7 equals & 7"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.encode_shadow"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "config*"
+mutated = "*"
+reason = "the two operands are masked to disjoint bits, where + equals |"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.encode_shadow"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "config*"
+mutated = "*"
+reason = "the two operands are masked to disjoint bits, where ^ equals |"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.encode_shadow"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "config1 = (self._mode & _CONFIG1_MODE_MASK) | (_CONFIG1_RNG if self._range_fs == _RANGE_HIGH_LUX else 0)"
+mutated = "*"
+reason = "identity against a small int const"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "cct_mccamy"
+operator = "core/ReplaceComparisonOperator_Lt_LtE"
+original = "if abs(denominator) < _CCT_EPICENTRE_EPS:  # the epicentre is a real division by zero here"
+mutated = "*"
+reason = "0.1858 - y is a multiple of 0.1858's ulp, never exactly 1e-9 in single or double precision"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader.__init__"
+operator = "core/NumberReplacer"
+original = "self._trigger_counter = 0"
+mutated = "*"
+reason = "a placeholder: the base class's _trigger_loop() sets it to 0 before its first tick"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader.__init__"
+operator = "core/ReplaceFalseWithTrue"
+original = "self._last_overrange = False"
+mutated = "*"
+reason = "a placeholder: _read_isl() sets it on every cycle that yields a sample, and _store_isl() stores no other"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._gain_correction"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "if range_fs != _RANGE_HIGH_LUX:"
+mutated = "*"
+reason = "range_fs is 375 or 10000 alone, so < 10000 is != 10000"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._green_in_window"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if self._active_range == _RANGE_HIGH_LUX:"
+mutated = "*"
+reason = "identity against a small int const"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._init_isl"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "or len(*_values) != _N_*_CFG"
+mutated = "*"
+reason = "identity against a small int const"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._init_isl"
+operator = "core/NumberReplacer"
+original = "self._range_auto = bool_values[0]"
+mutated = "*bool_values? -1?"
+reason = "the length check above admits a one-element list alone, where [-1] is [0]"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._measure_gain_ratio"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "low_counts, high_counts = (green_counts, paired) if here == _RANGE_LOW_LUX else (paired, green_counts)"
+mutated = "*"
+reason = "the active range is 375 or 10000 alone, so <= 375 is == 375"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._note_decision_source"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "if self._periodic_only_switches < _PERIODIC_ONLY_WARN_AT:"
+mutated = "*"
+reason = "the count is reset to 0 on reaching 5, so it never passes 5 and != 5 is < 5"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._read_isl"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "self._last_overrange = saturated and (not sample_range_auto or sample_range == _RANGE_HIGH_LUX)"
+mutated = "*"
+reason = "the range is 375 or 10000 alone, so >= 10000 is == 10000"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._read_isl"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "self._last_overrange = saturated and (not sample_range_auto or sample_range == _RANGE_HIGH_LUX)"
+mutated = "*"
+reason = "identity against a small int const"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._settle_wait"
+operator = "core/ReplaceComparisonOperator_Gt_NotEq"
+original = "while remaining > 0:"
+mutated = "*"
+reason = "time_to_settle_ms() never answers below 0"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.configure"
+operator = "core/AddNot"
+original = "if conven is not None:"
+mutated = "*"
+reason = "the one caller passes conven=0, and a None left in the shadow encodes as 0 too"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._write_thresholds_locked"
+operator = "core/NumberReplacer"
+original = "await self._isl.set_thresholds(0, self._isl.fraction_to_counts(ar_thresh))"
+mutated = "await self._isl.set_thresholds( -1, *"
+reason = "set_thresholds() clamps the low count to 0, so -1 writes the same 0"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_sqrt"
+operator = "core/ReplaceComparisonOperator_GtE_Gt"
+original = "if num >= result + bit:"
+mutated = "*"
+reason = "an exhaustive sweep of all 2**32 inputs (C transliteration of this function) finds no differing result"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_sqrt"
+operator = "core/NumberReplacer"
+original = "num = ((num << 16) - 0x8000) & 0xFFFFFFFF"
+mutated = "num = ((num << 16) - 32769) & 0xFFFFFFFF"
+reason = "an exhaustive sweep of all 2**32 inputs (C transliteration of this function) finds no differing result"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_sqrt"
+operator = "core/NumberReplacer"
+original = "result = ((result << 16) + 0x8000) & 0xFFFFFFFF"
+mutated = "result = ((result << 16) + 32769) & 0xFFFFFFFF"
+reason = "an exhaustive sweep of all 2**32 inputs (C transliteration of this function) finds no differing result"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C._read_byte"
+operator = "core/NumberReplacer"
+original = "return raw[0]"
+mutated = "return raw[ -1]"
+reason = "a one-byte register read: raw[-1] is raw[0]"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.is_bus_fault_pattern"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "if not all(count == _FULL_SCALE_COUNTS for count in counts):"
+mutated = "if not all(count >= _FULL_SCALE_COUNTS for count in counts):"
+reason = "raw counts are unpacked 16-bit values and never exceed 65535"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.set_thresholds"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "twelve_bit = self._resolution == _RESOLUTION_12BIT"
+mutated = "twelve_bit = self._resolution <= _RESOLUTION_12BIT"
+reason = "resolution is 12 or 16 (schema options, decode_config()), so <= 12 is == 12"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.configure"
+operator = "core/ReplaceComparisonOperator_IsNot_Is"
+original = "if sync is not None:"
+mutated = "if sync is None:"
+reason = "setup() passes sync=0 and no other caller passes sync; a None or untouched SYNC both encode as clear"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.configure"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "wrote_config1 = force or after[0] != before[0]"
+mutated = "wrote_config1 = force or after[0] is not before[0]"
+reason = "identity against a small int: bytes items are 0-255"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.configure"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "self._write_failures = self._write_failures + 1 if self._write_failures < COUNTER_CAP else 0"
+mutated = "self._write_failures = self._write_failures + 1 if self._write_failures != COUNTER_CAP else 0"
+reason = "the counter wraps to 0 at COUNTER_CAP, so it never exceeds it and != and < agree"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.cycle_ms"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "return _CYCLE_MS_12BIT if self._resolution == _RESOLUTION_12BIT else _CYCLE_MS_16BIT"
+mutated = "return _CYCLE_MS_12BIT if self._resolution <= _RESOLUTION_12BIT else _CYCLE_MS_16BIT"
+reason = "resolution is 12 or 16 (schema options, decode_config()), so <= 12 is == 12"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.decode_config"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if raw is None or len(raw) != _CONFIG_BURST_LEN:"
+mutated = "if raw is None or len(raw) is not _CONFIG_BURST_LEN:"
+reason = "identity against a small int const"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.decode_config"
+operator = "core/ReplaceBinaryOperator_BitAnd_FloorDiv"
+original = "ir_offset = 1 if config2 & _CONFIG2_IRCOMP_OFFSET else 0"
+mutated = "ir_offset = 1 if config2 // _CONFIG2_IRCOMP_OFFSET else 0"
+reason = "config2 is one byte: // 0x80 is nonzero exactly when B7 is set"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.encode_shadow"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "config1 = (self._mode & _CONFIG1_MODE_MASK) | (_CONFIG1_RNG if self._range_fs == _RANGE_HIGH_LUX else 0)"
+mutated = "config1 = (self._mode & _CONFIG1_MODE_MASK) | (_CONFIG1_RNG if self._range_fs >= _RANGE_HIGH_LUX else 0)"
+reason = "range is 375 or 10000 (schema options, decode_config()), so >= 10000 is == 10000"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.encode_shadow"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "config1 = (self._mode & _CONFIG1_MODE_MASK) | (_CONFIG1_RNG if self._range_fs == _RANGE_HIGH_LUX else 0)"
+mutated = "config1 = (self._mode & _CONFIG1_MODE_MASK) ^ (_CONFIG1_RNG if self._range_fs == _RANGE_HIGH_LUX else 0)"
+reason = "mode & 0x07 and RNG 0x08 share no bit, so ^ and | agree"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.encode_shadow"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "config1 |= (_CONFIG1_BITS if self._resolution == _RESOLUTION_12BIT else 0) | (_CONFIG1_SYNC if self._sync else 0)"
+mutated = "config1 |= (_CONFIG1_BITS if self._resolution == _RESOLUTION_12BIT else 0) << (_CONFIG1_SYNC if self._sync else 0)"
+reason = "SYNC is always 0 (setup() writes 0, no caller sets it): x << 0, x - 0 and x | 0 agree"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.encode_shadow"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "config1 |= (_CONFIG1_BITS if self._resolution == _RESOLUTION_12BIT else 0) | (_CONFIG1_SYNC if self._sync else 0)"
+mutated = "config1 |= (_CONFIG1_BITS if self._resolution == _RESOLUTION_12BIT else 0) - (_CONFIG1_SYNC if self._sync else 0)"
+reason = "SYNC is always 0 (setup() writes 0, no caller sets it): x << 0, x - 0 and x | 0 agree"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.encode_shadow"
+operator = "core/ReplaceBinaryOperator_BitAnd_Mod"
+original = "config3 = (self._int_select & _CONFIG3_INTSEL_MASK) | (prst << _CONFIG3_PRST_SHIFT)"
+mutated = "config3 = (self._int_select % _CONFIG3_INTSEL_MASK) | (prst << _CONFIG3_PRST_SHIFT)"
+reason = "INTSEL is 0 or 1 (_INTSEL_NONE/_INTSEL_GREEN): % 3 and & 3 agree"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.fraction_to_counts"
+operator = "core/NumberReplacer"
+original = "if not counts > 0.0:  # also catches -inf"
+mutated = "if not counts > -1.0:  # also catches -inf"
+reason = "every caller's fraction is at least AutoRangeThresh / _AR_DOWN_DIVISOR (0.94 %), about 614 counts"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.fraction_to_counts"
+operator = "core/NumberReplacer"
+original = "if not counts > 0.0:  # also catches -inf"
+mutated = "if not counts > 1.0:  # also catches -inf"
+reason = "every caller's fraction is at least AutoRangeThresh / _AR_DOWN_DIVISOR (0.94 %), about 614 counts"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.matches_shadow"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if len(raw) != _CONFIG_BURST_LEN:"
+mutated = "if len(raw) is not _CONFIG_BURST_LEN:"
+reason = "identity against a small int const"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.normalise"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "twelve_bit = (self._resolution if resolution is None else resolution) == _RESOLUTION_12BIT"
+mutated = "twelve_bit = (self._resolution if resolution is None else resolution) is _RESOLUTION_12BIT"
+reason = "identity against a small int const"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.persist_for_interval"
+operator = "core/NumberReplacer"
+original = "if persist * cycle < trigger_s * 1000:"
+mutated = "if persist * cycle < trigger_s * 1001:"
+reason = "persist x cycle is one of 19, 38, 76, 152, 303, 606, 1212 or 2424 ms, never within 1 ms per second of a whole-second multiple"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.persist_for_interval"
+operator = "core/NumberReplacer"
+original = "if persist * cycle < trigger_s * 1000:"
+mutated = "if persist * cycle < trigger_s * 999:"
+reason = "persist x cycle is one of 19, 38, 76, 152, 303, 606, 1212 or 2424 ms, never within 1 ms per second of a whole-second multiple"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.time_to_settle_ms"
+operator = "core/NumberReplacer"
+original = "if remaining <= 0:"
+mutated = "if remaining <= -1:"
+reason = "at remaining == 0 the deadline already equals now, so moving it to now changes nothing"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.verify_device_id"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if device_id != _DEVICE_ID:"
+mutated = "if device_id is not _DEVICE_ID:"
+reason = "identity against a small int const"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "<module>"
+operator = "core/ReplaceTrueWithFalse"
+original = "_VAL_CALIBRATE = const(((\"Calibrate\", \"bool\", None, None, None, True),))"
+mutated = "_VAL_CALIBRATE = const(((\"Calibrate\", \"bool\", None, None, None, False),))"
+reason = "a special-alone scalar only marks the field command-only: a bool field never compares its special, and buildgen renders a bool as a toggle"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "rgb_to_hsb"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if chroma == 0.0:  # grey is a valid colour with no hue - None here would be a read failure"
+mutated = "if chroma <= 0.0:  # grey is a valid colour with no hue - None here would be a read failure"
+reason = "chroma is max - min, never negative"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "rgb_to_hsb"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if bri == red:"
+mutated = "if bri <= red:"
+reason = "bri is the max of the three, so <= red is == red"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "rgb_to_hsb"
+operator = "core/ReplaceBinaryOperator_Mod_Add"
+original = "hue = 60.0 * (((green - blue) / chroma) % 6.0)"
+mutated = "hue = 60.0 * (((green - blue) / chroma) + 6.0)"
+reason = "(x % 6) and (x + 6) differ by 6 or not at all, which the final %= 360 removes; the results differ by float rounding below 1e-12 degree"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "rgb_to_hsb"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "elif bri == green:"
+mutated = "elif bri <= green:"
+reason = "bri is the max of the three, so <= green is == green"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "rgb_to_hsb"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "elif bri == green:"
+mutated = "elif bri is green:"
+reason = "max() returns one of its argument objects, and red was ruled out above, so bri is green exactly when bri == green"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader.__init__"
+operator = "core/NumberReplacer"
+original = "self._last_cal_light = 0  # the CalLight code for the most recent stored sample, set once per read cycle like Overrange"
+mutated = "self._last_cal_light = -1  # the CalLight code for the most recent stored sample, set once per read cycle like Overrange"
+reason = "_read_isl() sets it on every successful read before _store_isl() publishes it; a failed read publishes nothing"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._checked_cfg"
+operator = "core/NumberReplacer"
+original = "checked = checked_numeric(value, schema[0])"
+mutated = "checked = checked_numeric(value, schema[ -1])"
+reason = "every schema passed here is a one-record tuple"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._green_in_window"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "return 0 < green < self._isl.fraction_to_counts(self._ar_thresh)"
+mutated = "return 0 != green < self._isl.fraction_to_counts(self._ar_thresh)"
+reason = "green is a normalised count, clamped at 0, so 0 != green is 0 < green"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._init_isl"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "or len(int_values) != _N_INT_CFG"
+mutated = "or len(int_values) < _N_INT_CFG"
+reason = "ConfigManager returns one value per requested key or None, so the length never differs"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._init_isl"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "or len(float_values) != _N_FLOAT_CFG"
+mutated = "or len(float_values) < _N_FLOAT_CFG"
+reason = "ConfigManager returns one value per requested key or None, so the length never differs"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._init_isl"
+operator = "core/ReplaceComparisonOperator_NotEq_Gt"
+original = "or len(float_values) != _N_FLOAT_CFG"
+mutated = "or len(float_values) > _N_FLOAT_CFG"
+reason = "ConfigManager returns one value per requested key or None, so the length never differs"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._init_isl"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "or len(bool_values) != _N_BOOL_CFG"
+mutated = "or len(bool_values) < _N_BOOL_CFG"
+reason = "ConfigManager returns one value per requested key or None, so the length never differs"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._measure_gain_ratio"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "there = _RANGE_LOW_LUX if here == _RANGE_HIGH_LUX else _RANGE_HIGH_LUX"
+mutated = "there = _RANGE_LOW_LUX if here >= _RANGE_HIGH_LUX else _RANGE_HIGH_LUX"
+reason = "range is 375 or 10000, so >= 10000 is == 10000"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._measure_gain_ratio"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "there = _RANGE_LOW_LUX if here == _RANGE_HIGH_LUX else _RANGE_HIGH_LUX"
+mutated = "there = _RANGE_LOW_LUX if here is _RANGE_HIGH_LUX else _RANGE_HIGH_LUX"
+reason = "identity against a small int const"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._measure_gain_ratio"
+operator = "core/ReplaceComparisonOperator_LtE_Lt"
+original = "if green_counts <= 0 or abs(back - green_counts) > green_counts * _CAL_STABILITY_TOL:"
+mutated = "if green_counts < 0 or abs(back - green_counts) > green_counts * _CAL_STABILITY_TOL:"
+reason = "the band gate above admits only a green count inside the overlap band, far above 0"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._measure_gain_ratio"
+operator = "core/ReplaceComparisonOperator_LtE_Eq"
+original = "if green_counts <= 0 or abs(back - green_counts) > green_counts * _CAL_STABILITY_TOL:"
+mutated = "if green_counts == 0 or abs(back - green_counts) > green_counts * _CAL_STABILITY_TOL:"
+reason = "the band gate above admits only a green count inside the overlap band, far above 0"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._measure_gain_ratio"
+operator = "core/NumberReplacer"
+original = "if green_counts <= 0 or abs(back - green_counts) > green_counts * _CAL_STABILITY_TOL:"
+mutated = "if green_counts <= -1 or abs(back - green_counts) > green_counts * _CAL_STABILITY_TOL:"
+reason = "the band gate above admits only a green count inside the overlap band, far above 0"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._measure_gain_ratio"
+operator = "core/ReplaceComparisonOperator_LtE_Eq"
+original = "if high_counts <= 0:"
+mutated = "if high_counts == 0:"
+reason = "counts are clamped at 0, so == 0 is <= 0"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._note_candidate"
+operator = "core/ReplaceComparisonOperator_GtE_Eq"
+original = "if len(self._cal_recent) >= _CAL_CONVERGE_N:"
+mutated = "if len(self._cal_recent) == _CAL_CONVERGE_N:"
+reason = "the run grows by one per candidate and _end_calibration() empties it on reaching _CAL_CONVERGE_N"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._note_decision_source"
+operator = "core/ReplaceComparisonOperator_Lt_IsNot"
+original = "if self._periodic_only_switches < _PERIODIC_ONLY_WARN_AT:"
+mutated = "if self._periodic_only_switches is not _PERIODIC_ONLY_WARN_AT:"
+reason = "the counter counts up by one from 0 and resets on reaching 5, so is not 5 and < 5 agree"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._read_loop"
+operator = "core/NumberReplacer"
+original = "if not await self._error_check(results, condition=results[0] is None):"
+mutated = "if not await self._error_check(results, condition=results[ 1] is None):"
+reason = "_read_isl() sets green and red to None together"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._store_isl"
+operator = "core/ReplaceOrWithAnd"
+original = "if green is None or red is None or blue is None or sample_range is None or sample_span is None:"
+mutated = "if green is None and red is None or blue is None or sample_range is None or sample_span is None:"
+reason = "_read_isl() returns all five measured values or none of them"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._store_isl"
+operator = "core/ReplaceOrWithAnd"
+original = "if green is None or red is None or blue is None or sample_range is None or sample_span is None:"
+mutated = "if green is None or red is None or blue is None or sample_range is None and sample_span is None:"
+reason = "_read_isl() returns all five measured values or none of them"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._store_isl"
+operator = "core/NumberReplacer"
+original = "norm = [min(1.0, max(0.0, value / span)) for value in lux]"
+mutated = "norm = [min(1.0, max( -1.0, value / span)) for value in lux]"
+reason = "lux is never negative: clamped counts times positive scale factors, filtered by an EMA of non-negative values"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._write_thresholds_locked"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if range_fs == _RANGE_LOW_LUX:"
+mutated = "if range_fs is _RANGE_LOW_LUX:"
+reason = "identity against a small int const"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.time_to_settle_ms"
+operator = "core/ReplaceComparisonOperator_LtE_Lt"
+original = "if remaining <= 0:"
+mutated = "if remaining < 0:"
+reason = "at remaining == 0 the deadline already equals now, so moving it to now changes nothing"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._green_in_window"
+operator = "core/ReplaceComparisonOperator_Lt_IsNot"
+original = "return 0 < green < self._isl.fraction_to_counts(self._ar_thresh)"
+mutated = "return 0 is not green < self._isl.fraction_to_counts(self._ar_thresh)"
+reason = "identity against a small int: green is a normalised count, clamped at 0"
+
+[[equivalent]]
+module = "src/asy_neopixel_driver.py"
+function = "NeopixelDriver.__init__"
+operator = "core/NumberReplacer"
+original = "self._rgbt: tuple[int, int, int, float] = (0, 0, 0, 0.1)  # the external command the signal task plays"
+mutated = "self._rgbt: tuple[int, int, int, float] = ( -1, 0, 0, 0.1)  # the external command the signal task plays"
+reason = "a placeholder: led_signal() assigns _rgbt before it sets the event, the only path to a ramp"
+
+[[equivalent]]
+module = "src/asy_neopixel_driver.py"
+function = "NeopixelDriver._ramp"
+operator = "core/ReplaceComparisonOperator_GtE_Gt"
+original = "if not t >= _MIN_SIGNAL_S:  # `not >=`, not `<`: a NaN comparison is always False, so the floor kicks in"
+mutated = "if not t > _MIN_SIGNAL_S:  # `not >=`, not `<`: a NaN comparison is always False, so the floor kicks in"
+reason = "differs only at t == _MIN_SIGNAL_S, where both keep t at _MIN_SIGNAL_S"
+
+[[equivalent]]
+module = "src/asy_neopixel_driver.py"
+function = "NeopixelDriver._ramp"
+operator = "core/ReplaceBinaryOperator_Add_BitXor"
+original = "for i in range(1, 2 * steps + 1):"
+mutated = "for i in range(1, 2 * steps ^ 1):"
+reason = "2 * steps is even, so ^ 1, | 1 and + 1 agree"
+
+[[equivalent]]
+module = "src/asy_neopixel_driver.py"
+function = "NeopixelDriver._ramp"
+operator = "core/ReplaceBinaryOperator_Add_BitOr"
+original = "for i in range(1, 2 * steps + 1):"
+mutated = "for i in range(1, 2 * steps | 1):"
+reason = "2 * steps is even, so ^ 1, | 1 and + 1 agree"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.configure"
+operator = "core/ReplaceComparisonOperator_IsNot_Is"
+original = "if conven is not None:"
+mutated = "if conven is None:"
+reason = "setup() passes conven=0 and no other caller passes conven; a None or untouched CONVEN both encode as clear"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._store_isl"
+operator = "core/ReplaceOrWithAnd"
+original = "if green is None or red is None or blue is None or sample_range is None or sample_span is None:"
+mutated = "if green is None or red is None and blue is None or sample_range is None or sample_span is None:"
+reason = "_read_isl() returns all five measured values or none of them"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._store_isl"
+operator = "core/ReplaceOrWithAnd"
+original = "if green is None or red is None or blue is None or sample_range is None or sample_span is None:"
+mutated = "if green is None or red is None or blue is None and sample_range is None or sample_span is None:"
+reason = "_read_isl() returns all five measured values or none of them"

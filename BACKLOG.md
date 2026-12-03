@@ -320,6 +320,14 @@ reference for how any of it runs (flags, wear gates, traps).
   is outside the map, and `_mutation_test.py`'s generator step has no timeout.
   `asy_uart_comm` (2026-12-03): 1, `_drain()`'s quiet-line test `==` turned `<=`, which differs only
   when `rx_overruns` wraps past `COUNTER_CAP` during one drain read and bytes still arrive after it.
+  Drivers lane (merged 2026-12-03): `asy_bmp3xx_driver` 3, the `<= 1250` hPa and `<= 85` degC bounds
+  turned `<` (no integer reading under a test calibration lands on either) and the `trigger_s` default
+  (overwritten at init, its pre-init phase timing-dependent); `asy_scd30_driver` 1, `s_ii // 6`, equal in
+  double precision but off by 0.5 for about 32 values in float32 on rp2; `voc_algorithm` 7, two
+  `< uptime_limit` turned `is not` (equal on the 64-bit host, always true on rp2 where the limit is boxed),
+  four gating-threshold constants +-1 and `LP_TAU_SLOW` + 1, each equal to Sensirion's compiled C on
+  every sequence run but unproven; `asy_isl29125_driver` 1, `_CCT_MIN < cct` turned `<=`, reached only by
+  a cubic result of exactly 2000.0. Listed in `.claude/briefs/mutation-lanes-drivers-report.md`.
 - **Upstream findings, reported later as one bundle, if at all** (owner, 2026-10-27: "we should
   report it later and bundled, if at all", and on this entry: "Yes, let's do it like that"): the
   MicroPython defects this tree meets, among them `py/pairheap.c`'s pop leaving `child_last` set and

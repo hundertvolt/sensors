@@ -6916,7 +6916,7 @@ pinned against vectors from `Sensirion/gas-index-algorithm` at `2ef9f13`, and th
 sequence (20,000 samples) against vectors from the archived `Sensirion/embedded-sgp` C source at
 `e9ecd60` (its HEAD `19fa58d` gives identical results), both in `tests/voc_reference_vectors.py` and
 checked by `tests/test_voc_algorithm.py`. The port's constants, fixed-point arithmetic and
-operation order were checked against the archived C source at promotion (`5ff8c0b`). The literal-port rule is agent design, the named exception to the
+operation order were checked against the archived C source at promotion (`5ff8c0b`). Compiled and run, that C source gives the port's results on 240,000 random helper calls and about 154,000 index samples, mixed and invalid inputs included (2026-12-03). The literal-port rule is agent design, the named exception to the
 Adafruit rule; the port keeps upstream's names, casing and order, the one exception to the naming and
 member-ordering rules (C.2, D.15; owner, 2026-10-05).
 
