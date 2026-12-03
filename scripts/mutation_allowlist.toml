@@ -4093,3 +4093,27 @@ operator = "core/ReplaceBinaryOperator_Add_BitOr"
 original = "for i in range(1, 2 * steps + 1):"
 mutated = "for i in range(1, 2 * steps | 1):"
 reason = "2 * steps is even, so ^ 1, | 1 and + 1 agree"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.configure"
+operator = "core/ReplaceComparisonOperator_IsNot_Is"
+original = "if conven is not None:"
+mutated = "if conven is None:"
+reason = "setup() passes conven=0 and no other caller passes conven; a None or untouched CONVEN both encode as clear"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._store_isl"
+operator = "core/ReplaceOrWithAnd"
+original = "if green is None or red is None or blue is None or sample_range is None or sample_span is None:"
+mutated = "if green is None or red is None and blue is None or sample_range is None or sample_span is None:"
+reason = "_read_isl() returns all five measured values or none of them"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._store_isl"
+operator = "core/ReplaceOrWithAnd"
+original = "if green is None or red is None or blue is None or sample_range is None or sample_span is None:"
+mutated = "if green is None or red is None or blue is None and sample_range is None or sample_span is None:"
+reason = "_read_isl() returns all five measured values or none of them"

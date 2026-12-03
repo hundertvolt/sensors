@@ -4210,6 +4210,31 @@ def test_init_fails_cleanly_when_the_bool_values_cannot_be_read() -> None:
     assert errors(run(reader.get_error_counter()))[-1] == code("E", "CFG_READ")
 
 
+def test_init_fails_cleanly_when_the_float_values_cannot_be_read() -> None:
+    i2c, reader = ready_reader("init_no_floats")
+
+    async def no_values(_keys: object) -> None:
+        return None
+
+    reader.cfgmgr.get_float_values = no_values  # type: ignore[method-assign,assignment]
+    with FastAsyncSleep():
+        assert run(init_reader(reader, i2c)) is False
+    assert errors(run(reader.get_error_counter()))[-1] == code("E", "CFG_READ")
+
+
+def test_a_back_leg_exactly_two_percent_off_still_counts_as_stable() -> None:
+    # 2040 is 40 counts from 2000, exactly 2000 x 2 %: the stability test rejects only a larger move.
+    _i2c, reader = calibrating_reader("cal_two_percent")
+    queue_legs(reader, (51800, 51800, 51800), (2040, 2040, 2040))
+    with FastAsyncSleep():
+        run(reader._measure_gain_ratio(2000))
+    assert reader._measured_ratio() is not None
+
+
+def test_rgb_to_hsb_rejects_a_green_above_the_span() -> None:
+    assert asy_isl29125_driver.rgb_to_hsb(0.5, 1.5, 0.5) is None
+
+
 def test_a_fresh_config_publishes_the_documented_dwell_and_filter_defaults() -> None:
     # A 10 s dwell and the filter off (-1.0) on a unit with no stored config.
     _i2c, reader = ready_reader("fresh_defaults")
