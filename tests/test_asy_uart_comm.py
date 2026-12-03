@@ -3856,8 +3856,10 @@ def test_a_short_frame_zeroes_its_whole_padding_at_a_payload_of_seven() -> None:
     buf = comm._tx.get_buf()
     assert buf is not None
     buf[5:12] = b"\xff" * 7  # a previous frame's payload
+    room = len(buf)
     assert comm._prepare_tx(0, _CMD_SET, 2, 2, b"a", 1) is True
     assert bytes(buf[5:12]) == b"a" + bytes(6)
+    assert len(buf) == room  # a mis-sized padding slice resizes the bytearray rather than raising
 
 
 def test_a_refused_timeout_backs_off_from_a_one_millisecond_base() -> None:
