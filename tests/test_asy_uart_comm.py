@@ -3867,6 +3867,94 @@ def test_a_refused_timeout_backs_off_from_a_one_millisecond_base() -> None:
     assert comm._init_errno == code("E", "UART_TIMEOUT_PARAM")
     assert comm._backoff_max_ms == _const("_BACKOFF_MAX_MULT")
 
+
+def test_an_initiator_calling_uart_listen_is_refused_by_role() -> None:
+    pair = run(build_pair(get_callback=echo_get(b""), set_callback=accept_set()))
+    assert run(pair.initiator.uart_listen()).cmd is None
+    assert persisted(pair.initiator) == [_e("UART_ROLE_REFUSED")], persisted(pair.initiator)
+
+
+def _answering(pair: Pair, answer: "Callable[[UART, int], Coroutine[object, object, bool]]") -> None:
+    async def send_train(
+        device: UART, cmd_id: int, payload: "bytes | bytearray | memoryview | PieceBuffer | None", total: int, pull: "_PullCallback | None",
+    ) -> bool:
+        return await answer(device, cmd_id)
+
+    pair.responder._send_train = send_train  # type: ignore[method-assign]
+
+
+@_on_poll_rounds
+def test_a_peer_answering_a_lower_numbered_question_is_refused() -> None:
+    pair = Pair(timeout=_SHORT_REPLY_TIMEOUT_MS, get_callback=echo_get(b"ab"), set_callback=accept_set())
+    assert run(pair.setup()) is True
+    real_send_train = pair.responder._send_train
+    _answering(pair, lambda device, cmd_id: real_send_train(device, cmd_id - 1, b"ab", 2, None))
+    assert run(pair.with_listener(pair.initiator.uart_get(0x40))) is None
+    assert persisted(pair.initiator) == [_e("UART_GET_ID_MISMATCH")], persisted(pair.initiator)
+
+
+@_on_poll_rounds
+def test_an_ack_answering_a_get_persists_the_wrong_kind() -> None:
+    pair = Pair(timeout=_SHORT_REPLY_TIMEOUT_MS, get_callback=echo_get(b"ab"), set_callback=accept_set())
+    assert run(pair.setup()) is True
+    _answering(pair, lambda device, cmd_id: pair.responder._send_ack(device, 0))
+    assert run(pair.with_listener(pair.initiator.uart_get(0x40))) is None
+    assert persisted(pair.initiator) == [_e("UART_WRONG_KIND")], persisted(pair.initiator)
+
+
+@_on_poll_rounds
+def test_a_resync_resets_the_framing_codec() -> None:
+    comm = _make_comm(uart=_framed_bus())
+    assert run(comm.setup()) is True
+    bus = comm._uart
+    assert bus is not None
+    calls: list[int] = []
+    real = bus.resync_framing
+
+    def counting() -> None:
+        calls.append(1)
+        real()
+
+    bus.resync_framing = counting  # type: ignore[method-assign]
+
+    async def scenario() -> None:
+        async with bus as device:
+            await comm._resync(device)
+
+    run(scenario())
+    assert calls == [1]
+
+
+@_on_poll_rounds
+def test_a_streamed_set_holds_the_busy_flag_while_it_pulls() -> None:
+    pair = run(build_pair(get_callback=echo_get(b""), set_callback=accept_set()))
+    busy: list[bool] = []
+
+    def pull(chunk: int, buf: memoryview) -> int:
+        busy.append(pair.initiator._busy)
+        return len(buf)
+
+    sent, _ = _stream_with_listener(pair, 2, pull)
+    assert sent is True
+    assert busy == [True]
+
+
+@_on_poll_rounds
+def test_set_into_sends_from_a_read_only_bytes_buffer() -> None:
+    pair = run(build_pair(get_callback=echo_get(b""), set_callback=accept_set()))
+    sent, result = _set_into_with_listener(pair, b"ab")
+    assert sent is True
+    assert copied_out(result.payload) == b"ab"
+
+
+def _set_into_with_listener(pair: Pair, buf: bytes) -> "tuple[bool, ListenResult]":
+    async def scenario() -> "tuple[bool, ListenResult]":
+        listener = asyncio.create_task(pair.responder.uart_listen())
+        sent = await pair.initiator.uart_set_into(0x33, buf)
+        return sent, await listener
+
+    return run(scenario())
+
 if __name__ == "__main__":
     import microtest
 
