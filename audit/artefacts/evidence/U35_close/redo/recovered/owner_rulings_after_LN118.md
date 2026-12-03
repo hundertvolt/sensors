@@ -1936,3 +1936,7 @@ Not to forget - don't drop real features and don't introduce or reintroduce gaps
 ## 2026-12-03 15:22 UTC - mutation pilot: asy_uart_comm triaged in two lanes
 "Let it finish and check all results before finally merging. Combine, don't drop"
 (asked: the UART lane also triaged asy_uart_comm, which the lead had closed; recommendation was to keep both triages, drop exact duplicate tests and union the allowlist, or have the UART lane stop on that module)
+
+## 2026-12-03 06:20 UTC - mutation pilot: drivers lane, VOC fix16_mul overflow and the C reference
+"1 yes, 2 yes"
+(given in the drivers lane session, its own date -u reading; asked "1. Fix an overflow in the VOC calculation in voc_algorithm.py (_fix16_mul)?" and "2. May I compile and run Sensirion's C reference code for the VOC algorithm in this session?", after the owner wrote, shortly before and with no date -u reading taken: "Repeat the questions, management style, precise and short"; carried out in ff39cc7)
