@@ -3863,9 +3863,10 @@ def test_a_short_frame_zeroes_its_whole_padding_at_a_payload_of_seven() -> None:
 
 
 def test_a_refused_timeout_backs_off_from_a_one_millisecond_base() -> None:
-    comm = _make_comm(timeout=-5)
-    assert comm._init_errno == code("E", "UART_TIMEOUT_PARAM")
-    assert comm._backoff_max_ms == _const("_BACKOFF_MAX_MULT")
+    for timeout in (-5, 0):
+        comm = _make_comm(timeout=timeout)
+        assert comm._init_errno == code("E", "UART_TIMEOUT_PARAM"), timeout
+        assert comm._backoff_max_ms == _const("_BACKOFF_MAX_MULT"), timeout
 
 
 def test_an_initiator_calling_uart_listen_is_refused_by_role() -> None:
@@ -3946,6 +3947,21 @@ def test_set_into_sends_from_a_read_only_memoryview() -> None:
     assert run(pair.with_listener(pair.initiator.uart_set_into(0x33, memoryview(b"ab")), listener_may_stall=True)) is True
     assert persisted(pair.initiator) == [], persisted(pair.initiator)
 
+
+
+@_on_poll_rounds
+def test_a_streamed_get_stops_before_pushing_the_chunk_that_overshoots() -> None:
+    # Two payloads answered against an expected one: the second chunk would carry the total to 16, past 8.
+    pushed: list[int] = []
+
+    def push(chunk: int, buf: memoryview) -> bool:
+        pushed.append(len(buf))
+        return True
+
+    pair = run(build_pair(timeout=_SHORT_REPLY_TIMEOUT_MS, get_callback=echo_get(bytes(2 * PAYLOAD_SIZE)), set_callback=accept_set()))
+    assert run(pair.with_listener(pair.initiator.uart_get_stream(1, push, PAYLOAD_SIZE), listener_may_stall=True)) is None
+    assert pushed == [PAYLOAD_SIZE], pushed
+    assert persisted(pair.initiator) == [_e("UART_SIZE_MISMATCH")], persisted(pair.initiator)
 
 if __name__ == "__main__":
     import microtest
