@@ -3321,10 +3321,26 @@ reason = "identity against a small int const"
 [[equivalent]]
 module = "src/asy_isl29125_driver.py"
 function = "ISL29125_I2C.configure"
-operator = "*"
+operator = "core/NumberReplacer"
 original = "self._write_failures = self._write_failures + 1 if self._write_failures < COUNTER_CAP else 0"
-mutated = "self._write_failures = self._write_failures ? ? if self._write_failures < COUNTER_CAP else 0"
-reason = "the count is only compared for change (_verify_after_failed_write); +2 and -1 change it on every failure too"
+mutated = "self._write_failures = self._write_failures + 2 if *"
+reason = "the count is only compared for change (_verify_after_failed_write); +2 changes it on every failure too"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.configure"
+operator = "core/ReplaceBinaryOperator_Add_Sub"
+original = "self._write_failures = self._write_failures + 1 if self._write_failures < COUNTER_CAP else 0"
+mutated = "*"
+reason = "the count is only compared for change (_verify_after_failed_write); -1 changes it on every failure too"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.configure"
+operator = "core/ReplaceBinaryOperator_Add_BitXor"
+original = "self._write_failures = self._write_failures + 1 if self._write_failures < COUNTER_CAP else 0"
+mutated = "*"
+reason = "the count is only compared for change (_verify_after_failed_write); ^1 changes it on every failure too"
 
 [[equivalent]]
 module = "src/asy_isl29125_driver.py"
@@ -3453,3 +3469,171 @@ operator = "core/ReplaceBinaryOperator_Mod_Sub"
 original = "hue = 60.0 * (((green - blue) / chroma) % 6.0)"
 mutated = "*"
 reason = "60 * (a - 6) and 60 * (a % 6) differ by a multiple of 360, which hue %= 360 removes"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C._dark_offset"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "return _DARK_COUNTS if range_fs == _RANGE_LOW_LUX else 0"
+mutated = "*"
+reason = "range_fs is 375 or 10000 alone, so <= 375 is == 375"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C._decode_rgb_burst"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if raw is None or len(raw) != _DATA_BURST_LEN:"
+mutated = "*"
+reason = "identity against a small int const"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C._write_shadow_locked"
+operator = "core/ReplaceBinaryOperator_Sub_RShift"
+original = "payload = self.encode_shadow()[first_register - _REGISTER_CONFIG1 :]"
+mutated = "*"
+reason = "the one caller passes register 1 or 2, where >> 1 gives the same 0 or 1 as - 1"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.encode_shadow"
+operator = "core/ReplaceBinaryOperator_BitAnd_Mod"
+original = "config1 = (self._mode & _CONFIG1_MODE_MASK) | (_CONFIG1_RNG if self._range_fs == _RANGE_HIGH_LUX else 0)"
+mutated = "*"
+reason = "the mode is only ever 0 or 5, where % 7 equals & 7"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.encode_shadow"
+operator = "core/ReplaceBinaryOperator_BitOr_Add"
+original = "config*"
+mutated = "*"
+reason = "the two operands are masked to disjoint bits, where + equals |"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.encode_shadow"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "config*"
+mutated = "*"
+reason = "the two operands are masked to disjoint bits, where ^ equals |"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.encode_shadow"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "config1 = (self._mode & _CONFIG1_MODE_MASK) | (_CONFIG1_RNG if self._range_fs == _RANGE_HIGH_LUX else 0)"
+mutated = "*"
+reason = "identity against a small int const"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "cct_mccamy"
+operator = "core/ReplaceComparisonOperator_Lt_LtE"
+original = "if abs(denominator) < _CCT_EPICENTRE_EPS:  # the epicentre is a real division by zero here"
+mutated = "*"
+reason = "0.1858 - y is a multiple of 0.1858's ulp, never exactly 1e-9 in single or double precision"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader.__init__"
+operator = "core/NumberReplacer"
+original = "self._trigger_counter = 0"
+mutated = "*"
+reason = "a placeholder: the base class's _trigger_loop() sets it to 0 before its first tick"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader.__init__"
+operator = "core/ReplaceFalseWithTrue"
+original = "self._last_overrange = False"
+mutated = "*"
+reason = "a placeholder: _read_isl() sets it on every cycle that yields a sample, and _store_isl() stores no other"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._gain_correction"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "if range_fs != _RANGE_HIGH_LUX:"
+mutated = "*"
+reason = "range_fs is 375 or 10000 alone, so < 10000 is != 10000"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._green_in_window"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if self._active_range == _RANGE_HIGH_LUX:"
+mutated = "*"
+reason = "identity against a small int const"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._init_isl"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "or len(*_values) != _N_*_CFG"
+mutated = "*"
+reason = "identity against a small int const"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._init_isl"
+operator = "core/NumberReplacer"
+original = "self._range_auto = bool_values[0]"
+mutated = "*bool_values? -1?"
+reason = "the length check above admits a one-element list alone, where [-1] is [0]"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._measure_gain_ratio"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "low_counts, high_counts = (green_counts, paired) if here == _RANGE_LOW_LUX else (paired, green_counts)"
+mutated = "*"
+reason = "the active range is 375 or 10000 alone, so <= 375 is == 375"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._note_decision_source"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "if self._periodic_only_switches < _PERIODIC_ONLY_WARN_AT:"
+mutated = "*"
+reason = "the count is reset to 0 on reaching 5, so it never passes 5 and != 5 is < 5"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._read_isl"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "self._last_overrange = saturated and (not sample_range_auto or sample_range == _RANGE_HIGH_LUX)"
+mutated = "*"
+reason = "the range is 375 or 10000 alone, so >= 10000 is == 10000"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._read_isl"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "self._last_overrange = saturated and (not sample_range_auto or sample_range == _RANGE_HIGH_LUX)"
+mutated = "*"
+reason = "identity against a small int const"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._settle_wait"
+operator = "core/ReplaceComparisonOperator_Gt_NotEq"
+original = "while remaining > 0:"
+mutated = "*"
+reason = "time_to_settle_ms() never answers below 0"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.configure"
+operator = "core/AddNot"
+original = "if conven is not None:"
+mutated = "*"
+reason = "the one caller passes conven=0, and a None left in the shadow encodes as 0 too"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._write_thresholds_locked"
+operator = "core/NumberReplacer"
+original = "await self._isl.set_thresholds(0, self._isl.fraction_to_counts(ar_thresh))"
+mutated = "await self._isl.set_thresholds( -1, *"
+reason = "set_thresholds() clamps the low count to 0, so -1 writes the same 0"

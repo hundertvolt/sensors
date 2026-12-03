@@ -4109,12 +4109,28 @@ def test_the_calibration_window_closes_on_its_deadline_millisecond() -> None:
     clock = Ticks30Time(7000)
     asy_isl29125_driver.time = clock  # type: ignore[assignment]
     try:
-        reader._cal_until_ms = clock.ticks_ms()
+        reader._cal_until_ms = clock.ticks_ms()  # type: ignore[assignment]  # a ticks value from the fake
         with FastAsyncSleep():
             run(reader._measure_gain_ratio(2000))
     finally:
         asy_isl29125_driver.time = time
     assert reader._calibrating is False
+
+
+def test_the_calibration_window_is_still_open_one_millisecond_before_its_deadline() -> None:
+    _i2c, reader = calibrating_reader("cal_before_deadline")
+    queue_legs(reader, (51800, 51800, 51800), (2000, 2000, 2000))
+    clock = Ticks30Time(7000)
+    asy_isl29125_driver.time = clock  # type: ignore[assignment]
+    try:
+        reader._cal_until_ms = clock.ticks_add(clock.ticks_ms(), 1)  # type: ignore[assignment]  # a ticks value from the fake
+        reader._isl.time_to_settle_ms = lambda: 0  # type: ignore[method-assign]  # this clock never advances
+        with FastAsyncSleep():
+            run(reader._measure_gain_ratio(2000))
+    finally:
+        asy_isl29125_driver.time = time
+    assert reader._calibrating is True
+    assert reader._measured_ratio() is not None
 
 
 
@@ -4126,6 +4142,101 @@ def test_calibration_waits_with_one_millisecond_of_settle_left() -> None:
     with FastAsyncSleep():
         run(reader._measure_gain_ratio(2000))
     assert reader._measured_ratio() is None
+
+def test_each_failed_config_write_moves_the_failure_sequence_on() -> None:
+    # The sequence is compared only for change, so every failure must change it, the second as well as the first.
+    i2c, isl = ready_protocol()
+    run(isl.setup())
+    seen = []
+    for adjust in (7, 9):
+        fail_register_writes(i2c, times=1)
+        try:
+            run(isl.configure(ir_adjust=adjust))
+        except OSError:
+            pass
+        seen.append(isl.write_failures())
+    assert seen[0] != 0
+    assert seen[1] != seen[0]
+
+
+def test_agreement_is_a_one_percent_band_on_both_sides_of_the_previous_reading() -> None:
+    # 24.9 is 0.1 below 25.0, inside its 0.25; 25.5 is 0.6 above 24.9, past its 0.249, so the run restarts.
+    _i2c, reader = calibrating_reader("cal_band")
+    with FastAsyncSleep():
+        run(reader._note_candidate(25.0))
+        run(reader._note_candidate(24.9))
+        assert len(reader._cal_recent) == 2
+        run(reader._note_candidate(25.5))
+    assert len(reader._cal_recent) == 1
+
+
+def test_a_threshold_flag_without_an_int_edge_leaves_the_interrupt_armed() -> None:
+    # Parking needs BOTH the latched crossing and the pin edge: either alone is still satisfied by a fault.
+    i2c, reader = ready_reader("park_needs_both")
+    _cycle(reader, i2c, (10, 60000, 10), _STATUS_RGBTHF, irq=False)
+    assert _config2_bursts(i2c) == []
+    assert _parked(reader) is False
+
+
+def test_the_stored_lux_is_green_and_the_stored_red_is_red() -> None:
+    i2c, reader = ready_reader("lux_red_slots")
+    with FastAsyncSleep():
+        seed_cycle(i2c, 3000, 2000, 1000)  # green, red, blue
+        run(reader._store_isl(run(reader._read_isl())))
+    data = run(reader.get_data())
+    assert data.Lux is not None and data.Green is not None and data.Red is not None and data.Blue is not None
+    assert abs(data.Lux / _RANGE_HIGH_LUX - data.Green) < 1e-9, "the filter is off and the span is the high range"
+    assert data.Blue < data.Red < data.Green
+
+
+def test_init_loads_the_filter_coefficient_into_its_own_slot() -> None:
+    i2c, reader = ready_reader("init_filt_slot")
+    with FastAsyncSleep():
+        run(reader._set_dict_cfg({"FiltCoeff": 0.5, "GainRatio": 30.0}, reader.get_cfg_schema()))
+        reader._filt_coeff = -1.0
+        assert run(init_reader(reader, i2c)) is True
+    assert reader._filt_coeff == 0.5
+
+
+def test_init_fails_cleanly_when_the_bool_values_cannot_be_read() -> None:
+    i2c, reader = ready_reader("init_no_bools")
+
+    async def no_values(_keys: object) -> None:
+        return None
+
+    reader.cfgmgr.get_bool_values = no_values  # type: ignore[method-assign,assignment]
+    with FastAsyncSleep():
+        assert run(init_reader(reader, i2c)) is False
+    assert errors(run(reader.get_error_counter()))[-1] == code("E", "CFG_READ")
+
+
+def test_a_fresh_config_publishes_the_documented_dwell_and_filter_defaults() -> None:
+    # A 10 s dwell and the filter off (-1.0) on a unit with no stored config.
+    _i2c, reader = ready_reader("fresh_defaults")
+    with FastAsyncSleep():
+        body = run(reader.get_dict_cfg())
+    assert body["ISL29125"]["AutoRangeDwell"] == 10.0
+    assert body["ISL29125"]["FiltCoeff"] == -1.0
+
+
+def test_a_reader_built_without_the_pull_up_argument_enables_the_internal_pull_up() -> None:
+    reader = ISL29125_Reader(_make_i2c(), 6, cfg_path=_tmp_cfg_path("pullup_default"))
+    assert reader.irq_pin.pull == FakePin.PULL_UP
+
+
+def test_an_out_of_range_push_names_its_field_in_the_console_line() -> None:
+    _i2c, reader = ready_reader("bad_arg_name")
+    lines: list[tuple[object, ...]] = []
+    reader.pr.err_s = lambda *args, **_kwargs: lines.append(args)  # type: ignore[method-assign]
+    with FastAsyncSleep():
+        assert run(reader.set_autorange_dwell(-5.0)) is False
+    assert lines and "AutoRangeDwell" in lines[-1]
+
+
+def test_cct_mccamy_accepts_a_chromaticity_on_the_right_edge_of_its_span() -> None:
+    # x = 1.0, y = 1.0 gives about 2047 K, inside the output span; 1.01 is rejected (above).
+    cct = asy_isl29125_driver.cct_mccamy(1.0, 1.0)
+    assert cct is not None and abs(cct - 2047.0) < 0.5, cct
 
 
 if __name__ == "__main__":
