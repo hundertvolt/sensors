@@ -318,6 +318,8 @@ reference for how any of it runs (flags, wear gates, traps).
   `.claude/briefs/mutation-lanes-buildgen-report.md`. Harness gaps it found: a module with no function
   (`buildspec`, `signals`) maps to no test file, a test reading source text (`test_tunables_register.py`)
   is outside the map, and `_mutation_test.py`'s generator step has no timeout.
+  `asy_uart_comm` (2026-12-03): 1, `_drain()`'s quiet-line test `==` turned `<=`, which differs only
+  when `rx_overruns` wraps past `COUNTER_CAP` during one drain read and bytes still arrive after it.
 - **Upstream findings, reported later as one bundle, if at all** (owner, 2026-10-27: "we should
   report it later and bundled, if at all", and on this entry: "Yes, let's do it like that"): the
   MicroPython defects this tree meets, among them `py/pairheap.c`'s pop leaving `child_last` set and

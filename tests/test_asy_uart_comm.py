@@ -2968,6 +2968,7 @@ def test_the_receive_floors_hold_their_exact_values() -> None:
     # (1071 B/s for 9 + 5 ms), the flush hold of 2129 ms over 4 x 100 ms at two frame sizes, and the reply budget.
     assert _floor_comm(58, crc=CRC16(), baudrate=9600)._min_rxbuf() == 65
     assert _floor_comm(1, baudrate=10719, poll=9)._min_rxbuf() == 14
+    assert _floor_comm(1, baudrate=10000, poll=9)._min_rxbuf() == 14  # an exact multiple of 1000 bytes: no rounding at all
     assert _floor_comm(37, crc=CRC16(), timeout=100)._min_rx_ring() == 512  # 44 x 6 rounded up
     assert _floor_comm(14, crc=CRC16(), timeout=100)._min_rx_ring() == 128  # 21 x 6 rounded up
     assert _floor_comm(PAYLOAD_SIZE, poll=4, idle=10)._min_timeout() == 39  # 2 x 4 + 10 + the 21 ms GC pause
@@ -3084,12 +3085,52 @@ def test_a_wrong_kind_of_frame_mid_train_is_reported_as_its_own_fault() -> None:
     assert run(pair.setup()) is True
     real_write = pair.responder._write_frame_with_ack
 
-    async def get_at_chunk_two(device: UART, cmd: int, chunks: int, cur_chunk: int, data: "bytes | None", size: int) -> bool:
+    async def get_at_chunk_two(device: UART, cmd: int, chunks: int, cur_chunk: int, data: "bytes | bytearray | memoryview | None", size: int) -> bool:
         return await real_write(device, _CMD_GET if cur_chunk == 2 else cmd, chunks, cur_chunk, data, size)
 
     pair.responder._write_frame_with_ack = get_at_chunk_two  # type: ignore[method-assign]
     assert run(pair.with_listener(pair.initiator.uart_get(1), listener_may_stall=True)) is None
     assert persisted(pair.initiator) == [_e("UART_WRONG_KIND")], persisted(pair.initiator)
+
+
+def test_a_wrong_kind_of_frame_as_the_first_answer_is_reported_as_its_own_fault() -> None:
+    # The answer's header keeps the validator's code too, not the generic invalid-frame one.
+    pair = Pair(timeout=_SHORT_REPLY_TIMEOUT_MS, get_callback=echo_get(bytes(2 * PAYLOAD_SIZE)), set_callback=accept_set())
+    assert run(pair.setup()) is True
+    real_write = pair.responder._write_frame_with_ack
+
+    async def get_at_chunk_one(device: UART, cmd: int, chunks: int, cur_chunk: int, data: "bytes | bytearray | memoryview | None", size: int) -> bool:
+        return await real_write(device, _CMD_GET if cur_chunk == 1 else cmd, chunks, cur_chunk, data, size)
+
+    pair.responder._write_frame_with_ack = get_at_chunk_one  # type: ignore[method-assign]
+    assert run(pair.with_listener(pair.initiator.uart_get(1), listener_may_stall=True)) is None
+    assert persisted(pair.initiator) == [_e("UART_WRONG_KIND")], persisted(pair.initiator)
+
+
+def test_a_data_chunk_claiming_an_earlier_index_is_refused() -> None:
+    # A frame numbered 1 where chunk 2 was due is out of order even though a first chunk of that shape is well formed.
+    pair = Pair(timeout=_SHORT_REPLY_TIMEOUT_MS, get_callback=echo_get(b""), set_callback=accept_set())
+    assert run(pair.setup()) is True
+    real_write = pair.initiator._write_frame_with_ack
+
+    async def first_again(device: UART, cmd: int, chunks: int, cur_chunk: int, data: "bytes | bytearray | memoryview | None", size: int) -> bool:
+        if cur_chunk == 2:
+            return await real_write(device, cmd, chunks, 1, b"x", 1)
+        return await real_write(device, cmd, chunks, cur_chunk, data, size)
+
+    pair.initiator._write_frame_with_ack = first_again  # type: ignore[method-assign]
+    assert run(pair.with_listener(pair.initiator.uart_set(1, bytes(2 * PAYLOAD_SIZE)), listener_may_stall=True)) is False
+    assert persisted(pair.responder)[:1] == [_e("UART_FRAME_INVALID")], persisted(pair.responder)
+
+
+def test_the_boot_drain_reports_what_it_dropped_and_is_silent_when_it_dropped_nothing() -> None:
+    for stale, expected in ((b"\x01\x02\x03", [("UART_B", "Drained", 3, "stale bytes at setup")]), (b"", [])):
+        pair = Pair(get_callback=echo_get(b"ok"), set_callback=accept_set())
+        pair.responder.pr.set_level(3)  # the once-level line
+        pair.fake_b.feed_rx(stale)
+        with record_prints(pair.responder.pr) as rec:
+            assert run(pair.responder.setup()) is True
+        assert [line for line in rec.lines if "Drained" in line] == expected, rec.lines
 
 
 @_on_poll_rounds

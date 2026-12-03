@@ -7553,6 +7553,398 @@ original = "err = self._validate(self._rx.get_buf(), _CMD_ACK, 1, 1, uid)"
 mutated = "err = self._validate(self._rx.get_buf(), _CMD_ACK, 1, 2, uid)"
 reason = "for an ACK _validate() reads only exp_uid (_validate_ack()); exp_chunk and exp_chunks are never consulted"
 
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._recv_train"
+operator = "core/ReplaceBinaryOperator_Add_Sub"
+original = "fits = written + size <= len(dest)"
+mutated = "fits = written - size <= len(dest)"
+reason = "the destination was sized or checked against _dest_size() before the first ACK, so written + size always fits, and written - size is smaller still"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._accept_set"
+operator = "core/ReplaceBinaryOperator_Sub_BitXor"
+original = "if not isinstance(want, int) or want < -1 or want > (_CHUNKS_MAX - 1) * self._payload_size:"
+mutated = "if not isinstance(want, int) or want < -1 or want > (_CHUNKS_MAX ^ 1) * self._payload_size:"
+reason = "_CHUNKS_MAX is 0xFF, and 0xFF ^ 1 == 0xFF - 1"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._accept_set"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if written == 0:"
+mutated = "if written <= 0:"
+reason = "_recv_train() returns None or a count of bytes written, never a negative one"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._listen_unlocked"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if cmd == _CMD_GET:"
+mutated = "if cmd <= _CMD_GET:"
+reason = "cmd here is already validated to be _CMD_GET or CMD_SET (an ACK fails _validate() as the wrong kind first)"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._resync"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if drained and self._valid_frames == 0:"
+mutated = "if drained and self._valid_frames <= 0:"
+reason = "_valid_frames is a count, never negative"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._validate_size_for_position"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if cur == 1:"
+mutated = "if cur <= 1:"
+reason = "cur < 1 is refused in _validate_data() before this runs"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._send_train"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "written = await self._pull_chunk(device, pull, cur, size, is_last=cur == chunks)"
+mutated = "written = await self._pull_chunk(device, pull, cur, size, is_last=cur >= chunks)"
+reason = "cur never exceeds chunks inside the loop"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._validate_receive"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "if self._role == ROLE_RESPONDER and (self._get_callback is None or self._set_callback is None):"
+mutated = "if self._role >= ROLE_RESPONDER and (self._get_callback is None or self._set_callback is None):"
+reason = "the role is validated to be one of the two role strings first, and 'initiator' sorts below 'responder'"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._validate_size_for_position"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "if cmd == CMD_SET and chunks < _MIN_CHUNKS:"
+mutated = "if cmd >= CMD_SET and chunks < _MIN_CHUNKS:"
+reason = "cmd here is already validated to be _CMD_GET or CMD_SET (an ACK fails _validate() as the wrong kind first)"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._allocate"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if self._uart is None or self._init_errno == _ERR_UART_PAYLOAD_SIZE:"
+mutated = "if self._uart is None or self._init_errno is _ERR_UART_PAYLOAD_SIZE:"
+reason = "both sides are small ints here, which MicroPython compares by identity exactly as by value"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._drain"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if device.rx_overruns == overruns:  # the line has been quiet for a whole window"
+mutated = "if device.rx_overruns is overruns:  # the line has been quiet for a whole window"
+reason = "rx_overruns wraps at COUNTER_CAP, so both sides are small ints, which MicroPython compares by identity exactly as by value"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._listen_unlocked"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "exp = _CMD_GET if cmd == _CMD_GET else CMD_SET"
+mutated = "exp = _CMD_GET if cmd is _CMD_GET else CMD_SET"
+reason = "both sides are small ints here, which MicroPython compares by identity exactly as by value"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._listen_unlocked"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if cmd == _CMD_GET:"
+mutated = "if cmd is _CMD_GET:"
+reason = "both sides are small ints here, which MicroPython compares by identity exactly as by value"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._validate"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if cmd == _CMD_ACK:"
+mutated = "if cmd is _CMD_ACK:"
+reason = "both sides are small ints here, which MicroPython compares by identity exactly as by value"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._write_frame_with_ack"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if err == _ERR_UART_WRONG_KIND:"
+mutated = "if err is _ERR_UART_WRONG_KIND:"
+reason = "both sides are small ints here, which MicroPython compares by identity exactly as by value"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._validate_size_for_position"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "if size != self._payload_size:"
+mutated = "if size < self._payload_size:"
+reason = "a size above payload_size is refused in _validate_data() before this runs"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._validate_size_for_position"
+operator = "core/ReplaceComparisonOperator_NotEq_Gt"
+original = "elif size == 0 and chunks != _MIN_CHUNKS:"
+mutated = "elif size == 0 and chunks > _MIN_CHUNKS:"
+reason = "past chunk 1 the train is a SET of at least _MIN_CHUNKS chunks, so above and unequal are the same test"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._read_answer_header"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if rx[_MSG_PAYLOAD] != get_id:"
+mutated = "if rx[_MSG_PAYLOAD] is not get_id:"
+reason = "both sides are small ints here, which MicroPython compares by identity exactly as by value"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._validate_ack"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if exp_uid is not None and buf[_MSG_UID] != exp_uid:"
+mutated = "if exp_uid is not None and buf[_MSG_UID] is not exp_uid:"
+reason = "both sides are small ints here, which MicroPython compares by identity exactly as by value"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._validate_data"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if exp_uid is not None and buf[_MSG_UID] != exp_uid:"
+mutated = "if exp_uid is not None and buf[_MSG_UID] is not exp_uid:"
+reason = "both sides are small ints here, which MicroPython compares by identity exactly as by value"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._validate_size_for_position"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "elif size == 0 and chunks != _MIN_CHUNKS:"
+mutated = "elif size == 0 and chunks is not _MIN_CHUNKS:"
+reason = "both sides are small ints here, which MicroPython compares by identity exactly as by value"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._note_valid_frame"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "if self._valid_frames < COUNTER_CAP:  # saturates: only its zero test is ever read"
+mutated = "if self._valid_frames != COUNTER_CAP:  # saturates: only its zero test is ever read"
+reason = "the counter only grows by one and stops at COUNTER_CAP, so below and unequal are the same test"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._pull_chunk"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "if written < size and not is_last:"
+mutated = "if written != size and not is_last:"
+reason = "written was checked to lie in 0..size just above, so below and unequal are the same test"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._send_train"
+operator = "core/ReplaceComparisonOperator_Lt_IsNot"
+original = "while cur < chunks:"
+mutated = "while cur is not chunks:"
+reason = "both sides are small ints here, which MicroPython compares by identity exactly as by value; cur counts up by one from 1 to chunks, so it meets chunks exactly"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm.__init__"
+operator = "core/ReplaceComparisonOperator_Gt_NotEq"
+original = "backoff_base = self._timeout if isinstance(self._timeout, int) and self._timeout > 0 else 1"
+mutated = "backoff_base = self._timeout if isinstance(self._timeout, int) and self._timeout != 0 else 1"
+reason = "differs only for a negative timeout; differs only on a construction _validate_config() already refused, which never reaches setup() or a transfer"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm.__init__"
+operator = "core/ReplaceComparisonOperator_Gt_GtE"
+original = "backoff_base = self._timeout if isinstance(self._timeout, int) and self._timeout > 0 else 1"
+mutated = "backoff_base = self._timeout if isinstance(self._timeout, int) and self._timeout >= 0 else 1"
+reason = "differs only for timeout 0; differs only on a construction _validate_config() already refused, which never reaches setup() or a transfer"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._resync"
+operator = "core/ReplaceComparisonOperator_GtE_Eq"
+original = "if self._blind_resyncs >= _DIAG_RESYNC_STREAK:"
+mutated = "if self._blind_resyncs == _DIAG_RESYNC_STREAK:"
+reason = "_blind_resyncs saturates at _DIAG_RESYNC_STREAK, so at-least and equal are the same test"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._buffers_ready"
+operator = "core/ReplaceComparisonOperator_GtE_LtE"
+original = "and len(self._cmd_buf) >= 1"
+mutated = "and len(self._cmd_buf) <= 1"
+reason = "the command-id scratch is one byte or empty, and empty only when the ACK scratch is empty too, which the term before refuses"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._listen_unlocked"
+operator = "core/ReplaceUnaryOperator_USub_Not"
+original = "if not await self._read_frame(device, -1):  # the one legitimate unbounded wait"
+mutated = "if not await self._read_frame(device, not 1):  # the one legitimate unbounded wait"
+reason = "not 1 is False, 0: the driver's wait treats every timeout <= 0 as unbounded, as it does -1"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm.__init__"
+operator = "core/ReplaceFalseWithTrue"
+original = "self._drain_bound_hit = False  # set by _drain(), read by the resync that called it"
+mutated = "self._drain_bound_hit = True  # set by _drain(), read by the resync that called it"
+reason = "_drain() sets the flag False before any return, and its one reader, _resync(), reads it only after its own _drain()"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._validate_data"
+operator = "core/ReplaceOrWithAnd"
+original = "if chunks < 1 or cur < 1 or cur > chunks or cur != exp_chunk:"
+mutated = "if chunks < 1 or cur < 1 and cur > chunks or cur != exp_chunk:"
+reason = "cur != exp_chunk still refuses both: exp_chunk lies in 1..chunks wherever it is passed, and chunks < 1 is refused first"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._recv_train"
+operator = "core/ReplaceBreakWithContinue"
+original = "break  # the final ACK is deferred until after the total-size check below"
+mutated = "continue  # the final ACK is deferred until after the total-size check below"
+reason = "at cur == chunks the loop condition cur < chunks is false, so continue leaves the loop exactly as break does"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "_is_writable"
+operator = "core/NumberReplacer"
+original = "buf[0:0] = b\"\""
+mutated = "buf[ -1:0] = b\"\""
+reason = "a zero-length slice at [-1:0] raises TypeError on exactly the read-only buffers [0:0] does and assigns nothing on a writable one, an empty one included"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm.__init__"
+operator = "core/NumberReplacer"
+original = "self._discarded_seen = 0  # the driver's discarded_bytes at the last resync, read by _take_discarded()"
+mutated = "self._discarded_seen = 1  # the driver's discarded_bytes at the last resync, read by _take_discarded()"
+reason = "setup() overwrites it with the bus's discarded_bytes before initialized is set, and every reader runs on an initialized link"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm.__init__"
+operator = "core/NumberReplacer"
+original = "self._discarded_seen = 0  # the driver's discarded_bytes at the last resync, read by _take_discarded()"
+mutated = "self._discarded_seen = -1  # the driver's discarded_bytes at the last resync, read by _take_discarded()"
+reason = "setup() overwrites it with the bus's discarded_bytes before initialized is set, and every reader runs on an initialized link"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm.__init__"
+operator = "core/NumberReplacer"
+original = "backoff_base = self._timeout if isinstance(self._timeout, int) and self._timeout > 0 else 1"
+mutated = "backoff_base = self._timeout if isinstance(self._timeout, int) and self._timeout > 0 else 0"
+reason = "taken only for a zero, negative or non-integer timeout; differs only on a construction _validate_config() already refused, which never reaches setup() or a transfer"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm.__init__"
+operator = "core/NumberReplacer"
+original = "self._backoff_initial_ms = max(backoff_base // 2, 1)"
+mutated = "self._backoff_initial_ms = max(backoff_base // 2, 0)"
+reason = "an accepted timeout is at least _min_timeout() >= 21 ms, so backoff_base // 2 >= 10 exceeds both floors; differs only on a construction _validate_config() already refused, which never reaches setup() or a transfer"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._get_unlocked"
+operator = "core/NumberReplacer"
+original = "want = -1 if exp_size is None else exp_size"
+mutated = "want = - 2 if exp_size is None else exp_size"
+reason = "every reader of want, _dest_size() and _recv_train(), tests only its sign, so -2 is the same don't-care as -1"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._allocate"
+operator = "core/NumberReplacer"
+original = "tx = RegionBuffer(room, data_start=_HEADER_LEN, data_length=max(size - _HEADER_LEN, 0), logger=self.pr)"
+mutated = "tx = RegionBuffer(room, data_start=_HEADER_LEN, data_length=max(size - _HEADER_LEN, -1), logger=self.pr)"
+reason = "size is never below _HEADER_LEN, so the max() argument is never negative"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._allocate"
+operator = "core/NumberReplacer"
+original = "zero = bytearray(max(size - _HEADER_LEN, 0))"
+mutated = "zero = bytearray(max(size - _HEADER_LEN, 1))"
+reason = "size - _HEADER_LEN is the payload size, at least 1, on every accepted construction; differs only on a construction _validate_config() already refused, which never reaches setup() or a transfer"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._allocate"
+operator = "core/NumberReplacer"
+original = "return tx, rx, bytearray(0), bytearray(0), bytearray(0)"
+mutated = "return tx, rx, bytearray(0), bytearray(0), bytearray( 1)"
+reason = "on this path the ACK scratch is empty, so _buffers_ready() refuses the construction (ALLOC) either way"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._buffers_ready"
+operator = "core/NumberReplacer"
+original = "and len(self._cmd_buf) >= 1"
+mutated = "and len(self._cmd_buf) >= 0"
+reason = "the command-id scratch is one byte or empty, and empty only when the ACK scratch is empty too, which the term before refuses"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._min_rx_ring"
+operator = "core/NumberReplacer"
+original = "size = 1"
+mutated = "size = 2"
+reason = "the floor is at least one framed frame, over 5 bytes, so doubling from 2 or from 1 reaches the same power of two"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._prepare_tx"
+operator = "core/NumberReplacer"
+original = "if not (0 <= uid <= _UID_MAX) or cmd not in (_CMD_ACK, _CMD_GET, CMD_SET):"
+mutated = "if not ( -1 <= uid <= _UID_MAX) or cmd not in (_CMD_ACK, _CMD_GET, CMD_SET):"
+reason = "every uid passed comes from _next_uid() or a received byte, never negative"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._prepare_tx"
+operator = "core/NumberReplacer"
+original = "if not (1 <= chunks <= _CHUNKS_MAX) or not (1 <= cur_chunk <= chunks):"
+mutated = "if not (1 <= chunks <= _CHUNKS_MAX) or not ( 0 <= cur_chunk <= chunks):"
+reason = "every caller passes cur_chunk >= 1"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._prepare_tx"
+operator = "core/NumberReplacer"
+original = "if not (0 <= size <= self._payload_size):"
+mutated = "if not ( -1 <= size <= self._payload_size):"
+reason = "size is a min() of non-negative counts or a received byte, never negative"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._write_frame_with_ack"
+operator = "core/NumberReplacer"
+original = "err = self._validate(self._rx.get_buf(), _CMD_ACK, 1, 1, uid)"
+mutated = "err = self._validate(self._rx.get_buf(), _CMD_ACK, 2, 1, uid)"
+reason = "for an ACK, _validate() goes to _validate_ack(), which reads neither the expected chunk nor the chunk count"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm._write_frame_with_ack"
+operator = "core/NumberReplacer"
+original = "err = self._validate(self._rx.get_buf(), _CMD_ACK, 1, 1, uid)"
+mutated = "err = self._validate(self._rx.get_buf(), _CMD_ACK, 1, 0, uid)"
+reason = "for an ACK, _validate() goes to _validate_ack(), which reads neither the expected chunk nor the chunk count"
+
+[[equivalent]]
+module = "src/asy_uart_comm.py"
+function = "UARTComm.uart_set_into"
+operator = "core/NumberReplacer"
+original = "if total < 0 or (buf is None and total) or (buf is not None and total > len(buf)):"
+mutated = "if total < -1 or (buf is None and total) or (buf is not None and total > len(buf)):"
+reason = "_check_size() refuses a negative size first, so total is never below 0"
+
 # ---- network lane ----
 
 [[equivalent]]
