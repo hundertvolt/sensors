@@ -404,6 +404,8 @@ def test_a_poll_rate_outside_one_to_nine_ms_is_refused() -> None:
         assert comm._init_errno == code("E", "UART_POLL_RATE"), bad
     for good in (1, 9):
         assert UARTComm(_poll_bus(good), ROLE_INITIATOR, limits=transfer_limits(timeout=TIMEOUT_MS))._init_errno == 0, good
+    # A negative timeout is refused as a timeout, whatever the poll rate beside it.
+    assert UARTComm(_poll_bus(0), ROLE_INITIATOR, limits=transfer_limits(timeout=-1))._init_errno == code("E", "UART_TIMEOUT_PARAM")
 
 
 def test_the_timeout_ceiling_keeps_every_deadline_a_valid_tick_delay() -> None:
@@ -746,6 +748,7 @@ def test_starter_lists_match_the_role() -> None:
     responder = _make_comm(role=ROLE_RESPONDER, get_callback=echo_get(b""), set_callback=accept_set())
     assert initiator.get_task_starters() == []
     assert responder.get_task_starters() == [responder.start_asy_listen]
+    assert _make_comm(role="watcher").get_task_starters() == []  # a refused role is never a responder
     assert initiator.get_timer_starters() == []
     assert responder.get_timer_starters() == []  # no machine.Timer anywhere
 
@@ -3128,7 +3131,7 @@ def test_an_answer_filling_its_destination_exactly_lands_in_place() -> None:
 def test_a_resync_counts_the_bytes_a_failed_read_dropped_with_the_drained_ones() -> None:
     pair = run(build_pair(get_callback=echo_get(b""), set_callback=accept_set(), debug=ERROR_LEVEL))
     pair.fake_a.feed_rx(b"xyz")
-    pair.driver_a.discarded_bytes += 4
+    pair.driver_a.discarded_bytes += 3  # 3 + 3: a sum, never a bitwise mix of the two counts
 
     async def scenario() -> None:
         async with pair.driver_a as device:
@@ -3136,7 +3139,7 @@ def test_a_resync_counts_the_bytes_a_failed_read_dropped_with_the_drained_ones()
 
     with record_prints(pair.initiator.pr) as rec:
         run(scenario())
-    assert rec.lines == [("UART_A", "Resyncing the link, drained", 7, "bytes")], rec.lines
+    assert rec.lines == [("UART_A", "Resyncing the link, drained", 6, "bytes")], rec.lines
 
 
 def test_a_delimited_frame_of_the_wrong_length_counts_exactly_its_own_bytes() -> None:
