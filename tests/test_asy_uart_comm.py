@@ -3699,6 +3699,64 @@ def test_a_size_of_minus_one_is_refused_rather_than_read_as_any_size() -> None:
     assert run(pair.initiator.uart_set_into(1, b"ab", -1)) is False
     assert persisted(pair.initiator) == [_e("BAD_ARG")], persisted(pair.initiator)
 
+
+def test_a_codec_one_byte_below_a_frame_whose_header_and_crc_share_bits_is_refused() -> None:
+    # 5 + 9 + 2 = 16 bytes: the boundary at a payload where the sum is not the header's bits merged in.
+    frame = 5 + 9 + CRC16().length()
+    for size, expected in ((frame - 1, code("E", "UART_CODEC_SIZE")), (frame, 0)):
+        bus = UART(0, tx_pin=0, rx_pin=1, poll_wait_ms=POLL_WAIT_MS, poll_idle_ms=POLL_WAIT_MS, rxbuf=1024, crc=CRC16(), framing=FramingCOBS(size))
+        bus.poller = LinkPoller(bus._uart)  # type: ignore[arg-type, assignment]  # never a real select.poll()
+        assert UARTComm(bus, ROLE_INITIATOR, limits=transfer_limits(payload_size=9))._init_errno == expected, size
+
+
+def test_a_chunk_repeating_an_earlier_index_is_invalid_even_with_the_expected_uid() -> None:
+    comm = _make_comm()
+    assert comm._validate(build_frame(uid=2, chunks=3, cur=1), _CMD_SET, 2, 3, 2) == code("E", "UART_FRAME_INVALID")
+
+
+@_on_poll_rounds
+def test_a_train_interrupted_by_an_ack_persists_the_wrong_kind() -> None:
+    # The fault names what _validate() found, not a generic invalid frame.
+    pair = run(build_pair(timeout=_SHORT_REPLY_TIMEOUT_MS, get_callback=echo_get(b""), set_callback=accept_set()))
+    bus = pair.responder._uart
+    assert bus is not None
+
+    async def scenario() -> ListenResult:
+        for frame in (build_frame(uid=0, chunks=3, cur=1), build_frame(uid=1, cmd=_CMD_ACK, size=0, chunks=1, cur=1)):
+            encoded = await bus.framing.encode_into(frame, len(frame))
+            assert encoded is not None
+            pair.fake_b.feed_rx(bytes(encoded))
+        return await pair.responder.uart_listen()
+
+    assert run(scenario()).cmd_id is None
+    assert persisted(pair.responder) == [_e("UART_WRONG_KIND")], persisted(pair.responder)
+
+
+def test_the_padding_scratch_is_exactly_one_payload() -> None:
+    assert len(_make_comm()._zero) == PAYLOAD_SIZE
+
+
+@_on_poll_rounds
+def test_a_wrong_length_frame_adds_exactly_its_decoded_bytes_to_the_discard_count() -> None:
+    # The driver drops nothing itself here: the five bytes the codec decoded are the whole count.
+    bus = UART(0, tx_pin=0, rx_pin=1, poll_wait_ms=POLL_WAIT_MS, poll_idle_ms=POLL_WAIT_MS, rxbuf=1024, framing=FramingCOBS(64))
+    bus.poller = LinkPoller(bus._uart)  # type: ignore[arg-type, assignment]  # never a real select.poll()
+    fake_of(bus).rx_rate = float("inf")
+    comm = UARTComm(bus, ROLE_INITIATOR, limits=transfer_limits())
+    assert run(comm.setup()) is True
+
+    async def scenario() -> int:
+        short = bytearray(b"\x01\x02\x03\x04\x05")
+        encoded = await FramingCOBS(64).encode_into(short, len(short))
+        assert encoded is not None
+        async with bus as device:
+            fake_of(bus).feed_rx(bytes(encoded))
+            assert await comm._read_frame(device, TIMEOUT_MS) is False
+        return comm._take_discarded()
+
+    assert run(scenario()) == 5
+    assert bus.discarded_bytes == 0
+
 if __name__ == "__main__":
     import microtest
 
