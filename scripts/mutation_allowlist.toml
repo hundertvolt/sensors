@@ -4061,3 +4061,35 @@ operator = "core/ReplaceComparisonOperator_Lt_IsNot"
 original = "return 0 < green < self._isl.fraction_to_counts(self._ar_thresh)"
 mutated = "return 0 is not green < self._isl.fraction_to_counts(self._ar_thresh)"
 reason = "identity against a small int: green is a normalised count, clamped at 0"
+
+[[equivalent]]
+module = "src/asy_neopixel_driver.py"
+function = "NeopixelDriver.__init__"
+operator = "core/NumberReplacer"
+original = "self._rgbt: tuple[int, int, int, float] = (0, 0, 0, 0.1)  # the external command the signal task plays"
+mutated = "self._rgbt: tuple[int, int, int, float] = ( -1, 0, 0, 0.1)  # the external command the signal task plays"
+reason = "a placeholder: led_signal() assigns _rgbt before it sets the event, the only path to a ramp"
+
+[[equivalent]]
+module = "src/asy_neopixel_driver.py"
+function = "NeopixelDriver._ramp"
+operator = "core/ReplaceComparisonOperator_GtE_Gt"
+original = "if not t >= _MIN_SIGNAL_S:  # `not >=`, not `<`: a NaN comparison is always False, so the floor kicks in"
+mutated = "if not t > _MIN_SIGNAL_S:  # `not >=`, not `<`: a NaN comparison is always False, so the floor kicks in"
+reason = "differs only at t == _MIN_SIGNAL_S, where both keep t at _MIN_SIGNAL_S"
+
+[[equivalent]]
+module = "src/asy_neopixel_driver.py"
+function = "NeopixelDriver._ramp"
+operator = "core/ReplaceBinaryOperator_Add_BitXor"
+original = "for i in range(1, 2 * steps + 1):"
+mutated = "for i in range(1, 2 * steps ^ 1):"
+reason = "2 * steps is even, so ^ 1, | 1 and + 1 agree"
+
+[[equivalent]]
+module = "src/asy_neopixel_driver.py"
+function = "NeopixelDriver._ramp"
+operator = "core/ReplaceBinaryOperator_Add_BitOr"
+original = "for i in range(1, 2 * steps + 1):"
+mutated = "for i in range(1, 2 * steps | 1):"
+reason = "2 * steps is even, so ^ 1, | 1 and + 1 agree"
