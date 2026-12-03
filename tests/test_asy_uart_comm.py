@@ -3734,6 +3734,7 @@ def test_a_train_interrupted_by_an_ack_persists_the_wrong_kind() -> None:
 
 def test_the_padding_scratch_is_exactly_one_payload() -> None:
     assert len(_make_comm()._zero) == PAYLOAD_SIZE
+    assert len(_make_comm(payload_size=7)._zero) == 7  # 12 - 5, where 12 ^ 5 would be 9
 
 
 @_on_poll_rounds
@@ -3779,7 +3780,7 @@ def test_an_rxbuf_of_exactly_the_floor_is_accepted() -> None:
 
 def test_a_bad_timeout_is_reported_ahead_of_a_bad_poll_rate() -> None:
     # The timeout's own range is checked first: a negative one names itself, a positive one too short defers to the poll rate.
-    for timeout, expected in ((-5, "UART_TIMEOUT_PARAM"), (1, "UART_POLL_RATE")):
+    for timeout, expected in ((-5, "UART_TIMEOUT_PARAM"), (0, "UART_TIMEOUT_PARAM"), (1, "UART_POLL_RATE")):
         comm = _make_comm(timeout=timeout, uart=_bus(poll_wait_ms=_const("_POLL_WAIT_MAX_MS") + 1, poll_idle_ms=POLL_WAIT_MS, rxbuf=1024, rx_ring=1024))
         assert comm._init_errno == code("E", expected), timeout
 
@@ -3867,6 +3868,7 @@ def test_a_refused_timeout_backs_off_from_a_one_millisecond_base() -> None:
         comm = _make_comm(timeout=timeout)
         assert comm._init_errno == code("E", "UART_TIMEOUT_PARAM"), timeout
         assert comm._backoff_max_ms == _const("_BACKOFF_MAX_MULT"), timeout
+        assert comm._backoff_initial_ms == 1, timeout  # never a zero-delay retry
 
 
 def test_an_initiator_calling_uart_listen_is_refused_by_role() -> None:
@@ -3972,6 +3974,53 @@ def test_a_hold_off_with_one_millisecond_left_still_waits_it() -> None:
 def test_the_timeout_ceiling_is_an_integer() -> None:
     # rp2's float is single precision: a float ceiling of 89,478,485.33 rounds to 89,478,488 and admits three timeouts past it.
     assert isinstance(_make_comm()._max_timeout(), int)
+
+
+def test_a_ring_floor_of_exactly_a_power_of_two_is_that_power() -> None:
+    # 5 + 7 + 2 = 14 bytes, 16 framed; a 34 ms timeout admits 15 re-initiations: 16 frames are exactly 256 bytes.
+    assert UARTComm(_framed_bus(), ROLE_INITIATOR, limits=transfer_limits(payload_size=7, timeout=34))._min_rx_ring() == 256
+
+
+def test_the_ring_floor_counts_whole_re_initiations_and_one_frame() -> None:
+    # 5 + 1 + 2 = 8 bytes, 10 framed; 2129 // 180 = 11 re-initiations at 45 ms: 12 frames are 120 bytes, a 128-byte ring.
+    assert UARTComm(_framed_bus(), ROLE_INITIATOR, limits=transfer_limits(payload_size=1, timeout=45))._min_rx_ring() == 128
+
+
+def test_the_rxbuf_floor_is_an_integer_count_of_whole_bytes() -> None:
+    # (46,080 x 13) // 1000 = 599 at 460,800 baud and an 8 ms poll; rp2's float would make a fractional floor.
+    floor = _make_comm(uart=_bus(baudrate=460800, poll_wait_ms=8, poll_idle_ms=8, rxbuf=1024, rx_ring=1024))._min_rxbuf()
+    assert floor == 599
+    assert isinstance(floor, int)
+
+
+@_on_poll_rounds
+def test_the_size_mismatch_logs_carry_three_chunk_trains_capacity() -> None:
+    # Two data chunks carry 16 bytes: both directions log that against an expected 24.
+    pair = run(build_pair(timeout=_SHORT_REPLY_TIMEOUT_MS, get_callback=echo_get(b""), set_callback=accept_set(3 * PAYLOAD_SIZE), debug=ERROR_LEVEL))
+    with record_prints(pair.responder.pr) as rec:
+        _set_with_listener(pair, 0x27, bytes(2 * PAYLOAD_SIZE))
+    assert f"expected {3 * PAYLOAD_SIZE} bytes, train can carry at most {2 * PAYLOAD_SIZE}" in rec.text(), rec.text()
+    pair = run(build_pair(timeout=_SHORT_REPLY_TIMEOUT_MS, get_callback=echo_get(bytes(2 * PAYLOAD_SIZE)), set_callback=accept_set(), debug=ERROR_LEVEL))
+    with record_prints(pair.initiator.pr) as rec:
+        run(pair.with_listener(pair.initiator.uart_get(1, 3 * PAYLOAD_SIZE), listener_may_stall=True))
+    assert f"expected {3 * PAYLOAD_SIZE} bytes, the train can carry at most {2 * PAYLOAD_SIZE}" in rec.text(), rec.text()
+
+
+@_on_poll_rounds
+def test_a_set_callback_size_of_minus_two_is_a_callback_fault() -> None:
+    # Only -1 means any size; another negative is a malformed answer, never a second spelling of it.
+    pair = run(build_pair(timeout=_SHORT_REPLY_TIMEOUT_MS, get_callback=echo_get(b""), set_callback=accept_set(-2)))
+    _set_with_listener(pair, 0x27, b"x")
+    assert persisted(pair.responder) == [_e("CALLBACK")], persisted(pair.responder)
+
+
+@_on_poll_rounds
+def test_command_ids_end_at_255_and_start_at_0() -> None:
+    pair = run(build_pair(get_callback=echo_get(b""), set_callback=accept_set()))
+    assert run(pair.with_listener(pair.initiator.uart_set(255, b"ab"), listener_may_stall=True)) is True
+    pair = run(build_pair(timeout=_SHORT_REPLY_TIMEOUT_MS, get_callback=echo_get(b""), set_callback=accept_set()))
+    assert run(pair.initiator.uart_set(-1, b"ab")) is False
+    assert persisted(pair.initiator) == [_e("BAD_ARG")], persisted(pair.initiator)
 
 
 if __name__ == "__main__":
