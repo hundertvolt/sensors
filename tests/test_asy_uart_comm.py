@@ -3524,8 +3524,8 @@ def test_a_short_frame_leaves_the_tx_buffer_at_its_allocated_length() -> None:
 
 
 def test_setup_drains_for_two_polls_plus_the_jitter_first() -> None:
-    # The boot drain's first probe waits 2 x 2 + 5 = 9 ms: a peer's frame in flight lands inside it.
-    comm = _make_comm(uart=_framed_bus())
+    # The boot drain's first probe waits 2 x 3 + 5 = 11 ms: a peer's frame in flight lands inside it.
+    comm = _make_comm(uart=_framed_bus(3))
     seen: list[int | None] = []
     original = comm._drain
 
@@ -3535,7 +3535,7 @@ def test_setup_drains_for_two_polls_plus_the_jitter_first() -> None:
 
     comm._drain = recording_drain  # type: ignore[method-assign]
     assert run(comm.setup()) is True
-    assert seen == [9], seen
+    assert seen == [11], seen
 
 
 def test_setup_reports_a_drain_only_when_it_drained_something() -> None:
@@ -3618,6 +3618,80 @@ def test_a_streamed_get_expecting_nothing_pushes_no_byte_of_a_non_empty_answer()
     assert run(pair.with_listener(pair.initiator.uart_get_stream(1, push, 0), listener_may_stall=True)) is None
     assert pushed == []
     assert persisted(pair.initiator) == [_e("UART_SIZE_MISMATCH")], persisted(pair.initiator)
+
+
+@_on_poll_rounds
+def test_a_resync_reports_drained_and_read_dropped_bytes_as_one_sum() -> None:
+    pair = run(build_pair(get_callback=echo_get(b""), set_callback=accept_set(), debug=ERROR_LEVEL))
+    pair.fake_a.feed_rx(b"xyz")
+    pair.driver_a.discarded_bytes += 1  # one byte a failed frame read dropped since setup
+
+    async def scenario() -> None:
+        async with pair.driver_a as device:
+            await pair.initiator._resync(device)
+
+    with record_prints(pair.initiator.pr) as rec:
+        run(scenario())
+    assert rec.lines == [("UART_A", "Resyncing the link, drained", 4, "bytes")], rec.lines
+
+
+@_on_poll_rounds
+def test_a_streamed_get_pushes_each_chunk_s_own_bytes() -> None:
+    answer = bytes(range(2 * PAYLOAD_SIZE + 3))
+    pushed: list[bytes] = []
+
+    def push(chunk: int, buf: memoryview) -> bool:
+        pushed.append(bytes(buf))
+        return True
+
+    pair = run(build_pair(get_callback=echo_get(answer), set_callback=accept_set()))
+    assert run(pair.with_listener(pair.initiator.uart_get_stream(1, push))) == len(answer)
+    assert pushed == [answer[0:PAYLOAD_SIZE], answer[PAYLOAD_SIZE : 2 * PAYLOAD_SIZE], answer[2 * PAYLOAD_SIZE :]], pushed
+
+
+@_on_poll_rounds
+def test_a_get_expecting_more_than_the_answer_carries_logs_what_it_can() -> None:
+    pair = run(build_pair(timeout=_SHORT_REPLY_TIMEOUT_MS, get_callback=echo_get(b"x"), set_callback=accept_set(), debug=ERROR_LEVEL))
+    with record_prints(pair.initiator.pr) as rec:
+        assert run(pair.with_listener(pair.initiator.uart_get(1, 3 * PAYLOAD_SIZE), listener_may_stall=True)) is None
+    assert persisted(pair.initiator) == [_e("UART_SIZE_MISMATCH")], persisted(pair.initiator)
+    assert f"expected {3 * PAYLOAD_SIZE} bytes, the train can carry at most {PAYLOAD_SIZE}" in rec.text(), rec.text()
+
+
+class _WrappingOverrunDevice:
+    # The overrun counter wraps from its cap to 0 inside the first read, then two bytes arrive.
+    def __init__(self) -> None:
+        self.rx_overruns = COUNTER_CAP
+        self.reads = 0
+
+    async def readinto(self, buf: bytearray, nbytes: int, timeout_ms: int = -1) -> int | None:
+        self.reads += 1
+        if self.reads == 1:
+            self.rx_overruns = 0
+            return None
+        return 2 if self.reads == 2 else None
+
+
+def test_a_drain_keeps_reading_after_an_overrun_that_wrapped_the_counter() -> None:
+    device = _WrappingOverrunDevice()
+    assert run(_make_comm()._drain(device)) == 2  # type: ignore[arg-type]  # the two members _drain() reads
+    assert device.reads == 3
+
+
+@_on_poll_rounds
+def test_command_id_zero_is_a_valid_command_in_both_directions() -> None:
+    # Each call may stall its listener: a refused id never sends the frame that would end it.
+    pair = run(build_pair(get_callback=echo_get(b"hi"), set_callback=accept_set()))
+    assert run(pair.with_listener(pair.initiator.uart_set(0, b"ab"), listener_may_stall=True)) is True
+    assert copied_out(run(pair.with_listener(pair.initiator.uart_get(0), listener_may_stall=True))) == b"hi"
+    assert persisted(pair.initiator) == [], persisted(pair.initiator)
+
+
+def test_a_size_of_minus_one_is_refused_rather_than_read_as_any_size() -> None:
+    pair = run(build_pair(get_callback=echo_get(b""), set_callback=accept_set()))
+    assert run(pair.initiator.uart_get(1, -1)) is None
+    assert run(pair.initiator.uart_set_into(1, b"ab", -1)) is False
+    assert persisted(pair.initiator) == [_e("BAD_ARG")], persisted(pair.initiator)
 
 if __name__ == "__main__":
     import microtest
