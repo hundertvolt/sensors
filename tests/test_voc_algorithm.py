@@ -485,11 +485,53 @@ def test_fix16_mul_overflow_returns_overflow_sentinel() -> None:
     assert algo._fix16_mul(a, b) == -0x80000000  # _FIX16_OVERFLOW
 
 
+def test_fix16_mul_wraps_a_product_rounding_up_to_two_to_the_31() -> None:
+    # Products from 2**47 - 2**15 to 2**47 - 1 pass the overflow guard and round to 2**31, which C's int32 result
+    # wraps to -2**31 (Sensirion's fix16_mul, compiled and run); the neighbours below stay in range.
+    algo = VOCAlgorithm()
+    assert algo._fix16_mul(2147450880, 65537) == -0x80000000  # 2**47 - 2**15
+    assert algo._fix16_mul(10610063, 13264529) == -0x80000000  # 2**47 - 1
+    assert algo._fix16_mul(2147450879, 65537) == 2147483646
+    assert algo._fix16_mul(-2147450880, 65537) == -0x80000000
+
+
+def _mixed_sraw(seed: int, count: int) -> "list[int]":
+    # Integer-only LCG: one sample in eight random in -100..70000, one in 10000..60000, the rest edge values.
+    picks = (0, 65535, 65536, -1, 1, 20000)
+    x, out = seed, []
+
+    def step() -> int:
+        nonlocal x
+        x = (1103515245 * x + 12345) & 0x7FFFFFFF
+        return x >> 8
+
+    for _ in range(count):
+        k = step() % 8
+        out.append(step() % 70101 - 100 if k == 0 else step() % 50001 + 10000 if k == 1 else picks[k - 2])
+    return out
+
+
+def test_the_index_follows_the_c_reference_through_mixed_and_invalid_samples() -> None:
+    # Expected values from Sensirion's sensirion_voc_algorithm.c, compiled and run on the same sequences: the index
+    # at the named sample and the sum of every index up to it.
+    for seed, count, last, total in ((1, 2750, 254, 859558), (6, 14487, 361, 4412612)):
+        algo = VOCAlgorithm()
+        algo.vocalgorithm_init()
+        indices = [algo.vocalgorithm_process(sraw) for sraw in _mixed_sraw(seed, count)]
+        assert (indices[-1], sum(indices)) == (last, total), (seed, indices[-1], sum(indices))
+
+
 def test_fix16_sqrt_matches_integer_square_root() -> None:
     algo = VOCAlgorithm()
     x = algo._fix16_from_int(144)
     result = algo._fix16_sqrt(x)
     assert algo._fix16_cast_to_int(result) == 12
+
+
+def test_fix16_sqrt_rounds_its_remainder_as_the_c_reference() -> None:
+    # One of the 127 int32 inputs where a 0x7FFF remainder bias would round differently; the value is
+    # Sensirion's fix16_sqrt, compiled and run.
+    assert VOCAlgorithm()._fix16_sqrt(1094815615) == 8470527
 
 
 def test_fix16_exp_saturates_at_documented_bounds() -> None:

@@ -3637,3 +3637,27 @@ operator = "core/NumberReplacer"
 original = "await self._isl.set_thresholds(0, self._isl.fraction_to_counts(ar_thresh))"
 mutated = "await self._isl.set_thresholds( -1, *"
 reason = "set_thresholds() clamps the low count to 0, so -1 writes the same 0"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_sqrt"
+operator = "core/ReplaceComparisonOperator_GtE_Gt"
+original = "if num >= result + bit:"
+mutated = "*"
+reason = "an exhaustive sweep of all 2**32 inputs (C transliteration of this function) finds no differing result"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_sqrt"
+operator = "core/NumberReplacer"
+original = "num = ((num << 16) - 0x8000) & 0xFFFFFFFF"
+mutated = "num = ((num << 16) - 32769) & 0xFFFFFFFF"
+reason = "an exhaustive sweep of all 2**32 inputs (C transliteration of this function) finds no differing result"
+
+[[equivalent]]
+module = "src/voc_algorithm.py"
+function = "VOCAlgorithm._fix16_sqrt"
+operator = "core/NumberReplacer"
+original = "result = ((result << 16) + 0x8000) & 0xFFFFFFFF"
+mutated = "result = ((result << 16) + 32769) & 0xFFFFFFFF"
+reason = "an exhaustive sweep of all 2**32 inputs (C transliteration of this function) finds no differing result"

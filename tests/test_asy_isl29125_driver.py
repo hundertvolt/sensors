@@ -4137,7 +4137,7 @@ def test_the_calibration_window_is_still_open_one_millisecond_before_its_deadlin
 def test_calibration_waits_with_one_millisecond_of_settle_left() -> None:
     _i2c, reader = calibrating_reader("cal_settle_one_ms")
     queue_legs(reader, (51800, 51800, 51800), (2000, 2000, 2000))
-    left = [1]  # 1 ms on the first query, settled after: the legs' own settle waits then end
+    left = [1]  # 1 ms on the first query, 0 after: the legs' own settle waits then end
     reader._isl.time_to_settle_ms = lambda: left.pop() if left else 0  # type: ignore[method-assign]
     with FastAsyncSleep():
         run(reader._measure_gain_ratio(2000))
