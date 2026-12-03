@@ -3757,6 +3757,60 @@ def test_a_wrong_length_frame_adds_exactly_its_decoded_bytes_to_the_discard_coun
     assert run(scenario()) == 5
     assert bus.discarded_bytes == 0
 
+
+def _bus(**kw: int) -> UART:
+    bus = UART(0, tx_pin=0, rx_pin=1, **kw)  # type: ignore[arg-type]  # the driver's own int keywords
+    bus.poller = LinkPoller(bus._uart)  # type: ignore[arg-type, assignment]  # never a real select.poll()
+    return bus
+
+
+def test_the_rxbuf_floor_counts_one_poll_interval_of_bytes_per_second_over_1000() -> None:
+    # At 460,800 baud and a 5 ms poll, (46,080 x 10) // 1000 = 460 bytes arrive per poll interval plus jitter.
+    comm = _make_comm(uart=_bus(baudrate=460800, poll_wait_ms=5, poll_idle_ms=5, rxbuf=1024, rx_ring=1024))
+    assert comm._min_rxbuf() == 460
+
+
+def test_an_rxbuf_of_exactly_the_floor_is_accepted() -> None:
+    floor = _make_comm()._min_rxbuf()
+    for rxbuf, expected in ((floor, 0), (floor - 1, code("E", "UART_RXBUF"))):
+        comm = _make_comm(uart=_bus(poll_wait_ms=POLL_WAIT_MS, poll_idle_ms=POLL_WAIT_MS, rxbuf=rxbuf, rx_ring=1024))
+        assert comm._init_errno == expected, rxbuf
+
+
+def test_a_bad_timeout_is_reported_ahead_of_a_bad_poll_rate() -> None:
+    # The timeout's own range is checked first: a negative one names itself, a positive one too short defers to the poll rate.
+    for timeout, expected in ((-5, "UART_TIMEOUT_PARAM"), (1, "UART_POLL_RATE")):
+        comm = _make_comm(timeout=timeout, uart=_bus(poll_wait_ms=_const("_POLL_WAIT_MAX_MS") + 1, poll_idle_ms=POLL_WAIT_MS, rxbuf=1024, rx_ring=1024))
+        assert comm._init_errno == code("E", expected), timeout
+
+
+@_on_poll_rounds
+def test_a_streamed_set_may_short_fill_its_final_chunk() -> None:
+    def pull(chunk: int, buf: memoryview) -> int:
+        buf[:] = bytes(len(buf))
+        return len(buf) if chunk == 2 else 2
+
+    pair = run(build_pair(get_callback=echo_get(b""), set_callback=accept_set()))
+    sent, result = _stream_with_listener(pair, PAYLOAD_SIZE + 3, pull)
+    assert sent is True
+    assert len(copied_out(result.payload)) == PAYLOAD_SIZE + 2
+
+
+@_on_poll_rounds
+def test_a_pull_callback_returning_minus_one_is_a_callback_fault() -> None:
+    def pull(chunk: int, buf: memoryview) -> int:
+        return -1
+
+    pair = run(build_pair(timeout=_SHORT_REPLY_TIMEOUT_MS, get_callback=echo_get(b""), set_callback=accept_set()))
+    assert run(pair.with_listener(pair.initiator.uart_set_stream(0x50, 2 * PAYLOAD_SIZE, pull), listener_may_stall=True)) is False
+    assert persisted(pair.initiator) == [_e("CALLBACK")], persisted(pair.initiator)
+
+
+@_on_poll_rounds
+def test_a_get_answered_with_no_payload_delivers_no_bytes() -> None:
+    pair = run(build_pair(get_callback=echo_get(None), set_callback=accept_set()))
+    assert copied_out(run(pair.with_listener(pair.initiator.uart_get(1)))) == b""
+
 if __name__ == "__main__":
     import microtest
 
