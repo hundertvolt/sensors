@@ -1932,3 +1932,7 @@ Not to forget - don't drop real features and don't introduce or reintroduce gaps
 ## 2026-12-02 17:34 UTC - mutation pilot: lead takes asy_uart_comm
 "do as you recommended"
 (the recommendation: the lead lane, done with I2C and SPI, takes asy_uart_comm from the UART lane under the UART lane rules; the UART lane ends at asy_uart_link_driver)
+
+## 2026-12-03 15:22 UTC - mutation pilot: asy_uart_comm triaged in two lanes
+"Let it finish and check all results before finally merging. Combine, don't drop"
+(asked: the UART lane also triaged asy_uart_comm, which the lead had closed; recommendation was to keep both triages, drop exact duplicate tests and union the allowlist, or have the UART lane stop on that module)
