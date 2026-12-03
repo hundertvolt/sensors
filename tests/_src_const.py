@@ -41,13 +41,16 @@ def _wrong_type(path: str, name: str, value: object, kind: str) -> TypeError:
     return TypeError(f"{name} in {path} is {value!r}, not {kind}")
 
 
-def py_value(path: str, name: str) -> object:
-    # The literal of a module-level `NAME = <literal>` (or `NAME: "T" = <literal>`) line, e.g. the watchdog timeout buildgen emits.
+def py_value(path: str, name: str, names: "dict[str, object] | None" = None) -> object:
+    # The literal of a module-level `NAME = <literal>` (or `NAME: "T" = <literal>`) binding, e.g. the watchdog timeout buildgen
+    # emits; a bracket left open continues on the next lines, and `names` gives an expression's free names their values.
     with open(path) as f:
         for line in f:
             head, mark, rest = line.partition(" = ")
             if mark and head.split(":", 1)[0] == name:
-                return eval(rest, {})
+                while rest.count("(") > rest.count(")"):
+                    rest += next(f)
+                return eval(rest, dict(names or {}))
     raise KeyError(f"{name} is not a module-level binding in {path}")
 
 

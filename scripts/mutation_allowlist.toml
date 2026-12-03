@@ -7003,4 +7003,356 @@ mutated = "dest[start + i] = ring[(pos + i) & mask]"
 before = ""
 reason = "the viper emitter compiles the same loop to native code; with ptr8 byte stores and every index below 2**30 the bytecode loop stores the same bytes and returns the same n"
 
+[[equivalent]]
+module = "src/asy_uart_link_driver.py"
+function = "UARTLinkDriver.__init__"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "callbacks = ResponderCallbacks(self._get_callback, self._set_callback, self._message_callback) if role == ROLE_RESPONDER else None"
+mutated = "callbacks = ResponderCallbacks(self._get_callback, self._set_callback, self._message_callback) if role <= ROLE_RESPONDER else None"
+before = "callbacks = ResponderCallbacks(self._get_callback, self._set_callback, self._message_callback) if role"
+reason = "\"initiator\" <= \"responder\" also hands the initiator the callbacks, which it never reads: only a responder listens (UARTComm.uart_listen() gates on ROLE_RESPONDER, get_task_starters() starts no listen loop otherwise); buildgen wires exactly one initiator and one responder (validate.py instance.uart-link-pair) and UARTComm refuses any other role, so role is \"initiator\" or \"responder\""
+
+[[equivalent]]
+module = "src/asy_uart_link_driver.py"
+function = "UARTLinkDriver._sweep_fields"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "acked.append(got == self._frame and ack[1] == _WIRE_ACK)"
+mutated = "acked.append(got == self._frame and ack[1] <= _WIRE_ACK)"
+before = "acked.append(got == self._frame and ack[1]"
+reason = "the responder answers a first-chunk SET with its ACK frame or with silence (J.3), so a whole frame read back always carries the ACK command byte"
+
+[[equivalent]]
+module = "src/asy_uart_link_driver.py"
+function = "UARTLinkDriver.get_task_starters"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if self._role == ROLE_INITIATOR:"
+mutated = "if self._role <= ROLE_INITIATOR:"
+before = "if self._role"
+reason = "buildgen wires exactly one initiator and one responder (validate.py instance.uart-link-pair) and UARTComm refuses any other role, so role is \"initiator\" or \"responder\", and \"initiator\" is the lesser of the two"
+
+[[equivalent]]
+module = "src/asy_uart_link_driver.py"
+function = "UARTLinkDriver.add_routes"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "(app.get if method == \"GET\" else app.put)(path)(getattr(self, handler))"
+mutated = "(app.get if method <= \"GET\" else app.put)(path)(getattr(self, handler))"
+before = "(app.get if method"
+reason = "ROUTES holds only \"GET\" and \"PUT\", and \"PUT\" <= \"GET\" is false"
+
+[[equivalent]]
+module = "src/asy_uart_link_driver.py"
+function = "UARTLinkDriver.__init__"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "callbacks = ResponderCallbacks(self._get_callback, self._set_callback, self._message_callback) if role == ROLE_RESPONDER else None"
+mutated = "callbacks = ResponderCallbacks(self._get_callback, self._set_callback, self._message_callback) if role >= ROLE_RESPONDER else None"
+before = "callbacks = ResponderCallbacks(self._get_callback, self._set_callback, self._message_callback) if role"
+reason = "buildgen wires exactly one initiator and one responder (validate.py instance.uart-link-pair) and UARTComm refuses any other role, so role is \"initiator\" or \"responder\", and \"responder\" is the greater of the two"
+
+[[equivalent]]
+module = "src/asy_uart_link_driver.py"
+function = "UARTLinkDriver._exercise_loop"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "if answer is not None and len(answer) == len(_BANNER) and answer.copy_into(self._banner_check) and self._banner_check == _BANNER:"
+mutated = "if answer is not None and len(answer) >= len(_BANNER) and answer.copy_into(self._banner_check) and self._banner_check == _BANNER:"
+before = "if answer is not None and len(answer)"
+reason = "a longer answer fails copy_into() itself, which refuses a destination shorter than the buffer (asy_uart_driver PieceBuffer.copy_into)"
+
+[[equivalent]]
+module = "src/asy_uart_link_driver.py"
+function = "UARTLinkDriver._message_callback"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "if cmd == CMD_SET and cmd_id == _CMD_ECHO:"
+mutated = "if cmd >= CMD_SET and cmd_id == _CMD_ECHO:"
+before = "if cmd"
+reason = "only validated command frames reach it, GET (0x02) and SET (0x04), none above SET (J.3; asy_uart_comm listen loop)"
+
+[[equivalent]]
+module = "src/asy_uart_link_driver.py"
+function = "UARTLinkDriver._sweep_fields"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "acked.append(got == self._frame and ack[1] == _WIRE_ACK)"
+mutated = "acked.append(got == self._frame and ack[1] >= _WIRE_ACK)"
+before = "acked.append(got == self._frame and ack[1]"
+reason = "the responder answers a first-chunk SET with its ACK frame or with silence (J.3), so a whole frame read back always carries the ACK command byte"
+
+[[equivalent]]
+module = "src/asy_uart_link_driver.py"
+function = "UARTLinkDriver.__init__"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "callbacks = ResponderCallbacks(self._get_callback, self._set_callback, self._message_callback) if role == ROLE_RESPONDER else None"
+mutated = "callbacks = ResponderCallbacks(self._get_callback, self._set_callback, self._message_callback) if role is ROLE_RESPONDER else None"
+before = "callbacks = ResponderCallbacks(self._get_callback, self._set_callback, self._message_callback) if role"
+reason = "the role is a string literal of the generated module (codegen _lit) or the constant itself, and a literal or const() string is one interned qstr, so identity agrees with equality"
+
+[[equivalent]]
+module = "src/asy_uart_link_driver.py"
+function = "UARTLinkDriver._get_callback"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if cmd_id == _CMD_BANNER:"
+mutated = "if cmd_id is _CMD_BANNER:"
+before = "if cmd_id"
+reason = "identity of two small ints is their equality on MicroPython (one immediate object per value)"
+
+[[equivalent]]
+module = "src/asy_uart_link_driver.py"
+function = "UARTLinkDriver._get_callback"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if cmd_id == _CMD_ECHO:"
+mutated = "if cmd_id is _CMD_ECHO:"
+before = "if cmd_id"
+reason = "identity of two small ints is their equality on MicroPython (one immediate object per value)"
+
+[[equivalent]]
+module = "src/asy_uart_link_driver.py"
+function = "UARTLinkDriver._set_callback"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "return (cmd_id == _CMD_ECHO), None"
+mutated = "return (cmd_id is _CMD_ECHO), None"
+before = "return (cmd_id"
+reason = "identity of two small ints is their equality on MicroPython (one immediate object per value)"
+
+[[equivalent]]
+module = "src/asy_uart_link_driver.py"
+function = "UARTLinkDriver._exercise_loop"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if answer is not None and len(answer) == len(_BANNER) and answer.copy_into(self._banner_check) and self._banner_check == _BANNER:"
+mutated = "if answer is not None and len(answer) is len(_BANNER) and answer.copy_into(self._banner_check) and self._banner_check == _BANNER:"
+before = "if answer is not None and len(answer)"
+reason = "identity of two small ints is their equality on MicroPython (one immediate object per value)"
+
+[[equivalent]]
+module = "src/asy_uart_link_driver.py"
+function = "UARTLinkDriver._message_callback"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if cmd == CMD_SET and cmd_id == _CMD_ECHO:"
+mutated = "if cmd is CMD_SET and cmd_id == _CMD_ECHO:"
+before = "if cmd"
+reason = "identity of two small ints is their equality on MicroPython (one immediate object per value)"
+
+[[equivalent]]
+module = "src/asy_uart_link_driver.py"
+function = "UARTLinkDriver._message_callback"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if cmd == CMD_SET and cmd_id == _CMD_ECHO:"
+mutated = "if cmd == CMD_SET and cmd_id is _CMD_ECHO:"
+before = "if cmd == CMD_SET and cmd_id"
+reason = "identity of two small ints is their equality on MicroPython (one immediate object per value)"
+
+[[equivalent]]
+module = "src/asy_uart_link_driver.py"
+function = "UARTLinkDriver._sweep_fields"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "acked.append(got == self._frame and ack[1] == _WIRE_ACK)"
+mutated = "acked.append(got is self._frame and ack[1] == _WIRE_ACK)"
+before = "acked.append(got"
+reason = "identity of two small ints is their equality on MicroPython (one immediate object per value)"
+
+[[equivalent]]
+module = "src/asy_uart_link_driver.py"
+function = "UARTLinkDriver._sweep_fields"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "acked.append(got == self._frame and ack[1] == _WIRE_ACK)"
+mutated = "acked.append(got == self._frame and ack[1] is _WIRE_ACK)"
+before = "acked.append(got == self._frame and ack[1]"
+reason = "identity of two small ints is their equality on MicroPython (one immediate object per value)"
+
+[[equivalent]]
+module = "src/asy_uart_link_driver.py"
+function = "UARTLinkDriver.add_routes"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "(app.get if method == \"GET\" else app.put)(path)(getattr(self, handler))"
+mutated = "(app.get if method is \"GET\" else app.put)(path)(getattr(self, handler))"
+before = "(app.get if method"
+reason = "both \"GET\" literals are in this module, one interned qstr, so identity agrees with equality"
+
+[[equivalent]]
+module = "src/asy_uart_link_driver.py"
+function = "UARTLinkDriver.request_hazard_run"
+operator = "core/ReplaceComparisonOperator_NotEq_Gt"
+original = "if self._role != ROLE_INITIATOR or not self.initialized or self._hazard_pending:"
+mutated = "if self._role > ROLE_INITIATOR or not self.initialized or self._hazard_pending:"
+before = "if self._role"
+reason = "buildgen wires exactly one initiator and one responder (validate.py instance.uart-link-pair) and UARTComm refuses any other role, so role is \"initiator\" or \"responder\", and \"responder\" > \"initiator\""
+
+[[equivalent]]
+module = "src/asy_uart_link_driver.py"
+function = "UARTLinkDriver.request_hazard_run"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if self._role != ROLE_INITIATOR or not self.initialized or self._hazard_pending:"
+mutated = "if self._role is not ROLE_INITIATOR or not self.initialized or self._hazard_pending:"
+before = "if self._role"
+reason = "the role is a string literal of the generated module (codegen _lit) or the constant itself, and a literal or const() string is one interned qstr, so identity agrees with equality"
+
+[[equivalent]]
+module = "src/asy_uart_link_driver.py"
+function = "UARTLinkDriver._exercise_loop"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "if self._transfers < COUNTER_CAP:"
+mutated = "if self._transfers != COUNTER_CAP:"
+before = "if self._transfers"
+reason = "_transfers starts at 0 and the counter steps by this conditional increment only, so it never passes COUNTER_CAP and < agrees with !="
+
+[[equivalent]]
+module = "src/asy_uart_link_driver.py"
+function = "UARTLinkDriver._exercise_loop"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "elif self._failures < COUNTER_CAP:"
+mutated = "elif self._failures != COUNTER_CAP:"
+before = "elif self._failures"
+reason = "_failures starts at 0 and the counter steps by this conditional increment only, so it never passes COUNTER_CAP and < agrees with !="
+
+[[equivalent]]
+module = "src/asy_uart_link_driver.py"
+function = "UARTLinkDriver._recover"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "while attempts < _HAZARD_RECOVERY_ATTEMPTS and not recovered:"
+mutated = "while attempts != _HAZARD_RECOVERY_ATTEMPTS and not recovered:"
+before = "while attempts"
+reason = "attempts starts at 0 and steps by 1 up to the bound, so < agrees with !="
+
+[[equivalent]]
+module = "src/asy_uart_link_driver.py"
+function = "UARTLinkDriver._run_hazards"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "if self._hazard_runs < COUNTER_CAP:"
+mutated = "if self._hazard_runs != COUNTER_CAP:"
+before = "if self._hazard_runs"
+reason = "_hazard_runs starts at 0 and the counter steps by this conditional increment only, so it never passes COUNTER_CAP and < agrees with !="
+
+[[equivalent]]
+module = "src/asy_uart_link_driver.py"
+function = "UARTLinkDriver._exercise_loop"
+operator = "core/ReplaceComparisonOperator_Lt_IsNot"
+original = "if self._transfers < COUNTER_CAP:"
+mutated = "if self._transfers is not COUNTER_CAP:"
+before = "if self._transfers"
+reason = "identity of two small ints is their equality on MicroPython (one immediate object per value); _transfers starts at 0 and the counter steps by this conditional increment only, so it never passes COUNTER_CAP and < agrees with !="
+
+[[equivalent]]
+module = "src/asy_uart_link_driver.py"
+function = "UARTLinkDriver._exercise_loop"
+operator = "core/ReplaceComparisonOperator_Lt_IsNot"
+original = "elif self._failures < COUNTER_CAP:"
+mutated = "elif self._failures is not COUNTER_CAP:"
+before = "elif self._failures"
+reason = "identity of two small ints is their equality on MicroPython (one immediate object per value); _failures starts at 0 and the counter steps by this conditional increment only, so it never passes COUNTER_CAP and < agrees with !="
+
+[[equivalent]]
+module = "src/asy_uart_link_driver.py"
+function = "UARTLinkDriver._recover"
+operator = "core/ReplaceComparisonOperator_Lt_IsNot"
+original = "while attempts < _HAZARD_RECOVERY_ATTEMPTS and not recovered:"
+mutated = "while attempts is not _HAZARD_RECOVERY_ATTEMPTS and not recovered:"
+before = "while attempts"
+reason = "identity of two small ints is their equality on MicroPython (one immediate object per value); attempts starts at 0 and steps by 1 up to the bound, so < agrees with !="
+
+[[equivalent]]
+module = "src/asy_uart_link_driver.py"
+function = "UARTLinkDriver._run_hazards"
+operator = "core/ReplaceComparisonOperator_Lt_IsNot"
+original = "if self._hazard_runs < COUNTER_CAP:"
+mutated = "if self._hazard_runs is not COUNTER_CAP:"
+before = "if self._hazard_runs"
+reason = "identity of two small ints is their equality on MicroPython (one immediate object per value); _hazard_runs starts at 0 and the counter steps by this conditional increment only, so it never passes COUNTER_CAP and < agrees with !="
+
+[[equivalent]]
+module = "src/asy_uart_link_driver.py"
+function = "UARTLinkDriver._write_raw"
+operator = "core/ReplaceFalseWithTrue"
+original = "return False"
+mutated = "return True"
+before = "return"
+reason = "only _run_hazards() calls it, from the exercise loop, which runs only after setup() succeeded, and UARTComm.setup() refuses a missing bus, so bus is never None here"
+
+[[equivalent]]
+module = "src/asy_uart_link_driver.py"
+function = "UARTLinkDriver._cross_both_ends"
+operator = "core/NumberReplacer"
+original = "frame[0], frame[1], frame[2], frame[3], frame[4], frame[5] = 0, _WIRE_GET, 1, 1, 1, _CMD_BANNER"
+mutated = "frame[ 1], frame[1], frame[2], frame[3], frame[4], frame[5] = 0, _WIRE_GET, 1, 1, 1, _CMD_BANNER"
+before = "frame["
+reason = "frame is a fresh zeroed bytearray and this is its first use (_run_hazards()), so uid 0 is already in frame[0], and frame[1] is assigned 0 and then GET"
+
+[[equivalent]]
+module = "src/asy_uart_link_driver.py"
+function = "UARTLinkDriver._cross_both_ends"
+operator = "core/NumberReplacer"
+original = "frame[0], frame[1], frame[2], frame[3], frame[4], frame[5] = 0, _WIRE_GET, 1, 1, 1, _CMD_BANNER"
+mutated = "frame[ -1], frame[1], frame[2], frame[3], frame[4], frame[5] = 0, _WIRE_GET, 1, 1, 1, _CMD_BANNER"
+before = "frame["
+reason = "frame is a fresh zeroed bytearray and this is its first use (_run_hazards()): frame[0] is already 0 and the 0 written to frame[-1] is already there (writefrom() puts a CRC there in place)"
+UNMATCHED UARTLinkDriver.__init__ | core/ReplaceBinaryOperator_Add_Sub | self._train = limits.payload_size * 2 + 7  # three data chunks, the bench hazard script's train => self._train = limits.payload_size * 2 - 7  # three data chunks, the bench hazard script's train
+UNMATCHED UARTLinkDriver.__init__ | core/ReplaceBinaryOperator_Add_FloorDiv | self._train = limits.payload_size * 2 + 7  # three data chunks, the bench hazard script's train => self._train = limits.payload_size * 2 // 7  # three data chunks, the bench hazard script's train
+UNMATCHED UARTLinkDriver.__init__ | core/ReplaceBinaryOperator_Add_Mod | self._train = limits.payload_size * 2 + 7  # three data chunks, the bench hazard script's train => self._train = limits.payload_size * 2 % 7  # three data chunks, the bench hazard script's train
+UNMATCHED UARTLinkDriver.__init__ | core/ReplaceBinaryOperator_Add_RShift | self._train = limits.payload_size * 2 + 7  # three data chunks, the bench hazard script's train => self._train = limits.payload_size * 2 >> 7  # three data chunks, the bench hazard script's train
+UNMATCHED UARTLinkDriver._run_hazards | core/ReplaceBinaryOperator_Add_LShift | frame = bytearray(self._frame + bus.crc.length())  # room for the CRC: _write_raw() sends it in place => frame = bytearray(self._frame << bus.crc.length())  # room for the CRC: _write_raw() sends it in place
+UNMATCHED UARTLinkDriver._run_hazards | core/ReplaceBinaryOperator_Add_LShift | ack = bytearray(self._frame + bus.crc.length()) => ack = bytearray(self._frame << bus.crc.length())
+UNMATCHED UARTLinkDriver.__init__ | core/ReplaceBinaryOperator_Add_BitOr | self._frame = _HEADER_BYTES + limits.payload_size => self._frame = _HEADER_BYTES | limits.payload_size
+UNMATCHED UARTLinkDriver._run_hazards | core/ReplaceBinaryOperator_Add_BitOr | frame = bytearray(self._frame + bus.crc.length())  # room for the CRC: _write_raw() sends it in place => frame = bytearray(self._frame | bus.crc.length())  # room for the CRC: _write_raw() sends it in place
+UNMATCHED UARTLinkDriver._run_hazards | core/ReplaceBinaryOperator_Add_BitOr | ack = bytearray(self._frame + bus.crc.length()) => ack = bytearray(self._frame | bus.crc.length())
+UNMATCHED UARTLinkDriver.__init__ | core/ReplaceBinaryOperator_Add_BitAnd | self._train = limits.payload_size * 2 + 7  # three data chunks, the bench hazard script's train => self._train = limits.payload_size * 2 & 7  # three data chunks, the bench hazard script's train
+UNMATCHED UARTLinkDriver.__init__ | core/ReplaceBinaryOperator_Add_BitXor | self._frame = _HEADER_BYTES + limits.payload_size => self._frame = _HEADER_BYTES ^ limits.payload_size
+UNMATCHED UARTLinkDriver.__init__ | core/ReplaceBinaryOperator_Add_BitXor | self._train = limits.payload_size * 2 + 7  # three data chunks, the bench hazard script's train => self._train = limits.payload_size * 2 ^ 7  # three data chunks, the bench hazard script's train
+UNMATCHED UARTLinkDriver._run_hazards | core/ReplaceBinaryOperator_Add_BitXor | frame = bytearray(self._frame + bus.crc.length())  # room for the CRC: _write_raw() sends it in place => frame = bytearray(self._frame ^ bus.crc.length())  # room for the CRC: _write_raw() sends it in place
+UNMATCHED UARTLinkDriver._run_hazards | core/ReplaceBinaryOperator_Add_BitXor | ack = bytearray(self._frame + bus.crc.length()) => ack = bytearray(self._frame ^ bus.crc.length())
+UNMATCHED UARTLinkDriver.__init__ | core/ReplaceBinaryOperator_Mul_Add | self._train = limits.payload_size * 2 + 7  # three data chunks, the bench hazard script's train => self._train = limits.payload_size + 2 + 7  # three data chunks, the bench hazard script's train
+UNMATCHED UARTLinkDriver.__init__ | core/ReplaceBinaryOperator_Mul_Sub | self._train = limits.payload_size * 2 + 7  # three data chunks, the bench hazard script's train => self._train = limits.payload_size - 2 + 7  # three data chunks, the bench hazard script's train
+UNMATCHED UARTLinkDriver.__init__ | core/ReplaceBinaryOperator_Mul_FloorDiv | self._train = limits.payload_size * 2 + 7  # three data chunks, the bench hazard script's train => self._train = limits.payload_size // 2 + 7  # three data chunks, the bench hazard script's train
+UNMATCHED UARTLinkDriver.__init__ | core/ReplaceBinaryOperator_Mul_Mod | self._train = limits.payload_size * 2 + 7  # three data chunks, the bench hazard script's train => self._train = limits.payload_size % 2 + 7  # three data chunks, the bench hazard script's train
+UNMATCHED UARTLinkDriver.__init__ | core/ReplaceBinaryOperator_Mul_RShift | self._train = limits.payload_size * 2 + 7  # three data chunks, the bench hazard script's train => self._train = limits.payload_size >> 2 + 7  # three data chunks, the bench hazard script's train
+UNMATCHED UARTLinkDriver.__init__ | core/ReplaceBinaryOperator_Mul_BitOr | self._train = limits.payload_size * 2 + 7  # three data chunks, the bench hazard script's train => self._train = limits.payload_size | 2 + 7  # three data chunks, the bench hazard script's train
+UNMATCHED UARTLinkDriver.__init__ | core/ReplaceBinaryOperator_Mul_BitAnd | self._train = limits.payload_size * 2 + 7  # three data chunks, the bench hazard script's train => self._train = limits.payload_size & 2 + 7  # three data chunks, the bench hazard script's train
+UNMATCHED UARTLinkDriver.__init__ | core/ReplaceBinaryOperator_Mul_BitXor | self._train = limits.payload_size * 2 + 7  # three data chunks, the bench hazard script's train => self._train = limits.payload_size ^ 2 + 7  # three data chunks, the bench hazard script's train
+UNMATCHED UARTLinkDriver._get_callback | core/ReplaceComparisonOperator_Eq_LtE | if cmd_id == _CMD_BANNER: => if cmd_id <= _CMD_BANNER:
+UNMATCHED UARTLinkDriver._get_callback | core/ReplaceComparisonOperator_Eq_LtE | if cmd_id == _CMD_ECHO: => if cmd_id <= _CMD_ECHO:
+UNMATCHED UARTLinkDriver._set_callback | core/ReplaceComparisonOperator_Eq_LtE | return (cmd_id == _CMD_ECHO), None => return (cmd_id <= _CMD_ECHO), None
+UNMATCHED UARTLinkDriver._exercise_loop | core/ReplaceComparisonOperator_Eq_LtE | if answer is not None and len(answer) == len(_BANNER) and answer.copy_into(self._banner_check) and self._banner_check == _BANNER: => if answer is not None and len(answer) <= len(_BANNER) and answer.copy_into(self._banner_check) and self._banner_check == _BANNER:
+UNMATCHED UARTLinkDriver._message_callback | core/ReplaceComparisonOperator_Eq_LtE | if cmd == CMD_SET and cmd_id == _CMD_ECHO: => if cmd <= CMD_SET and cmd_id == _CMD_ECHO:
+UNMATCHED UARTLinkDriver._message_callback | core/ReplaceComparisonOperator_Eq_LtE | if cmd == CMD_SET and cmd_id == _CMD_ECHO: => if cmd == CMD_SET and cmd_id <= _CMD_ECHO:
+UNMATCHED UARTLinkDriver._message_callback | core/ReplaceComparisonOperator_Eq_GtE | if cmd == CMD_SET and cmd_id == _CMD_ECHO: => if cmd == CMD_SET and cmd_id >= _CMD_ECHO:
+UNMATCHED UARTLinkDriver.put_uart | core/ReplaceComparisonOperator_Eq_GtE | return make_response(0, result={key: (VALID if self.request_hazard_run() else FAILED) if key == _HAZARDS_KEY and value is True else INVALID for key, value in body.items()}) => return make_response(0, result={key: (VALID if self.request_hazard_run() else FAILED) if key >= _HAZARDS_KEY and value is True else INVALID for key, value in body.items()})
+UNMATCHED UARTLinkDriver._run_hazards | core/ReplaceComparisonOperator_Lt_LtE | if self._hazard_runs < COUNTER_CAP: => if self._hazard_runs <= COUNTER_CAP:
+UNMATCHED UARTLinkDriver.put_uart | core/ReplaceComparisonOperator_Is_Eq | return make_response(0, result={key: (VALID if self.request_hazard_run() else FAILED) if key == _HAZARDS_KEY and value is True else INVALID for key, value in body.items()}) => return make_response(0, result={key: (VALID if self.request_hazard_run() else FAILED) if key == _HAZARDS_KEY and value == True else INVALID for key, value in body.items()})
+UNMATCHED UARTLinkDriver.put_uart | core/ReplaceComparisonOperator_Is_GtE | return make_response(0, result={key: (VALID if self.request_hazard_run() else FAILED) if key == _HAZARDS_KEY and value is True else INVALID for key, value in body.items()}) => return make_response(0, result={key: (VALID if self.request_hazard_run() else FAILED) if key == _HAZARDS_KEY and value >= True else INVALID for key, value in body.items()})
+UNMATCHED UARTLinkDriver._message_callback | core/ReplaceAndWithOr | if cmd == CMD_SET and cmd_id == _CMD_ECHO: => if cmd == CMD_SET or cmd_id == _CMD_ECHO:
+UNMATCHED <module> | core/NumberReplacer | ("cmd", 1, (0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0xFF)), => ("cmd", 1, ( 1, 0x01, 0x02, 0x03, 0x04, 0x05, 0xFF)),
+UNMATCHED <module> | core/NumberReplacer | ("cmd", 1, (0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0xFF)), => ("cmd", 1, ( -1, 0x01, 0x02, 0x03, 0x04, 0x05, 0xFF)),
+UNMATCHED <module> | core/NumberReplacer | ("cmd", 1, (0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0xFF)), => ("cmd", 1, (0x00, 2, 0x02, 0x03, 0x04, 0x05, 0xFF)),
+UNMATCHED <module> | core/NumberReplacer | ("cmd", 1, (0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0xFF)), => ("cmd", 1, (0x00, 0, 0x02, 0x03, 0x04, 0x05, 0xFF)),
+UNMATCHED <module> | core/NumberReplacer | ("cmd", 1, (0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0xFF)), => ("cmd", 1, (0x00, 0x01, 3, 0x03, 0x04, 0x05, 0xFF)),
+UNMATCHED <module> | core/NumberReplacer | ("cmd", 1, (0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0xFF)), => ("cmd", 1, (0x00, 0x01, 0x02, 4, 0x04, 0x05, 0xFF)),
+UNMATCHED <module> | core/NumberReplacer | ("cmd", 1, (0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0xFF)), => ("cmd", 1, (0x00, 0x01, 0x02, 2, 0x04, 0x05, 0xFF)),
+UNMATCHED <module> | core/NumberReplacer | ("cmd", 1, (0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0xFF)), => ("cmd", 1, (0x00, 0x01, 0x02, 0x03, 0x04, 6, 0xFF)),
+UNMATCHED <module> | core/NumberReplacer | ("cmd", 1, (0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0xFF)), => ("cmd", 1, (0x00, 0x01, 0x02, 0x03, 0x04, 4, 0xFF)),
+UNMATCHED <module> | core/NumberReplacer | ("cmd", 1, (0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0xFF)), => ("cmd", 1, (0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 256)),
+UNMATCHED <module> | core/NumberReplacer | ("cmd", 1, (0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0xFF)), => ("cmd", 1, (0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 254)),
+UNMATCHED <module> | core/NumberReplacer | ("size", 2, (0, 1, 2, 8, 9, 255)), => ("size", 2, ( 1, 1, 2, 8, 9, 255)),
+UNMATCHED <module> | core/NumberReplacer | ("size", 2, (0, 1, 2, 8, 9, 255)), => ("size", 2, (0, 1, 3, 8, 9, 255)),
+UNMATCHED <module> | core/NumberReplacer | ("size", 2, (0, 1, 2, 8, 9, 255)), => ("size", 2, (0, 1, 1, 8, 9, 255)),
+UNMATCHED <module> | core/NumberReplacer | ("size", 2, (0, 1, 2, 8, 9, 255)), => ("size", 2, (0, 1, 2, 9, 9, 255)),
+UNMATCHED <module> | core/NumberReplacer | ("size", 2, (0, 1, 2, 8, 9, 255)), => ("size", 2, (0, 1, 2, 7, 9, 255)),
+UNMATCHED <module> | core/NumberReplacer | ("size", 2, (0, 1, 2, 8, 9, 255)), => ("size", 2, (0, 1, 2, 8, 8, 255)),
+UNMATCHED <module> | core/NumberReplacer | ("size", 2, (0, 1, 2, 8, 9, 255)), => ("size", 2, (0, 1, 2, 8, 9, 256)),
+UNMATCHED <module> | core/NumberReplacer | ("size", 2, (0, 1, 2, 8, 9, 255)), => ("size", 2, (0, 1, 2, 8, 9, 254)),
+UNMATCHED <module> | core/NumberReplacer | ("chunks", 3, (0, 1, 2, 255)), => ("chunks", 3, (0, 2, 2, 255)),
+UNMATCHED <module> | core/NumberReplacer | ("chunks", 3, (0, 1, 2, 255)), => ("chunks", 3, (0, 0, 2, 255)),
+UNMATCHED <module> | core/NumberReplacer | ("chunks", 3, (0, 1, 2, 255)), => ("chunks", 3, (0, 1, 3, 255)),
+UNMATCHED <module> | core/NumberReplacer | ("chunks", 3, (0, 1, 2, 255)), => ("chunks", 3, (0, 1, 2, 254)),
+UNMATCHED <module> | core/NumberReplacer | ("cur_chunk", 4, (0, 1, 2, 255)), => ("cur_chunk", 4, (0, 1, 3, 255)),
+UNMATCHED <module> | core/NumberReplacer | ("cur_chunk", 4, (0, 1, 2, 255)), => ("cur_chunk", 4, (0, 1, 1, 255)),
+UNMATCHED <module> | core/NumberReplacer | ("cur_chunk", 4, (0, 1, 2, 255)), => ("cur_chunk", 4, (0, 1, 2, 256)),
+UNMATCHED <module> | core/NumberReplacer | ("cur_chunk", 4, (0, 1, 2, 255)), => ("cur_chunk", 4, (0, 1, 2, 254)),
+UNMATCHED <module> | core/NumberReplacer | ("uid", 0, (0x00, 0xFE, 0xFF)), => ("uid", 0, ( 1, 0xFE, 0xFF)),
+UNMATCHED <module> | core/NumberReplacer | ("uid", 0, (0x00, 0xFE, 0xFF)), => ("uid", 0, (0x00, 253, 0xFF)),
+UNMATCHED <module> | core/NumberReplacer | ("uid", 0, (0x00, 0xFE, 0xFF)), => ("uid", 0, (0x00, 0xFE, 254)),
+UNMATCHED UARTLinkDriver.__init__ | core/NumberReplacer | self._train = limits.payload_size * 2 + 7  # three data chunks, the bench hazard script's train => self._train = limits.payload_size * 2 + 8  # three data chunks, the bench hazard script's train
+UNMATCHED UARTLinkDriver.__init__ | core/NumberReplacer | self._train = limits.payload_size * 2 + 7  # three data chunks, the bench hazard script's train => self._train = limits.payload_size * 2 + 6  # three data chunks, the bench hazard script's train
+UNMATCHED UARTLinkDriver._sweep_fields | core/NumberReplacer | frame[0], frame[1], frame[2], frame[3], frame[4], frame[5] = 1, CMD_SET, 1, 2, 1, _HAZARD_CMD_ID => frame[ 1], frame[1], frame[2], frame[3], frame[4], frame[5] = 1, CMD_SET, 1, 2, 1, _HAZARD_CMD_ID
+UNMATCHED UARTLinkDriver._sweep_fields | core/NumberReplacer | frame[0], frame[1], frame[2], frame[3], frame[4], frame[5] = 1, CMD_SET, 1, 2, 1, _HAZARD_CMD_ID => frame[ -1], frame[1], frame[2], frame[3], frame[4], frame[5] = 1, CMD_SET, 1, 2, 1, _HAZARD_CMD_ID
+UNMATCHED UARTLinkDriver._sweep_fields | core/NumberReplacer | frame[0], frame[1], frame[2], frame[3], frame[4], frame[5] = 1, CMD_SET, 1, 2, 1, _HAZARD_CMD_ID => frame[0], frame[1], frame[2], frame[3], frame[4], frame[ 6] = 1, CMD_SET, 1, 2, 1, _HAZARD_CMD_ID
+UNMATCHED UARTLinkDriver._sweep_fields | core/NumberReplacer | frame[0], frame[1], frame[2], frame[3], frame[4], frame[5] = 1, CMD_SET, 1, 2, 1, _HAZARD_CMD_ID => frame[0], frame[1], frame[2], frame[3], frame[4], frame[5] = 2, CMD_SET, 1, 2, 1, _HAZARD_CMD_ID
+UNMATCHED UARTLinkDriver._sweep_fields | core/NumberReplacer | frame[0], frame[1], frame[2], frame[3], frame[4], frame[5] = 1, CMD_SET, 1, 2, 1, _HAZARD_CMD_ID => frame[0], frame[1], frame[2], frame[3], frame[4], frame[5] = 0, CMD_SET, 1, 2, 1, _HAZARD_CMD_ID
+UNMATCHED UARTLinkDriver._sweep_fields | core/NumberReplacer | frame[0], frame[1], frame[2], frame[3], frame[4], frame[5] = 1, CMD_SET, 1, 2, 1, _HAZARD_CMD_ID => frame[0], frame[1], frame[2], frame[3], frame[4], frame[5] = 1, CMD_SET, 1, 3, 1, _HAZARD_CMD_ID
+UNMATCHED UARTLinkDriver._sweep_fields | core/NumberReplacer | sweep.append([name, acked, (await self._recover())[1]]) => sweep.append([name, acked, (await self._recover())[ 0]])
+
 # ---- drivers lane ----
