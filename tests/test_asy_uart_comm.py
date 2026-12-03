@@ -3963,6 +3963,17 @@ def test_a_streamed_get_stops_before_pushing_the_chunk_that_overshoots() -> None
     assert pushed == [PAYLOAD_SIZE], pushed
     assert persisted(pair.initiator) == [_e("UART_SIZE_MISMATCH")], persisted(pair.initiator)
 
+
+def test_a_hold_off_with_one_millisecond_left_still_waits_it() -> None:
+    comm = _make_comm()
+    assert _gate_sleeps(comm, Ticks30Time(1000), comm._resync_window_ms() - 1) == ([1], False)
+
+
+def test_the_timeout_ceiling_is_an_integer() -> None:
+    # rp2's float is single precision: a float ceiling of 89,478,485.33 rounds to 89,478,488 and admits three timeouts past it.
+    assert isinstance(_make_comm()._max_timeout(), int)
+
+
 if __name__ == "__main__":
     import microtest
 
