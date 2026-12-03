@@ -3811,6 +3811,60 @@ def test_a_get_answered_with_no_payload_delivers_no_bytes() -> None:
     pair = run(build_pair(get_callback=echo_get(None), set_callback=accept_set()))
     assert copied_out(run(pair.with_listener(pair.initiator.uart_get(1)))) == b""
 
+
+def test_a_construction_with_an_unknown_role_exposes_no_task() -> None:
+    assert _make_comm(role="zzz").get_task_starters() == []
+
+
+@_on_poll_rounds
+def test_a_push_callback_answering_one_rather_than_true_rejects_the_chunk() -> None:
+    def push(chunk: int, buf: memoryview) -> bool:
+        return 1  # type: ignore[return-value]  # an int equal to True, never True itself
+
+    pair = run(build_pair(timeout=_SHORT_REPLY_TIMEOUT_MS, get_callback=echo_get(b"abc"), set_callback=accept_set()))
+    assert run(pair.with_listener(pair.initiator.uart_get_stream(1, push), listener_may_stall=True)) is None
+    assert persisted(pair.initiator) == [_e("CALLBACK")], persisted(pair.initiator)
+
+
+def test_a_streamed_set_needs_a_total_size() -> None:
+    def pull(chunk: int, buf: memoryview) -> int:
+        return len(buf)
+
+    pair = run(build_pair(get_callback=echo_get(b""), set_callback=accept_set()))
+    assert run(pair.initiator.uart_set_stream(1, None, pull)) is False  # type: ignore[arg-type]  # the refused input
+    assert persisted(pair.initiator) == [_e("BAD_ARG")], persisted(pair.initiator)
+
+
+def test_a_missing_frame_buffer_fails_the_readiness_check_whatever_the_scratch_buffers() -> None:
+    comm = _make_comm()
+    comm._tx = RegionBuffer(-1)  # a failed allocation, which is what hands its owner None
+    assert comm._buffers_ready(PAYLOAD_SIZE) is False
+
+
+@_on_poll_rounds
+def test_a_pull_callback_claiming_more_than_its_region_is_a_callback_fault() -> None:
+    def pull(chunk: int, buf: memoryview) -> int:
+        return len(buf) + 1
+
+    pair = run(build_pair(timeout=_SHORT_REPLY_TIMEOUT_MS, get_callback=echo_get(b""), set_callback=accept_set()))
+    assert run(pair.with_listener(pair.initiator.uart_set_stream(0x50, 2 * PAYLOAD_SIZE, pull), listener_may_stall=True)) is False
+    assert persisted(pair.initiator) == [_e("CALLBACK")], persisted(pair.initiator)
+
+
+def test_a_short_frame_zeroes_its_whole_padding_at_a_payload_of_seven() -> None:
+    comm = _make_comm(payload_size=7)
+    buf = comm._tx.get_buf()
+    assert buf is not None
+    buf[5:12] = b"\xff" * 7  # a previous frame's payload
+    assert comm._prepare_tx(0, _CMD_SET, 2, 2, b"a", 1) is True
+    assert bytes(buf[5:12]) == b"a" + bytes(6)
+
+
+def test_a_refused_timeout_backs_off_from_a_one_millisecond_base() -> None:
+    comm = _make_comm(timeout=-5)
+    assert comm._init_errno == code("E", "UART_TIMEOUT_PARAM")
+    assert comm._backoff_max_ms == _const("_BACKOFF_MAX_MULT")
+
 if __name__ == "__main__":
     import microtest
 
