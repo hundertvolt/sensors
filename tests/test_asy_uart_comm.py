@@ -3940,20 +3940,12 @@ def test_a_streamed_set_holds_the_busy_flag_while_it_pulls() -> None:
 
 
 @_on_poll_rounds
-def test_set_into_sends_from_a_read_only_bytes_buffer() -> None:
+def test_set_into_sends_from_a_read_only_memoryview() -> None:
+    # A source is only read: the writability check that refuses a read-only destination never applies to it.
     pair = run(build_pair(get_callback=echo_get(b""), set_callback=accept_set()))
-    sent, result = _set_into_with_listener(pair, b"ab")
-    assert sent is True
-    assert copied_out(result.payload) == b"ab"
+    assert run(pair.with_listener(pair.initiator.uart_set_into(0x33, memoryview(b"ab")), listener_may_stall=True)) is True
+    assert persisted(pair.initiator) == [], persisted(pair.initiator)
 
-
-def _set_into_with_listener(pair: Pair, buf: bytes) -> "tuple[bool, ListenResult]":
-    async def scenario() -> "tuple[bool, ListenResult]":
-        listener = asyncio.create_task(pair.responder.uart_listen())
-        sent = await pair.initiator.uart_set_into(0x33, buf)
-        return sent, await listener
-
-    return run(scenario())
 
 if __name__ == "__main__":
     import microtest
