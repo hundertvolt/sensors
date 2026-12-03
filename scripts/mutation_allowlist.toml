@@ -3661,3 +3661,403 @@ operator = "core/NumberReplacer"
 original = "result = ((result << 16) + 0x8000) & 0xFFFFFFFF"
 mutated = "result = ((result << 16) + 32769) & 0xFFFFFFFF"
 reason = "an exhaustive sweep of all 2**32 inputs (C transliteration of this function) finds no differing result"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C._read_byte"
+operator = "core/NumberReplacer"
+original = "return raw[0]"
+mutated = "return raw[ -1]"
+reason = "a one-byte register read: raw[-1] is raw[0]"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.is_bus_fault_pattern"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "if not all(count == _FULL_SCALE_COUNTS for count in counts):"
+mutated = "if not all(count >= _FULL_SCALE_COUNTS for count in counts):"
+reason = "raw counts are unpacked 16-bit values and never exceed 65535"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.set_thresholds"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "twelve_bit = self._resolution == _RESOLUTION_12BIT"
+mutated = "twelve_bit = self._resolution <= _RESOLUTION_12BIT"
+reason = "resolution is 12 or 16 (schema options, decode_config()), so <= 12 is == 12"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.configure"
+operator = "core/ReplaceComparisonOperator_IsNot_Is"
+original = "if sync is not None:"
+mutated = "if sync is None:"
+reason = "setup() passes sync=0 and no other caller passes sync; a None or untouched SYNC both encode as clear"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.configure"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "wrote_config1 = force or after[0] != before[0]"
+mutated = "wrote_config1 = force or after[0] is not before[0]"
+reason = "identity against a small int: bytes items are 0-255"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.configure"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "self._write_failures = self._write_failures + 1 if self._write_failures < COUNTER_CAP else 0"
+mutated = "self._write_failures = self._write_failures + 1 if self._write_failures != COUNTER_CAP else 0"
+reason = "the counter wraps to 0 at COUNTER_CAP, so it never exceeds it and != and < agree"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.cycle_ms"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "return _CYCLE_MS_12BIT if self._resolution == _RESOLUTION_12BIT else _CYCLE_MS_16BIT"
+mutated = "return _CYCLE_MS_12BIT if self._resolution <= _RESOLUTION_12BIT else _CYCLE_MS_16BIT"
+reason = "resolution is 12 or 16 (schema options, decode_config()), so <= 12 is == 12"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.decode_config"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if raw is None or len(raw) != _CONFIG_BURST_LEN:"
+mutated = "if raw is None or len(raw) is not _CONFIG_BURST_LEN:"
+reason = "identity against a small int const"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.decode_config"
+operator = "core/ReplaceBinaryOperator_BitAnd_FloorDiv"
+original = "ir_offset = 1 if config2 & _CONFIG2_IRCOMP_OFFSET else 0"
+mutated = "ir_offset = 1 if config2 // _CONFIG2_IRCOMP_OFFSET else 0"
+reason = "config2 is one byte: // 0x80 is nonzero exactly when B7 is set"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.encode_shadow"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "config1 = (self._mode & _CONFIG1_MODE_MASK) | (_CONFIG1_RNG if self._range_fs == _RANGE_HIGH_LUX else 0)"
+mutated = "config1 = (self._mode & _CONFIG1_MODE_MASK) | (_CONFIG1_RNG if self._range_fs >= _RANGE_HIGH_LUX else 0)"
+reason = "range is 375 or 10000 (schema options, decode_config()), so >= 10000 is == 10000"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.encode_shadow"
+operator = "core/ReplaceBinaryOperator_BitOr_BitXor"
+original = "config1 = (self._mode & _CONFIG1_MODE_MASK) | (_CONFIG1_RNG if self._range_fs == _RANGE_HIGH_LUX else 0)"
+mutated = "config1 = (self._mode & _CONFIG1_MODE_MASK) ^ (_CONFIG1_RNG if self._range_fs == _RANGE_HIGH_LUX else 0)"
+reason = "mode & 0x07 and RNG 0x08 share no bit, so ^ and | agree"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.encode_shadow"
+operator = "core/ReplaceBinaryOperator_BitOr_LShift"
+original = "config1 |= (_CONFIG1_BITS if self._resolution == _RESOLUTION_12BIT else 0) | (_CONFIG1_SYNC if self._sync else 0)"
+mutated = "config1 |= (_CONFIG1_BITS if self._resolution == _RESOLUTION_12BIT else 0) << (_CONFIG1_SYNC if self._sync else 0)"
+reason = "SYNC is always 0 (setup() writes 0, no caller sets it): x << 0, x - 0 and x | 0 agree"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.encode_shadow"
+operator = "core/ReplaceBinaryOperator_BitOr_Sub"
+original = "config1 |= (_CONFIG1_BITS if self._resolution == _RESOLUTION_12BIT else 0) | (_CONFIG1_SYNC if self._sync else 0)"
+mutated = "config1 |= (_CONFIG1_BITS if self._resolution == _RESOLUTION_12BIT else 0) - (_CONFIG1_SYNC if self._sync else 0)"
+reason = "SYNC is always 0 (setup() writes 0, no caller sets it): x << 0, x - 0 and x | 0 agree"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.encode_shadow"
+operator = "core/ReplaceBinaryOperator_BitAnd_Mod"
+original = "config3 = (self._int_select & _CONFIG3_INTSEL_MASK) | (prst << _CONFIG3_PRST_SHIFT)"
+mutated = "config3 = (self._int_select % _CONFIG3_INTSEL_MASK) | (prst << _CONFIG3_PRST_SHIFT)"
+reason = "INTSEL is 0 or 1 (_INTSEL_NONE/_INTSEL_GREEN): % 3 and & 3 agree"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.fraction_to_counts"
+operator = "core/NumberReplacer"
+original = "if not counts > 0.0:  # also catches -inf"
+mutated = "if not counts > -1.0:  # also catches -inf"
+reason = "every caller's fraction is at least AutoRangeThresh / _AR_DOWN_DIVISOR (0.94 %), about 614 counts"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.fraction_to_counts"
+operator = "core/NumberReplacer"
+original = "if not counts > 0.0:  # also catches -inf"
+mutated = "if not counts > 1.0:  # also catches -inf"
+reason = "every caller's fraction is at least AutoRangeThresh / _AR_DOWN_DIVISOR (0.94 %), about 614 counts"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.matches_shadow"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if len(raw) != _CONFIG_BURST_LEN:"
+mutated = "if len(raw) is not _CONFIG_BURST_LEN:"
+reason = "identity against a small int const"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.normalise"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "twelve_bit = (self._resolution if resolution is None else resolution) == _RESOLUTION_12BIT"
+mutated = "twelve_bit = (self._resolution if resolution is None else resolution) is _RESOLUTION_12BIT"
+reason = "identity against a small int const"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.persist_for_interval"
+operator = "core/NumberReplacer"
+original = "if persist * cycle < trigger_s * 1000:"
+mutated = "if persist * cycle < trigger_s * 1001:"
+reason = "persist x cycle is one of 19, 38, 76, 152, 303, 606, 1212 or 2424 ms, never within 1 ms per second of a whole-second multiple"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.persist_for_interval"
+operator = "core/NumberReplacer"
+original = "if persist * cycle < trigger_s * 1000:"
+mutated = "if persist * cycle < trigger_s * 999:"
+reason = "persist x cycle is one of 19, 38, 76, 152, 303, 606, 1212 or 2424 ms, never within 1 ms per second of a whole-second multiple"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.time_to_settle_ms"
+operator = "core/NumberReplacer"
+original = "if remaining <= 0:"
+mutated = "if remaining <= -1:"
+reason = "at remaining == 0 the deadline already equals now, so moving it to now changes nothing"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.verify_device_id"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if device_id != _DEVICE_ID:"
+mutated = "if device_id is not _DEVICE_ID:"
+reason = "identity against a small int const"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "<module>"
+operator = "core/ReplaceTrueWithFalse"
+original = "_VAL_CALIBRATE = const(((\"Calibrate\", \"bool\", None, None, None, True),))"
+mutated = "_VAL_CALIBRATE = const(((\"Calibrate\", \"bool\", None, None, None, False),))"
+reason = "a special-alone scalar only marks the field command-only: a bool field never compares its special, and buildgen renders a bool as a toggle"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "rgb_to_hsb"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if chroma == 0.0:  # grey is a valid colour with no hue - None here would be a read failure"
+mutated = "if chroma <= 0.0:  # grey is a valid colour with no hue - None here would be a read failure"
+reason = "chroma is max - min, never negative"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "rgb_to_hsb"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if bri == red:"
+mutated = "if bri <= red:"
+reason = "bri is the max of the three, so <= red is == red"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "rgb_to_hsb"
+operator = "core/ReplaceBinaryOperator_Mod_Add"
+original = "hue = 60.0 * (((green - blue) / chroma) % 6.0)"
+mutated = "hue = 60.0 * (((green - blue) / chroma) + 6.0)"
+reason = "(x % 6) and (x + 6) differ by 6 or not at all, which the final %= 360 removes; the results differ by float rounding below 1e-12 degree"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "rgb_to_hsb"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "elif bri == green:"
+mutated = "elif bri <= green:"
+reason = "bri is the max of the three, so <= green is == green"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "rgb_to_hsb"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "elif bri == green:"
+mutated = "elif bri is green:"
+reason = "max() returns one of its argument objects, and red was ruled out above, so bri is green exactly when bri == green"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader.__init__"
+operator = "core/NumberReplacer"
+original = "self._last_cal_light = 0  # the CalLight code for the most recent stored sample, set once per read cycle like Overrange"
+mutated = "self._last_cal_light = -1  # the CalLight code for the most recent stored sample, set once per read cycle like Overrange"
+reason = "_read_isl() sets it on every successful read before _store_isl() publishes it; a failed read publishes nothing"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._checked_cfg"
+operator = "core/NumberReplacer"
+original = "checked = checked_numeric(value, schema[0])"
+mutated = "checked = checked_numeric(value, schema[ -1])"
+reason = "every schema passed here is a one-record tuple"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._green_in_window"
+operator = "core/ReplaceComparisonOperator_Lt_NotEq"
+original = "return 0 < green < self._isl.fraction_to_counts(self._ar_thresh)"
+mutated = "return 0 != green < self._isl.fraction_to_counts(self._ar_thresh)"
+reason = "green is a normalised count, clamped at 0, so 0 != green is 0 < green"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._init_isl"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "or len(int_values) != _N_INT_CFG"
+mutated = "or len(int_values) < _N_INT_CFG"
+reason = "ConfigManager returns one value per requested key or None, so the length never differs"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._init_isl"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "or len(float_values) != _N_FLOAT_CFG"
+mutated = "or len(float_values) < _N_FLOAT_CFG"
+reason = "ConfigManager returns one value per requested key or None, so the length never differs"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._init_isl"
+operator = "core/ReplaceComparisonOperator_NotEq_Gt"
+original = "or len(float_values) != _N_FLOAT_CFG"
+mutated = "or len(float_values) > _N_FLOAT_CFG"
+reason = "ConfigManager returns one value per requested key or None, so the length never differs"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._init_isl"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "or len(bool_values) != _N_BOOL_CFG"
+mutated = "or len(bool_values) < _N_BOOL_CFG"
+reason = "ConfigManager returns one value per requested key or None, so the length never differs"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._measure_gain_ratio"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "there = _RANGE_LOW_LUX if here == _RANGE_HIGH_LUX else _RANGE_HIGH_LUX"
+mutated = "there = _RANGE_LOW_LUX if here >= _RANGE_HIGH_LUX else _RANGE_HIGH_LUX"
+reason = "range is 375 or 10000, so >= 10000 is == 10000"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._measure_gain_ratio"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "there = _RANGE_LOW_LUX if here == _RANGE_HIGH_LUX else _RANGE_HIGH_LUX"
+mutated = "there = _RANGE_LOW_LUX if here is _RANGE_HIGH_LUX else _RANGE_HIGH_LUX"
+reason = "identity against a small int const"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._measure_gain_ratio"
+operator = "core/ReplaceComparisonOperator_LtE_Lt"
+original = "if green_counts <= 0 or abs(back - green_counts) > green_counts * _CAL_STABILITY_TOL:"
+mutated = "if green_counts < 0 or abs(back - green_counts) > green_counts * _CAL_STABILITY_TOL:"
+reason = "the band gate above admits only a green count inside the overlap band, far above 0"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._measure_gain_ratio"
+operator = "core/ReplaceComparisonOperator_LtE_Eq"
+original = "if green_counts <= 0 or abs(back - green_counts) > green_counts * _CAL_STABILITY_TOL:"
+mutated = "if green_counts == 0 or abs(back - green_counts) > green_counts * _CAL_STABILITY_TOL:"
+reason = "the band gate above admits only a green count inside the overlap band, far above 0"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._measure_gain_ratio"
+operator = "core/NumberReplacer"
+original = "if green_counts <= 0 or abs(back - green_counts) > green_counts * _CAL_STABILITY_TOL:"
+mutated = "if green_counts <= -1 or abs(back - green_counts) > green_counts * _CAL_STABILITY_TOL:"
+reason = "the band gate above admits only a green count inside the overlap band, far above 0"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._measure_gain_ratio"
+operator = "core/ReplaceComparisonOperator_LtE_Eq"
+original = "if high_counts <= 0:"
+mutated = "if high_counts == 0:"
+reason = "counts are clamped at 0, so == 0 is <= 0"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._note_candidate"
+operator = "core/ReplaceComparisonOperator_GtE_Eq"
+original = "if len(self._cal_recent) >= _CAL_CONVERGE_N:"
+mutated = "if len(self._cal_recent) == _CAL_CONVERGE_N:"
+reason = "the run grows by one per candidate and _end_calibration() empties it on reaching _CAL_CONVERGE_N"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._note_decision_source"
+operator = "core/ReplaceComparisonOperator_Lt_IsNot"
+original = "if self._periodic_only_switches < _PERIODIC_ONLY_WARN_AT:"
+mutated = "if self._periodic_only_switches is not _PERIODIC_ONLY_WARN_AT:"
+reason = "the counter counts up by one from 0 and resets on reaching 5, so is not 5 and < 5 agree"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._read_loop"
+operator = "core/NumberReplacer"
+original = "if not await self._error_check(results, condition=results[0] is None):"
+mutated = "if not await self._error_check(results, condition=results[ 1] is None):"
+reason = "_read_isl() sets green and red to None together"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._store_isl"
+operator = "core/ReplaceOrWithAnd"
+original = "if green is None or red is None or blue is None or sample_range is None or sample_span is None:"
+mutated = "if green is None and red is None or blue is None or sample_range is None or sample_span is None:"
+reason = "_read_isl() returns all five measured values or none of them"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._store_isl"
+operator = "core/ReplaceOrWithAnd"
+original = "if green is None or red is None or blue is None or sample_range is None or sample_span is None:"
+mutated = "if green is None or red is None or blue is None or sample_range is None and sample_span is None:"
+reason = "_read_isl() returns all five measured values or none of them"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._store_isl"
+operator = "core/NumberReplacer"
+original = "norm = [min(1.0, max(0.0, value / span)) for value in lux]"
+mutated = "norm = [min(1.0, max( -1.0, value / span)) for value in lux]"
+reason = "lux is never negative: clamped counts times positive scale factors, filtered by an EMA of non-negative values"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._write_thresholds_locked"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if range_fs == _RANGE_LOW_LUX:"
+mutated = "if range_fs is _RANGE_LOW_LUX:"
+reason = "identity against a small int const"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_I2C.time_to_settle_ms"
+operator = "core/ReplaceComparisonOperator_LtE_Lt"
+original = "if remaining <= 0:"
+mutated = "if remaining < 0:"
+reason = "at remaining == 0 the deadline already equals now, so moving it to now changes nothing"
+
+[[equivalent]]
+module = "src/asy_isl29125_driver.py"
+function = "ISL29125_Reader._green_in_window"
+operator = "core/ReplaceComparisonOperator_Lt_IsNot"
+original = "return 0 < green < self._isl.fraction_to_counts(self._ar_thresh)"
+mutated = "return 0 is not green < self._isl.fraction_to_counts(self._ar_thresh)"
+reason = "identity against a small int: green is a normalised count, clamped at 0"
