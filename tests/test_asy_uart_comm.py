@@ -3486,6 +3486,12 @@ def test_the_receive_floors_and_buffers_count_header_payload_and_crc_once() -> N
     assert len(comm._ack) == 130
 
 
+def test_the_ring_floor_adds_the_header_to_the_payload_and_crc() -> None:
+    # 5 + 7 + 2 = 14 bytes, 16 framed; a 32 ms timeout admits 16 re-initiations: 17 frames are 272 bytes, a 512-byte ring.
+    comm = UARTComm(_framed_bus(), ROLE_INITIATOR, limits=transfer_limits(payload_size=7, timeout=32))
+    assert comm._min_rx_ring() == 512
+
+
 def test_the_ring_floor_counts_each_re_initiation_a_flush_hold_admits() -> None:
     # At a 50 ms timeout one 2,129 ms flush hold admits 2129 // (4 x 50) = 10 re-initiations: eleven 13-byte frames are
     # 143 bytes, a 256-byte ring.
