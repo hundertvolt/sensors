@@ -3800,7 +3800,7 @@ def test_a_streamed_set_may_short_fill_its_final_chunk() -> None:
     pair = run(build_pair(get_callback=echo_get(b""), set_callback=accept_set()))
     sent, result = _stream_with_listener(pair, PAYLOAD_SIZE + 3, pull)
     assert sent is True
-    assert len(copied_out(result.payload)) == PAYLOAD_SIZE + 2
+    assert copied_out(result.payload) == bytes(PAYLOAD_SIZE + 2)
 
 
 @_on_poll_rounds
