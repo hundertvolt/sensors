@@ -3714,6 +3714,11 @@ def test_a_chunk_repeating_an_earlier_index_is_invalid_even_with_the_expected_ui
     assert comm._validate(build_frame(uid=2, chunks=3, cur=1), _CMD_SET, 2, 3, 2) == code("E", "UART_FRAME_INVALID")
 
 
+def test_a_chunk_with_an_earlier_uid_is_invalid_even_at_the_expected_index() -> None:
+    comm = _make_comm()
+    assert comm._validate(build_frame(uid=1, chunks=3, cur=2, size=PAYLOAD_SIZE), _CMD_SET, 2, 3, 2) == code("E", "UART_FRAME_INVALID")
+
+
 @_on_poll_rounds
 def test_a_train_interrupted_by_an_ack_persists_the_wrong_kind() -> None:
     # The fault names what _validate() found, not a generic invalid frame.
@@ -3735,6 +3740,7 @@ def test_a_train_interrupted_by_an_ack_persists_the_wrong_kind() -> None:
 def test_the_padding_scratch_is_exactly_one_payload() -> None:
     assert len(_make_comm()._zero) == PAYLOAD_SIZE
     assert len(_make_comm(payload_size=7)._zero) == 7  # 12 - 5, where 12 ^ 5 would be 9
+    assert len(_make_comm()._cmd_buf) == 1  # the command id is one byte
 
 
 @_on_poll_rounds
