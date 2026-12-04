@@ -432,6 +432,20 @@ tree and a markdown summary per report, no XML), and CI behavior (Job Summary, b
 **moved to
 [`SPECIFICATION.md`](SPECIFICATION.md) Part E.5, "Coverage"**.
 
+### Mutation testing
+
+```sh
+.venv/bin/python scripts/_mutation_map.py               # once per head whose tests changed: build/mutation/map.json
+scripts/_mutation_run.sh src/asy_config_manager.py       # one module, every operator; commit src/, tests/, scripts/ first
+scripts/_mutation_run.sh src/asy_config_manager.py --resume   # continue a session that was stopped
+.venv/bin/python scripts/_mutation_report.py build/mutation/asy_config_manager   # outcomes, kills by position, survivors
+scripts/_mutation_changed.sh origin/main                 # only the lines this branch changed, every changed module
+```
+
+In CI, the "Mutation (changed lines)" workflow runs `_mutation_changed.sh` on a PR, started by hand, advisory. How
+the runner orders tests, the allowlist of proven equivalents and how a survivor is triaged:
+[`SPECIFICATION.md`](SPECIFICATION.md) Part E.11, "Mutation testing".
+
 ## Website tooling (JS/HTML/CSS)
 
 The website source (`html/`, `js/`, `tests_js/` — see [`SPECIFICATION.md`](SPECIFICATION.md) Part H

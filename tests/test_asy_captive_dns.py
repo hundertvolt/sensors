@@ -14,6 +14,7 @@ from _cancel_sweep import cancel_at_each_await
 from _error_codes import code
 from _fast_sleep import check_sleep_ms
 from _port_bands import PortAllocator
+from _recording_print import record_prints
 from _src_const import src_int
 from _stack_overflow import stack_overflow
 from _unix_port_udp_addr_shim import patch_asy_udp_socket_for_unix_port
@@ -1340,6 +1341,75 @@ def test_a_query_whose_parse_meets_a_stack_overflow_records_it_and_reads_as_malf
     assert (query.domain, query._parsed_ok) == ("", False)
     assert asy_print_log.fatal_reported() is True
     asy_print_log._fatal = False  # as at boot: microtest fails a test that leaves it set
+
+
+# ---------------------------------------------------------------------------
+# Past the common case: labels at odd offsets, QTYPE at either parity, the opcode beside the AA/RD bits and opcode 15,
+# a sender above a one-address subnet, and the host and port each request line names.
+# ---------------------------------------------------------------------------
+
+
+def test_dns_query_reads_labels_that_start_at_odd_offsets() -> None:
+    assert DNSQuery(_make_query(["ab", "cd"]), _make_pr()).domain == "ab.cd."
+    assert DNSQuery(_make_query(["abc", "d", "ef"]), _make_pr()).domain == "abc.d.ef."
+
+
+def test_an_a_or_any_query_gets_the_a_record_whatever_the_name_length() -> None:
+    # Names of 1 to 4 octets end the question at every offset modulo 4.
+    for n in range(1, 5):
+        for qtype in (b"\x00\x01", b"\x00\xff"):
+            packet = DNSQuery(_make_query(["h" * n], qtype=qtype), _make_pr()).response("192.0.2.1")
+            assert packet is not None and packet[6:8] == b"\x00\x01" and packet[-4:] == bytes([192, 0, 2, 1]), (n, qtype, packet)
+
+
+def test_dns_query_reads_the_opcode_alone() -> None:
+    # AA and RD set beside opcode 0 is still a standard query; opcode 15 is not.
+    data = bytearray(_make_query(["a", "io"]))
+    data[2] = 0x05
+    assert DNSQuery(bytes(data), _make_pr()).domain == "a.io."
+    data[2] = 0x7D
+    assert DNSQuery(bytes(data), _make_pr()).domain == ""
+
+
+def _logged_run(incoming: "list[tuple[bytes | None, tuple[str, int] | None]]", netmask: str, replies: int) -> "tuple[_FakeUDPS, list[tuple[object, ...]]]":
+    # Serves `incoming` with every event line on until `replies` sends happened; returns the fake and the printed lines.
+    fake = _FakeUDPS(incoming)
+    fake.sendto_results = [len(incoming[0][0] or b""), None]
+
+    async def scenario() -> None:
+        server = CaptiveDNS(log=LogConfig(None, 10, 4))
+        server._udps = fake  # type: ignore[assignment]
+        task = asyncio.create_task(server.run("127.0.0.1", netmask))
+        try:
+            assert await _wait_until(lambda: len(fake.sent) >= replies)
+            await asyncio.sleep_ms(_STRAY_REPLY_WAIT_MS)
+        finally:
+            await cancel(task)
+
+    with record_prints() as recorder:
+        run(scenario())
+    return fake, recorder.lines
+
+
+def test_run_refuses_a_sender_above_a_one_address_subnet() -> None:
+    query = _make_query(["a", "io"])
+    fake, _lines = _logged_run([(query, ("127.0.0.2", 5000)), (query, ("127.0.0.1", 5001))], "255.255.255.255", 1)
+    assert [addr for _, addr in fake.sent] == [("127.0.0.1", 5001)], fake.sent
+
+
+def test_run_names_each_requests_host_and_port() -> None:
+    query = _make_query(["a", "io"])
+    incoming: list[tuple[bytes | None, tuple[str, int] | None]] = [(query, ("10.0.0.9", 5000)), (query, ("127.0.0.5", 5001)), (query, ("127.0.0.6", 5002))]
+    _fake, lines = _logged_run(incoming, "255.0.0.0", 2)
+    for line in (
+        ("DNSSRV", "Ignoring DNS request from off-subnet or malformed address", "10.0.0.9"),
+        ("DNSSRV", "Incoming DNS request from", "127.0.0.5", 5001),
+        ("DNSSRV", "Replying to", "127.0.0.5", 5001, "a.io.", "->", "127.0.0.1"),
+        ("DNSSRV", "Incoming DNS request from", "127.0.0.6", 5002),
+        ("DNSSRV", "Reply dropped by sendto() to", "127.0.0.6", 5002),
+    ):
+        assert line in lines, (line, lines)
+
 
 if __name__ == "__main__":
     import microtest

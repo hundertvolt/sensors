@@ -130,9 +130,12 @@ def test_crc_pass_accepts_empty_buffer() -> None:
 def test_crc_pass_ignores_explicit_poly() -> None:
     # poly is forwarded to CRCBase for constructor-shape consistency with CRC8/16/32, but
     # _num_bytes == 0 always nullifies it back to None (CRCBase's own existing invariant).
-    cp = CRCPass(poly=0x31)
-    assert cp._poly is None
-    assert cp.length() == 0
+    for poly in (0x31, 0):
+        cp = CRCPass(poly=poly)
+        assert cp._poly is None, poly
+        assert cp.length() == 0, poly
+        data = bytearray(b"ab")
+        assert cp.add(data) is data, poly
 
 
 def test_crc8_with_poly_none_degrades_to_pass_mode() -> None:
@@ -560,6 +563,34 @@ def test_add_into_refuses_an_init_outside_the_crc_width_and_leaves_the_buffer_un
             buf = bytearray(b"ab" + bytes(crc.length()))
             assert crc.add_into(buf, 2, init=init) is None, (crc, init)
             assert buf == bytearray(b"ab" + bytes(crc.length())), (crc, init)
+
+
+def test_every_width_accepts_a_poly_at_both_ends_of_its_range() -> None:
+    for crc in (CRC8(0), CRC16(0), CRC32(0), CRC8(0xFF), CRC16(0xFFFF), CRC32(0xFFFFFFFF)):
+        assert crc._poly is not None, crc
+        added = crc.add(bytearray(b"ab"))
+        assert added is not None
+        assert crc.check(added) == bytearray(b"ab"), crc
+
+
+def test_add_into_rejects_a_crc_that_would_end_past_the_buffer() -> None:
+    # Sizes whose bits overlap the CRC width, so only a true sum catches the overflow.
+    assert CRC8().add_into(bytearray(1), 1) is None
+    assert CRC8().add_into(bytearray(3), 2, start=1) is None
+
+
+def test_check_from_never_reads_past_the_buffer_it_was_given() -> None:
+    # The view ends one byte before a valid frame does: the frame's last byte must stay unread.
+    frame = bytearray(b"\x00ab")
+    frame.extend(bytes(1))
+    assert CRC8().add_into(frame, 2, start=1) == 3
+    view = memoryview(frame)[0:3]
+    assert CRC8().check_from(view, 3, start=1) is None  # type: ignore[arg-type]
+
+
+def test_check_rejects_a_buffer_shorter_than_its_crc_even_at_a_zero_register() -> None:
+    # init=0 over no bytes leaves a zero register, which would read as a valid frame.
+    assert CRC8().check(bytearray(), init=0) is None
 
 
 if __name__ == "__main__":

@@ -308,6 +308,13 @@ def test_coerce_wrong_type_entirely_rejected() -> None:
         assert cm._coerce_float(bad) is None
 
 
+def test_checked_float_and_checked_numeric_honour_a_special_by_default() -> None:
+    # check_special defaults to True: a caller passing no flag gets the special's exact-match bypass of min/max.
+    float_field: cm.FieldSchema = ("X", "float", None, 1.0, 2.0, 0.0)
+    int_field: cm.FieldSchema = ("N", "int", None, 1, 2, 0)
+    assert (cm.checked_float(0.0, float_field), cm.checked_numeric(0.0, float_field), cm.checked_numeric(0, int_field)) == (0.0, 0.0, 0)
+
+
 def test_checked_numeric_refuses_a_non_numeric_kind() -> None:
     assert cm.checked_numeric(5, ("X", "str", None, 1, 5, None)) is None
 
@@ -1720,6 +1727,13 @@ def test_compare_before_write_outcome_rows() -> None:
     assert current == {"Count": 5, "Offset": 1.5, "Name": "abc"}  # the store's view is never touched
 
 
+def test_compare_before_write_compares_a_string_by_value_not_identity() -> None:
+    # Two decodes of a string no qstr interns are distinct objects, as a PUT body and the loaded file are on the device.
+    stored, sent = bytes((122, 113, 57, 120)).decode(), bytes((122, 113, 57, 120)).decode()
+    assert stored is not sent
+    assert cm.compare_before_write({"Name": sent}, _VAL_STR, {"Name": stored}) == ({}, {"Name": "Unchanged"})
+
+
 def test_compare_before_write_answers_every_key_of_a_multi_key_body() -> None:
     data: dict[str, JsonValue] = {"Name": "xyz", "Ghost": 1, "Count": 5, "Offset": 2.5}
     result = cm.compare_before_write(data, _SCHEMA, {"Count": 5, "Offset": 1.5, "Name": "abc"})
@@ -2950,6 +2964,69 @@ def test_a_closed_store_refuses_writes_and_opens_nothing() -> None:
             assert run(_write_flushed(mgr, {"Count": 8})) == (False, {})
         assert counter.writes == 0
         assert run(mgr.get_dict(["Count"])) == {"Count": 5}
+    finally:
+        _remove(path)
+
+
+def test_a_boot_with_nothing_to_write_names_why() -> None:
+    # A stored schema whose file already holds it, and a command-only schema with no values: each says which it is.
+    path, empty_path = _tmp_path("ready.cfg"), _tmp_path("novalues.cfg")
+    _remove(path)
+    _remove(empty_path)
+    try:
+        run(cm.ConfigManager(path, _VAL_INT, "TEST").setup())  # the absent file's one write
+        with record_prints() as recorder:
+            run(cm.ConfigManager(path, _VAL_INT, "TEST", log=LogConfig(None, 10, 3)).setup())
+            run(cm.ConfigManager(empty_path, (("Cmd", "bool", None, None, None, True),), "TEST", log=LogConfig(None, 10, 3)).setup())
+        said = [line[2] for line in recorder.lines if len(line) > 2 and line[1] in {path, empty_path}]
+        assert said == ["- config is ready, nothing to write", "- schema stores no values, no file"], recorder.lines
+    finally:
+        _remove(path)
+        _remove(empty_path)
+
+
+def test_only_a_closed_store_logs_its_refusal() -> None:
+    path = _tmp_path("closedlog.cfg")
+    _remove(path)
+    mgr = cm.ConfigManager(path, _VAL_INT, "TEST", log=LogConfig(None, 10, 4))  # 4: event lines print
+    try:
+        run(mgr.setup())
+        with record_prints() as recorder:
+            assert run(_write_flushed(mgr, {"Count": 8}))[0] is True
+            open_lines = list(recorder.lines)
+            mgr.close_writes()
+            run(_write_flushed(mgr, {"Count": 9}))
+        assert not [line for line in open_lines if "- writes closed for reset" in line], open_lines
+        assert [line for line in recorder.lines if "- writes closed for reset" in line], recorder.lines
+    finally:
+        _remove(path)
+
+
+def test_an_invalid_put_logs_an_unknown_key_and_an_out_of_range_value_apart() -> None:
+    path = _tmp_path("invalidlog.cfg")
+    _remove(path)
+    mgr = cm.ConfigManager(path, _VAL_INT, "TEST", log=LogConfig(None, 10, 4))
+    try:
+        run(mgr.setup())
+        with record_prints() as recorder:
+            run(_write_flushed(mgr, {"Nope": 1, "Count": 99}))
+        assert [line for line in recorder.lines if "Nope" in line and "not found, skipping!" in line], recorder.lines
+        assert [line for line in recorder.lines if "Count" in line and "- Type / range error in" in line], recorder.lines
+    finally:
+        _remove(path)
+
+
+def test_a_put_key_missing_from_the_loaded_file_logs_the_contract_error() -> None:
+    path = _tmp_path("missinglog.cfg")
+    _remove(path)
+    mgr = cm.ConfigManager(path, _VAL_INT, "TEST", log=LogConfig(None, 10, 4))
+    try:
+        run(mgr.setup())
+        del mgr._cache["Count"]  # setup() always stores every key: only a broken contract leaves one out
+        with record_prints() as recorder:
+            assert run(_write_flushed(mgr, {"Count": 8})) == (True, {"Count": "Failed"})
+        assert [line for line in recorder.lines if "Count" in line and "not found in config file, ignoring!" in line], recorder.lines
+        assert not [line for line in recorder.lines if "skipping!" in line], recorder.lines
     finally:
         _remove(path)
 

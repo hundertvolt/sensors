@@ -435,6 +435,17 @@ def test_regionbuffer_negative_data_length_yields_none() -> None:
     assert buf.get_data_buf() is None
 
 
+def test_regionbuffer_guards_at_their_boundaries() -> None:
+    # -1 is the first length and start that yield no buffer (slices [0:-1] and [-1:10] read the wrong bytes), 0 the
+    # smallest size that yields one, and a start of 3 spans 7 bytes, where 10 ^ 2 and 10 - 2 would agree.
+    assert RegionBuffer(10, data_start=0, data_length=-1).get_buf() is None
+    assert RegionBuffer(10, data_start=-1).get_buf() is None
+    assert RegionBuffer(0).get_buf() == bytearray(0)
+    data = RegionBuffer(10, data_start=3).get_data_buf()
+    assert data is not None
+    assert len(data) == 7
+
+
 def test_regionbuffer_huge_size_yields_none_not_memoryerror() -> None:
     # A valid, non-negative size can still exhaust the heap - confirmed directly against the real
     # MicroPython interpreter that bytearray(2**62) raises MemoryError, not a negative-input error.
@@ -722,6 +733,16 @@ def test_a_bin_and_the_sum_saturate_at_the_cap() -> None:
     assert counter.total(_T0) == COUNTER_CAP
     counter._bins[1] = 0
     assert counter.total(_T0) == COUNTER_CAP - 1
+    counter._bins[1] = 2  # one past the cap: the sum stops at it
+    assert counter.total(_T0) == COUNTER_CAP
+
+
+def test_a_count_in_the_first_uptime_hour_leaves_the_window_on_time() -> None:
+    # Hour 0 is the counter's construction hour: its count sits in bin 0 and leaves at the start of hour 24.
+    counter = HourlyWindowCounter()
+    counter.add(0)
+    assert counter.total(24 * _H - 1) == 1
+    assert counter.total(24 * _H) == 0
 
 
 def test_reset_clears_every_bin() -> None:
@@ -897,6 +918,7 @@ def _grid_wakes(start_ms: int, stalls_ms: "list[int]") -> "list[int]":
 def test_tick_grid_wakes_on_its_grid_without_drift_and_skips_what_a_stall_missed() -> None:
     # On the grid when idle; a 300 ms step shortens only the next wait; a 2.5 s stall wakes once at once, then the grid.
     assert _grid_wakes(500, [0, 300, 0, 2500, 0, 0]) == [1500, 2500, 3500, 4500, 7000, 7500]
+    assert _grid_wakes(500, [0, 999, 0]) == [1500, 2500, 3500]  # a wait begun 1 ms before its instant still sleeps it
 
 
 def test_tick_grid_starts_at_its_first_wait_not_at_its_construction() -> None:
@@ -937,6 +959,12 @@ def test_utc_now_is_none_until_the_clock_is_marked_valid() -> None:
     finally:
         asy_base_classes._utc_valid = False
         _restore_time()
+
+
+def test_a_fresh_boot_starts_with_no_valid_utc_clock() -> None:
+    # microtest clears the flag before every test, as at boot, so the module's own boot value is read from its source.
+    with open(asy_base_classes.__file__) as source:
+        assert "\n_utc_valid = False  #" in source.read()
 
 
 def test_utc_now_follows_a_clock_step_while_tickseconds_does_not() -> None:
@@ -1412,6 +1440,27 @@ def test_trigger_loop_sets_the_read_event_on_every_nth_tick() -> None:
 
         assert run(scenario(reader)) == expected, (period, expected)
         assert run(reader.pr.get_log())["DIVIDER"]["ErrCount"] == 0
+
+
+def test_a_period_lowered_below_the_running_count_reads_at_the_next_tick() -> None:
+    # A PUT that shortens the interval (set_trigger_s) lands mid-count: the counter, already past the new period, fires.
+    reader = _DividingReader(5)
+
+    async def scenario() -> "list[int]":
+        task = asyncio.create_task(reader._trigger_loop())
+        await _settle()
+        seen = []
+        for tick in range(5):
+            if tick == 3:
+                reader._trigger_period = 2
+            reader._base_trigger_event.set()
+            await _settle()
+            seen.append(reader._read_event.state)
+            reader._read_event.clear()
+        await _end(task)
+        return seen
+
+    assert run(scenario()) == [0, 0, 0, 1, 0]
 
 
 def test_get_dict_cfg_default_returns_all_none() -> None:
@@ -2380,34 +2429,42 @@ def test_concurrent_puts_keep_the_later_value() -> None:
 
 
 def test_a_recovery_write_answering_false_prints_and_persists_nothing_of_its_own() -> None:
-    # The store that refused the recovery persisted its own entry; the reader only says so on the console.
+    # The store that refused the recovery persisted its own entry; the reader only says so on the console. A store that
+    # persisted but answers the key "Failed" is a refusal too; one that stored it prints nothing.
     class RefusingRecoveryReader(SensorReaderConfig):
         _write_calls = 0
+        recovery_answer: "tuple[bool, cm.WriteValidity] | None" = (False, {})
 
         async def _set_mgr_cfg(self, data: "JsonMapping", cfg_vals: "cm.ConfigSchema") -> "tuple[bool, cm.WriteValidity]":
             self._write_calls += 1
-            if self._write_calls == 1:
+            if self._write_calls == 1 or self.recovery_answer is None:
                 return await super()._set_mgr_cfg(data, cfg_vals)
-            return False, {}
+            return self.recovery_answer
 
     path_prefix = _SHARED_CFG_DIR
-    _remove(path_prefix + "config_refusedrecovery.cfg")
-    try:
-        reader = RefusingRecoveryReader(Meas(20.0, 50), "refusedrecovery", _TEST_SCHEMA_SI, max_module_error=3, cfg_path=path_prefix, log=LogConfig(None, 10, 1))
-        run(reader.cfgmgr.setup())
-
-        async def push_fail(_value: "int | float | str | bool | None") -> bool:
-            return False
-
-        reader._push_callbacks["SampleInterval"] = push_fail
-        with record_prints() as recorder:
-            results = run(_put_flushed(reader, {"SampleInterval": 42}))
-        assert results == {"SampleInterval": "Failed"}
-        assert reader._write_calls == 2
-        assert [line[1:3] for line in recorder.lines if line[0] == "refusedrecovery"] == [("Recovery of", "SampleInterval")]
-        assert reader.pr._err_count == 0  # nothing persisted by the reader itself
-    finally:
+    refused = [("Recovery of", "SampleInterval")]
+    answers: list[tuple[tuple[bool, cm.WriteValidity] | None, list[tuple[str, str]]]] = [
+        ((False, {}), refused), ((True, {"SampleInterval": asy_config_manager.FAILED}), refused), (None, []),
+    ]
+    for answer, printed in answers:
         _remove(path_prefix + "config_refusedrecovery.cfg")
+        try:
+            reader = RefusingRecoveryReader(Meas(20.0, 50), "refusedrecovery", _TEST_SCHEMA_SI, max_module_error=3, cfg_path=path_prefix, log=LogConfig(None, 10, 1))
+            reader.recovery_answer = answer
+            run(reader.cfgmgr.setup())
+
+            async def push_fail(_value: "int | float | str | bool | None") -> bool:
+                return False
+
+            reader._push_callbacks["SampleInterval"] = push_fail
+            with record_prints() as recorder:
+                results = run(_put_flushed(reader, {"SampleInterval": 42}))
+            assert results == {"SampleInterval": "Failed"}, answer
+            assert reader._write_calls == 2, answer
+            assert [line[1:3] for line in recorder.lines if line[0] == "refusedrecovery"] == printed, (answer, recorder.lines)
+            assert reader.pr._err_count == 0  # nothing persisted by the reader itself
+        finally:
+            _remove(path_prefix + "config_refusedrecovery.cfg")
 
 
 def test_a_successful_push_writes_once_after_it_returned() -> None:

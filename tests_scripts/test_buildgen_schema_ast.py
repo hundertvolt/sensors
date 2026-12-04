@@ -90,6 +90,10 @@ def test_extract_field_schemas_unresolvable_name_reference_in_another_constant_i
         pytest.param('_BAD: "cm.ConfigSchema" = make_schema()\n', id="annotated-call"),
         pytest.param("_VAL_A = _VAL_B\n_VAL_B = _VAL_A\n", id="circular-names"),
         pytest.param("_VAL_SUM = 1 + 2\n", id="concatenating-non-tuples"),
+        pytest.param('_VAL_BAD = const((("X", "int", 1, None, None, None),), 2)\n', id="const-of-two-arguments"),
+        pytest.param("_VAL_BAD = const()\n", id="const-of-no-argument"),
+        pytest.param('_VAL_BAD = abs((("X", "int", 1, None, None, None),))\n', id="another-call-sorting-before-const"),
+        pytest.param('_VAL_BAD = int((("X", "int", 1, None, None, None),))\n', id="another-call-sorting-after-const"),
     ],
 )
 def test_extract_field_schemas_an_unreadable_schema_constant_fails_the_build(tmp_path: Path, source: str) -> None:
@@ -108,6 +112,8 @@ def test_extract_field_schemas_an_unreadable_schema_constant_fails_the_build(tmp
         pytest.param('_VAL_BAD = const((("X", "integer", 1, None, None, None),))\n', "type", id="unknown-type-word"),
         pytest.param("_VAL_BAD = const(5)\n", "not a tuple", id="not-a-tuple"),
         pytest.param('_BAD: "FieldSchema" = ("X", "int", 1, None, None)\n', "5 items", id="annotated-five-item-record"),
+        pytest.param('_VAL_BAD = const((("X", "int", 1, None, None, None, None),))\n', "7 items", id="seven-item-record"),
+        pytest.param('_VAL_BAD = const((("X", "integer", 1, None, None, None),))\n', "has type 'integer'", id="unknown-type-word-named"),
     ],
 )
 def test_extract_field_schemas_a_malformed_schema_constant_fails_the_build(tmp_path: Path, source: str, why: str) -> None:
@@ -217,6 +223,16 @@ def test_extract_field_schemas_multiple_fields_across_multiple_constants(tmp_pat
     )
     fields = _extract(tmp_path, source)
     assert set(fields) == {"A", "B", "C"}
+
+
+def test_extract_field_schemas_reads_every_plain_one_field_constant_and_skips_an_empty_one(tmp_path: Path) -> None:
+    source = '_EMPTY = ()\n_A = ("A", "int", 1, 0, 10, None)\n_B = ("B", "bool", False, None, None, None)\n'
+    assert _extract(tmp_path, source) == {"A": ("int", 1, 0, 10, None), "B": ("bool", False, None, None, None)}
+
+
+def test_extract_field_schemas_a_bare_field_schema_whose_special_is_a_tuple_is_one_record(tmp_path: Path) -> None:
+    fields = _extract(tmp_path, '_X: "FieldSchema" = ("X", "int", 1, None, None, (1, 2, 4))\n')
+    assert fields == {"X": ("int", 1, None, None, (1, 2, 4))}
 
 
 def test_extract_field_schemas_no_matching_constants_returns_empty_dict(tmp_path: Path) -> None:

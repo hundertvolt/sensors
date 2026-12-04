@@ -6179,6 +6179,64 @@ was `--collect-only`, and the session notes. On the hardware levels, the `result
 (`recovery=True` for a pass that needed a recovery) and `record_session_note()` put notes into it,
 so a passing test's note and a recovery pass reach the block rather than pytest's captured output.
 
+## E.11 Mutation testing
+
+**What it is for**: a surviving mutant is a hint for a gap in the tests, never a proof (owner, 2026-11-18: "every
+surviving mutant is a hint for a gap, not a proof, and only those which turned up a real, proven, reproducible gap get
+a test"). The tool is Cosmic Ray (`cosmic-ray`, pinned in the dev group), because it runs any test command per mutant
+and so drives the MicroPython Unix-port tier; mutmut runs pytest inside CPython only (agent, 2026-11-18).
+
+**The pieces**, all in `scripts/`:
+
+- `_mutation_map.py` builds `build/mutation/map.json`: every test job's runtime and the source lines it covers (unit
+  files traced under `build-settrace`, `tests_scripts/` files through coverage.py's per-test contexts; a line run at
+  import time counts for every file that imports its module). A job that fails unmutated is marked broken and never
+  a candidate.
+- `_mutation_test.py` is Cosmic Ray's test command. It reads the mutant's line from `git diff -U0`, takes the files
+  covering that line (a line with no trace, such as a `const()` or an annotation, takes every file covering the module;
+  a module no file covers is reported untested, at no run's cost), and runs them in the owner's order (owner,
+  2026-11-18): log-scale runtime quartiles, fastest first, the highest kill rate first within each, and the file that
+  killed the function's last mutant before all others. It stops at the first failing file, and inside a unit file at
+  the first failing test (`MICROTEST_FAIL_FAST=1`, `tests/microtest.py`). A failure is confirmed by one rerun; one that
+  then passes is recorded as flaky, not as a kill. A mutated `src/` or `buildgen/` file regenerates the device modules
+  first, and a generator failure is a kill by `<build>`. Kill counts and last killers live in the git-ignored
+  `build/mutation/state.json`.
+- `_mutation_allowlist.py` marks every mutant `mutation_allowlist.toml` lists as a proven equivalent skipped, right
+  after init. An entry matches by module, function, operator, original and mutated line, and optionally `before`, the
+  text left of the mutated token, which pins an operand; never by a line number. Each carries its one-line reason
+  (owner, 2026-11-18: a proven harmless equivalent "will always run to the end, never reporting any failure and not
+  being an issue, add it to the allowlist so it does not consume time without added value").
+- `_mutation_run.sh MODULE` runs one session: one HTTP worker per core, each in its own worktree of `HEAD` with its own
+  loopback twin address, port 53 held through `_port_lock.sh`; `--resume` continues a stopped session and
+  `--changed-since REF` mutates only the lines changed against `REF` (`cr-filter-git`). `_mutation_report.py` prints
+  the outcomes, kills by position, every survivor, and a replay of the recorded results under the owner's order and a
+  runtime-over-kill-rate order.
+- `_mutation_changed.sh BASE` runs every changed `src/` or `buildgen/` module with `--changed-since` inside one budget
+  (`mutation.changed_budget_min`, Part N). `.github/workflows/mutation.yml` runs it on a PR, started by hand, advisory
+  and never a required check (owner, 2026-11-30: "option b fits", asked to choose between no CI job, a hand-started
+  changed-lines job and a scheduled job).
+
+**Triage of a survivor**, in this order: reproduce the gap it hints at; only a real, reproducible gap gets the smallest
+test, in an existing test file. Otherwise prove it equivalent and allowlist it, a class of equivalents as one rule with
+the operand pinned. A survivor showing a simpler or cheaper equivalent form of the code is listed for the owner, not
+changed (owner, 2026-11-18). An allowlist entry is checked against every recorded session: it matches survivors only,
+never a killed mutant.
+
+**Facts the pilot established** (2026-11-30, `src/asy_config_manager.py` and `buildgen/schema_ast.py`, 4 workers):
+
+- Survivors set the cost: a survivor runs every candidate file, about 14 min for a module like the config manager,
+  while a killed mutant ends at its first file in almost every case (687 of 694 test kills at position 1). The owner's
+  order and the runtime-over-kill-rate order cost the same, the module's own fast unit file killing first.
+- On MicroPython a string literal is a qstr and a parse that finds an existing qstr returns that same object, so a test
+  built from literals cannot tell `is` from `==` on strings; two parses of a string no qstr holds are distinct objects,
+  as a PUT body and the loaded config file are on the device. A compare-before-write therefore compares values, and a
+  test of it builds its strings at run time (`tests/test_asy_config_manager.py`). Identity against a type object or a
+  small int is equivalent everywhere and allowlisted for all of `src/`; identity against a string is not.
+- The reduced operator set (`scripts/mutation_operators.toml`) missed three real gaps the full set found, so every run
+  uses the full set (agent, 2026-11-30, the brief's own criterion).
+- Under four workers, twin files (`clock_jump`, `bus_hazard_concurrency`, the sensortask integration) fail now and
+  then and pass their confirming rerun: the rerun rule is what keeps them from reading as kills.
+
 # Part F — Platform Target & MicroPython Runtime Facts
 
 Current MicroPython and Microdot documentation and source are checked before asserting how an API
@@ -6858,7 +6916,7 @@ pinned against vectors from `Sensirion/gas-index-algorithm` at `2ef9f13`, and th
 sequence (20,000 samples) against vectors from the archived `Sensirion/embedded-sgp` C source at
 `e9ecd60` (its HEAD `19fa58d` gives identical results), both in `tests/voc_reference_vectors.py` and
 checked by `tests/test_voc_algorithm.py`. The port's constants, fixed-point arithmetic and
-operation order were checked against the archived C source at promotion (`5ff8c0b`). The literal-port rule is agent design, the named exception to the
+operation order were checked against the archived C source at promotion (`5ff8c0b`). Compiled and run, that C source gives the port's results on 240,000 random helper calls and about 154,000 index samples, mixed and invalid inputs included (2026-12-03). The literal-port rule is agent design, the named exception to the
 Adafruit rule; the port keeps upstream's names, casing and order, the one exception to the naming and
 member-ordering rules (C.2, D.15; owner, 2026-10-05).
 
@@ -12227,6 +12285,7 @@ One table per area, in this order: firmware, build, L0, L1, L2, L3/L4, CI, runne
 | `ci.unit_tests_timeout_min` | 90 min | `.github/workflows/ci.yml` — `90` | — | measured 2026-10-20, GitHub's ubuntu-latest runners, 3 runs: cold 10.4 min (run `39335426899`, the toolchain built inside `scripts/test.sh`), warm 8.9 and 9.7 min (runs `39344544377`, `38777834467`); largest single retry one `scenarios[<device>]` job's `runner.scenarios_timeout_s` × `runner.per_file_attempts`, 60 min, equal to the pytest tier's `runner.tests_scripts_timeout_s` × `runner.per_file_attempts` (one file's is 12); B.10.1's budget rule | 1.29× the warmer run plus one hung job's retry budget, so its `FAIL` and the summary block print before CI cancels | the job's steps or its tier grows, the toolchain cache key changes, or `runner.scenarios_timeout_s`, `runner.tests_scripts_timeout_s` or `runner.per_file_attempts` changes |
 | `ci.unit_tests_gc_threshold_timeout_min` | 90 min | `.github/workflows/ci.yml` — `90` | — | measured 2026-10-20, GitHub's ubuntu-latest runners, 3 runs: cold 14.0 min (run `39335426899`, the toolchain built inside `scripts/test.sh`; one scenario failed, no attempt was retried, so the whole suite ran), warm 10.1 and 9.0 min (runs `39344544377`, `38777834467`); largest single retry one `scenarios[<device>]` job's `runner.scenarios_timeout_s` × `runner.per_file_attempts`, 60 min (one file's is 12); B.10.1's budget rule | 1.28× the warmer run plus one hung scenario job's retry budget, so its `FAIL` and the summary block print before CI cancels | the job's steps or its tier grows, the toolchain cache key changes, or `runner.scenarios_timeout_s` or `runner.per_file_attempts` changes |
 | `ci.unit_tests_coverage_timeout_min` | 95 min | `.github/workflows/ci.yml` — `95` | — | measured 2026-10-20, GitHub's ubuntu-latest runners, 3 runs: cold 11.7 min (run `39335426899`, restoring the cache `unit-tests` saved: it needs that job), warm 12.1 and 14.2 min (runs `39344544377`, `38777834467`); largest single retry the pytest tier's `runner.tests_scripts_timeout_s` × `runner.per_file_attempts`, 60 min (`--coverage` runs no scenario job; one file's is 12), so (14.2 + 60) × 1.25 = 92.7, rounded up; B.10.1's budget rule | 1.28× the warmer run plus a hung tier's retry budget, so its `FAIL` and the summary block print before CI cancels | the job's steps or its tier grows, or `runner.tests_scripts_timeout_s`, `runner.per_file_timeout_s` or `runner.per_file_attempts` changes |
+| `ci.mutation_timeout_min` | 240 min | `.github/workflows/mutation.yml` — `240` | the hand-started changed-lines job: the coverage map, then `mutation.changed_budget_min` of mutants | estimated (agent, 2026-11-30): the map took 19 min on 4 local cores (2026-11-30, its pytest tier's two environment-red files marked broken); measurement owed: the map's and one module's time on GitHub's ubuntu-24.04 runner | the map plus the budget plus about 50 min | the map or `mutation.changed_budget_min` grows |
 | `ci.digital_twin_e2e_timeout_min` | 20 min | `.github/workflows/ci.yml` — `20` | — | measured 2026-10-20, GitHub's ubuntu-latest runners, 3 runs: cold 10.6 min (run `39335426899`, restoring the cache `unit-tests` saved: it needs that job), warm 10.1 and 9.3 min (runs `39344544377`, `38777834467`), the slowest leg each time `dev` at 32768, the suite part; each leg now also runs the one exclusive-port-53 scenario (E.9), 54.5 s and 54.6 s for `dev` at -1 and 32768 on the shared x86 host (2026-11-04, single observation each); largest single retry none, its longest single bounded wait the escalation run's 2 min; B.10.1's budget rule | 1.54× the warmer leg, that scenario and that wait | the job's steps or its tier grows |
 | `ci.firmware_build_verify_timeout_min` | 20 min | `.github/workflows/ci.yml` — `20` | the backstop of the ARM apt download, which has no limit of its own (B.4) | measured 2026-10-20, GitHub's ubuntu-latest runners, 3 runs: cold 2.1 min (run `39335426899`, restoring the cache `unit-tests` saved), warm 2.9 and 2.5 min (runs `39344544377`, `38777834467`); B.10.1's budget rule, with 10.5 min kept for the ARM apt download (the worst case of the per-attempt limits it had until 2026-11-10) | 1.5× the warmer run plus 10.5 min for the apt download | the job's steps or its tier grows |
 
@@ -12239,6 +12298,11 @@ One table per area, in this order: firmware, build, L0, L1, L2, L3/L4, CI, runne
 | `runner.scenarios_timeout_s` | 1200 s | `scripts/test.sh` — `1200` | each `scenarios[<device>]` job's per-attempt bound in place of `runner.per_file_timeout_s`, one job per device E.2.1 lists, all at once on CI; × `runner.per_file_attempts` (3,600 s, 60 min) is the largest retry budget `ci.unit_tests_timeout_min` and `ci.unit_tests_gc_threshold_timeout_min` take in full, so a hung job ends `FAIL` with the summary block printed | measured 2026-10-15, the Unix-port twin, single observation: a standalone `dev` scenario-harness run took 396 s at gc -1, one device, nothing beside it; on GitHub's ubuntu-latest runners (2026-10-20, runs `39335426899`, `39344544377`) `dev` is the slowest device: its in-suite job at most 439 s at -1 and 511 s at 32768 (the pytest tier's start to the job's last line, beside the whole suite), its `digital-twin-e2e` harness-leg step 486-511 s | attention; 1.2× on the bench Pi4, the slowest local host (N.1): the 65 `dev` scenarios sum to 1,003 s at 32768 (2026-11-05); 2.1× on CI (563 s, run `39647170466`); 3.0× the standalone local run | a scenario or a device is added, a scenario's boot changes, or the host class changes |
 | `runner.tests_scripts_timeout_s` | 1200 s | `scripts/test.sh` — `1200` | the backgrounded pytest tier's whole-suite bound per attempt; × `runner.per_file_attempts` (3,600 s, 60 min) is its retry budget, the largest one inside `ci.unit_tests_coverage_timeout_min` | estimated (agent, `a092800`); the tier measured 698 s at either GC stage beside the MicroPython tier (2026-10-15) and 424 s on CI's `unit-tests` at `c11ca0a` (2026-10-08) — measurement owed: the pytest tier's wall clock on the bench Pi4, L0 | 1.7× the 698 s tier, a hang backstop | the pytest tier grows |
 | `runner.kill_after_s` | 10 s | `scripts/test.sh` — `10` (4 tags) | every `timeout` in the runner, the per-file one sending SIGINT first (microtest's `ABORT` line, E.3.1); the EXIT trap's stop of the background jobs sends SIGKILL to what is left after twice it | estimated (agent, `1b37826`) — measurement owed: a timed-out interpreter's exit time after the timeout's first signal (SIGINT for a test file, SIGTERM for the pytest tier) | unknown until measured | the interpreter's signal handling changes |
+| `mutation.timeout_factor` | 3 | `scripts/_mutation_test.py` — `3` | one candidate file's bound under a mutant, `mutation.timeout_factor` × its mapped time + `mutation.timeout_floor_s`; a timeout kills the mutant | estimated (agent, 2026-11-30, the mutation pilot): a mutant that loops or stalls must end well before the session's 3,600 s per-mutant ceiling, while a file slowed by parallel workers must not read as a kill; measurement owed: the slowest killing file's time under a full session's workers, Unix port | about 3× a file's time from `scripts/_mutation_map.py`, mapped with as many jobs at once as the session has workers | the pilot's timeouts show a slowed file read as a kill, or a session's worker count changes |
+| `mutation.timeout_floor_s` | 10 s | `scripts/_mutation_test.py` — `10` | added to every candidate file's bound and its lowest value, so a sub-second file keeps room for the interpreter's start under load | estimated (agent, 2026-11-30, the mutation pilot); measurement owed: the sub-second files' start time under a full session's workers, Unix port | 10 s over a file's tripled time | as `mutation.timeout_factor` |
+| `mutation.kill_after_s` | 10 s | `scripts/_mutation_test.py` — `10` | the wait after a timed-out candidate's SIGINT before its process group gets SIGKILL, as `runner.kill_after_s` does in `scripts/test.sh` | estimated (agent, 2026-11-30), `runner.kill_after_s`'s value; measurement owed: as `runner.kill_after_s`'s | as `runner.kill_after_s` | `runner.kill_after_s` changes |
+| `mutation.map_timeout_s` | 600 s | `scripts/_mutation_map.py` — `600` | one test job's bound while the map is built, its plain and its traced run alike; a timed-out job is named as failed and its lines still count | estimated (agent, 2026-11-30): the slowest unit job took 94 s at gc -1 inside `scripts/test.sh` (2026-11-30, 4 cores), and the settrace binary runs it several times slower (E.5.2); measurement owed: the slowest job's traced time, Unix port, 4 jobs at once | about 6× the slowest plain job | a unit job approaches it under settrace |
+| `mutation.changed_budget_min` | 150 min | `scripts/_mutation_changed.sh` — `150` | the wall time for every changed module together, inside `ci.mutation_timeout_min`; a module past it is named as not run | estimated (agent, 2026-11-30): one config-manager-sized module took 1.6 to 2.1 h for all its mutants on 4 workers, and a PR's changed lines are a fraction of that; measurement owed: a typical PR's changed-lines session, GitHub's ubuntu-24.04 runner | most of `ci.mutation_timeout_min` after the map | a PR's sessions stop at the budget often |
 | `runner.probe_iterations` | 500000 | `scripts/test.sh` — `500000` | the speed bands' calibration | measured: the bench Pi4 probes 120-139 ms (2026-11-07), the project's x86 sandbox 131-141 ms | both inside `runner.band_fast_ms`, the slowest at 56 % of it | the interpreter build changes |
 | `runner.band_fast_ms` | 250 ms | `scripts/test.sh` — `250` | picks `runner.mult_fast` | measured: 131-141 ms on the project's x86 sandbox, 120-139 ms on the bench Pi4 (2026-11-07): both fast hosts | the slowest measured host at 56 % of it | the host class or the interpreter build changes |
 | `runner.band_mid_ms` | 900 ms | `scripts/test.sh` — `900` | picks `runner.mult_mid` | estimated (agent, `d370413`) — measurement owed: a host probing in this band (none known; the bench Pi4 is fast), L0 | unknown until calibrated | the host class or the interpreter build changes |

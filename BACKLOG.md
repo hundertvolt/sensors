@@ -265,6 +265,8 @@ reference for how any of it runs (flags, wear gates, traps).
     (20 arm64-only build-tool reds).
   - **`[lwip]` `TCP_SND_BUF` 6,400 → 1,600 B** (2026-11-11): nothing installed; a reused chroot's changed
     `toolchain/versions.toml` runs setup once, as above, and `build-lwip` takes the new value.
+  - **`cosmic-ray` 8.9.0 joins the dev group** (2026-11-30, the mutation-testing branch): `uv sync` installs it
+    and its dependencies from PyPI; no host requirement and no recipe step.
 - **Adopt a genuine non-blocking alternative to every currently-unavoidable blocking call as soon as
   one reliably exists** (owner, 2026-07-24, `cc911be`: 'Don't treat the current state as
   permanently accepted risk'; confirmed by the owner, 2026-09-29). Today's list, each backstopped by
@@ -294,6 +296,42 @@ reference for how any of it runs (flags, wear gates, traps).
   and a non-blocking `sendall()` (`:1417`) read `tcp_sndbuf()` past a listener, and
   `setsockopt(TCP_NODELAY)` writes its flags (`:1528-1535`). asyncio polls a listener for reading
   only (`extmod/asyncio/stream.py:149`), nothing sends on it, and no `TCP_NODELAY` call is made.
+- **The initial mutation run, a triaged baseline** (owner, 2026-11-30: "How would you suggest to
+  continue for the initial mutation run, triaging most of the survivors as a baseline? Step by step";
+  step 0 done the same day, owner: "Go for step 0, then report back."): every `src/` and `buildgen/`
+  module through `scripts/_mutation_run.sh` with the full operator set, one module or a small pair per
+  block, each triaged as SPECIFICATION.md E.11 says and committed with a line in the PR's baseline
+  table. Order: the shared base (`asy_print_log`, `asy_base_classes`, `asy_api_response`,
+  `math_helpers`, `crc_checks`, `asy_system_service`, FRAM, I2C/SPI), the UART pair (a new test there
+  logged Class B in `UART_C_PORT_CHANGELOG.md`), the network modules, the sensor drivers, `buildgen/`.
+  Every survivor is triaged in the shared modules and the UART pair; in a leaf driver the class rules,
+  then every survivor in code that writes flash or SCD30 NVM, then the rest, a remainder listed here by
+  module. Estimate (agent, 2026-11-30): about 90 to 100 h wall on 4 cores for `src/`, 4 h for
+  `buildgen/`; the owner sees the real pace after the first block.
+  Remainder so far (network lane, merged 2026-12-02): `asy_captive_dns` 5, four opcode-mask mutants
+  differing only on a datagram with QR set, whose reply no test pins, and an `is` network compare equal
+  on the 64-bit host but refusing every client above 2**30 on rp2; `asy_ntp_client` 2, the DNSFallback
+  length bounds -1 and 48, equal in the firmware but copied by buildgen into the website's length hint;
+  `asy_wifi_service` 57, on lines the pilot's secrets filter hides, listed by line and operator in
+  `.claude/briefs/mutation-lanes-network-report.md`. Buildgen lane (merged 2026-12-02): `validate` 10,
+  module-level mutants on lines the secrets filter hides, listed in
+  `.claude/briefs/mutation-lanes-buildgen-report.md`. Harness gaps it found: a module with no function
+  (`buildspec`, `signals`) maps to no test file, a test reading source text (`test_tunables_register.py`)
+  is outside the map, and `_mutation_test.py`'s generator step has no timeout.
+  UART lane (merged 2026-12-04; `asy_uart_comm` triaged by it and by this branch, both kept):
+  `asy_uart_driver` 11, `readline_until_complete`'s dropped-line saturation (9 mutants, differing only
+  once one dropped line passes about 2**30 bytes), `readinto_until_complete`'s `nbytes < 0` turned
+  `< 1` and `<= 0` (no caller passes a zero frame size), and `_arm_rx`'s reload `count=2`, equivalent on
+  silicon only if a busy DMA channel ignores a second trigger write (RP2040 datasheet section 2.5, open
+  until the datasheet is read). Listed in `.claude/briefs/mutation-lanes-uart-report.md`.
+  Drivers lane (merged 2026-12-03): `asy_bmp3xx_driver` 3, the `<= 1250` hPa and `<= 85` degC bounds
+  turned `<` (no integer reading under a test calibration lands on either) and the `trigger_s` default
+  (overwritten at init, its pre-init phase timing-dependent); `asy_scd30_driver` 1, `s_ii // 6`, equal in
+  double precision but off by 0.5 for about 32 values in float32 on rp2; `voc_algorithm` 7, two
+  `< uptime_limit` turned `is not` (equal on the 64-bit host, always true on rp2 where the limit is boxed),
+  four gating-threshold constants +-1 and `LP_TAU_SLOW` + 1, each equal to Sensirion's compiled C on
+  every sequence run but unproven; `asy_isl29125_driver` 1, `_CCT_MIN < cct` turned `<=`, reached only by
+  a cubic result of exactly 2000.0. Listed in `.claude/briefs/mutation-lanes-drivers-report.md`.
 - **Upstream findings, reported later as one bundle, if at all** (owner, 2026-10-27: "we should
   report it later and bundled, if at all", and on this entry: "Yes, let's do it like that"): the
   MicroPython defects this tree meets, among them `py/pairheap.c`'s pop leaving `child_last` set and
@@ -304,3 +342,15 @@ reference for how any of it runs (flags, wear gates, traps).
 
 Questions for the project owner, each dated, in the owner's format; nothing else in the repo parks a
 question.
+
+1. **2026-11-30: Pin two unused `buildgen/schema_ast.py` source shapes with tests?** Two mutants
+   survive the mutation pilot (SPECIFICATION.md E.11) because no test feeds the shape they change, and
+   no driver uses either shape today: a chained assignment (`_VAL_X = _Y = const(...)`, line 102,
+   skipped today, read as a schema by the `>= 1` mutant) and a subscripted annotation whose name sorts
+   after `tuple` (`x: type[...]`, line 31). Every device's generated modules and every bus are the same
+   under either option.
+   - (a) Add the two tests pinning today's behaviour (a chained assignment is not a schema): later
+     runs kill both mutants; a driver written that way later gets a skipped schema, as now.
+   - (b) Leave them: both stay listed as survivors on every `buildgen/` run, a few seconds each.
+   - Agent recommendation (agent, 2026-11-30): (a), since a silently skipped schema would drop a web
+     field on the device that defines it.

@@ -1,6 +1,6 @@
 ---
 name: work-routines
-description: Everyday checks and log reading in this repository, for a code session and a bench session alike. Use it whenever you run or read any check here (lint, the three mypy passes, the unit tier at both GC stages, one MicroPython test file, a tests_scripts selection, the twin CI, npm, tests_hardware collect-only, the firmware size), whenever you need the verdict of a long test, twin, bench or board-console log or a saved GET /status errcount, and before you diagnose any failing run. It runs checks with one-line verdicts (scripts/_run_checks.sh), reads any log down to its deciding lines (scripts/_log_verdict.py), digests and diffs errcount saves (scripts/_errcount_digest.py), builds rerun selections (scripts/_failed_tests.py), and holds the known-symptom table and the rules that keep coming back. Bench work is bench-routines; setup and cleanup are tree-care.
+description: Everyday checks and log reading in this repository, for a code session and a bench session alike. Use it whenever you run or read any check here (lint, the three mypy passes, the unit tier at both GC stages, one MicroPython test file, a tests_scripts selection, the twin CI, npm, tests_hardware collect-only, the firmware size), whenever you need the verdict of a long test, twin, bench or board-console log or a saved GET /status errcount, whenever you run or triage a mutation session (scripts/_mutation_run.sh), and before you diagnose any failing run. It runs checks with one-line verdicts (scripts/_run_checks.sh), reads any log down to its deciding lines (scripts/_log_verdict.py), digests and diffs errcount saves (scripts/_errcount_digest.py), builds rerun selections (scripts/_failed_tests.py), and holds the known-symptom table and the rules that keep coming back. Bench work is bench-routines; setup and cleanup are tree-care.
 ---
 
 # Work routines
@@ -93,6 +93,25 @@ no `head` or other cut behind it.
 - `python3 scripts/_failed_tests.py RECORD` turns a pytest run record (a hardware runner's lands in
   `build/archive/<runner>/<UTC>/run_record.json`) into the `-k` that reruns its failed and errored tests;
   `--nodeids` lists them exactly. Never type a rerun selection by hand.
+
+## Mutation runs: `scripts/_mutation_run.sh`, `scripts/_mutation_report.py`
+
+- Commit `src/`, `tests/` and `scripts/` first (the workers check out `HEAD`), build the map once per head whose tests
+  changed (`.venv/bin/python scripts/_mutation_map.py`, about 20 min on 4 cores), then run one module in the
+  background under `timeout --signal=TERM 7000 scripts/_mutation_run.sh MODULE` and continue a stopped one with
+  `--resume`. Nothing else that binds port 53 or rewrites `build/generated_src` (lint.sh, typecheck.sh, test.sh) runs
+  beside it. Read `.venv/bin/python scripts/_mutation_report.py build/mutation/STEM` only, never the worker logs.
+- Triage each survivor in order (SPECIFICATION.md E.11): reproduce the gap by hand on a mutated copy, and only a real
+  one gets the smallest test in an existing file, checked to fail on the mutant and pass on the code; else prove it
+  equivalent and add a `scripts/mutation_allowlist.toml` entry, a class as one rule with its operand pinned by
+  `before`; a simpler equivalent form of the code is listed for the owner, unchanged. Before committing an entry,
+  match it against every session under `build/mutation/`: survivors only, never a killed mutant.
+- Equivalent everywhere in `src/`: identity against a type object or a small int. Strings, per site (SPECIFICATION.md
+  E.11): a literal is a qstr and a run-time string whose bytes match a qstr is that qstr (`py/objstr.c`'s
+  `qstr_find_strn()` at v1.29.0; join, concatenation, slicing, `.decode()`, `json.loads()` checked on the Unix port),
+  so identity against a literal is equivalent; between two run-time strings no qstr holds it is not.
+- A twin file that fails once under four workers and passes its rerun is recorded as flaky, not a kill; read the
+  report's flaky line.
 
 ## Before diagnosing a failure
 

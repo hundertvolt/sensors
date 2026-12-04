@@ -272,6 +272,6 @@ class NotificationService(SensorReaderConfig):
         return self._pause.read()  # the seconds left, after the measured time since the last read
 
     async def set_override_led(self, secs: int) -> bool:
-        self._pause.restart(min(max(secs, 0), _MAX_OVERRIDE_TIME))
+        self._pause.restart(min(secs, _MAX_OVERRIDE_TIME))  # restart() clamps a negative to 0
         self._auto_now()
         return True  # clamps, never refuses
