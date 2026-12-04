@@ -318,8 +318,12 @@ reference for how any of it runs (flags, wear gates, traps).
   `.claude/briefs/mutation-lanes-buildgen-report.md`. Harness gaps it found: a module with no function
   (`buildspec`, `signals`) maps to no test file, a test reading source text (`test_tunables_register.py`)
   is outside the map, and `_mutation_test.py`'s generator step has no timeout.
-  `asy_uart_comm` (2026-12-03): 1, `_drain()`'s quiet-line test `==` turned `<=`, which differs only
-  when `rx_overruns` wraps past `COUNTER_CAP` during one drain read and bytes still arrive after it.
+  UART lane (merged 2026-12-04; `asy_uart_comm` triaged by it and by this branch, both kept):
+  `asy_uart_driver` 11, `readline_until_complete`'s dropped-line saturation (9 mutants, differing only
+  once one dropped line passes about 2**30 bytes), `readinto_until_complete`'s `nbytes < 0` turned
+  `< 1` and `<= 0` (no caller passes a zero frame size), and `_arm_rx`'s reload `count=2`, equivalent on
+  silicon only if a busy DMA channel ignores a second trigger write (RP2040 datasheet section 2.5, open
+  until the datasheet is read). Listed in `.claude/briefs/mutation-lanes-uart-report.md`.
   Drivers lane (merged 2026-12-03): `asy_bmp3xx_driver` 3, the `<= 1250` hPa and `<= 85` degC bounds
   turned `<` (no integer reading under a test calibration lands on either) and the `trigger_s` default
   (overwritten at init, its pre-init phase timing-dependent); `asy_scd30_driver` 1, `s_ii // 6`, equal in

@@ -106,9 +106,10 @@ no `head` or other cut behind it.
   equivalent and add a `scripts/mutation_allowlist.toml` entry, a class as one rule with its operand pinned by
   `before`; a simpler equivalent form of the code is listed for the owner, unchanged. Before committing an entry,
   match it against every session under `build/mutation/`: survivors only, never a killed mutant.
-- Equivalent everywhere in `src/`: identity against a type object or a small int. Not equivalent: identity against a
-  string, since a parse on the device makes a new object where a test's literal is interned; a test of a string
-  compare builds its strings at run time (`bytes(...).decode()`; the test tree never uses `json.loads`).
+- Equivalent everywhere in `src/`: identity against a type object or a small int. Strings, per site (SPECIFICATION.md
+  E.11): a literal is a qstr and a run-time string whose bytes match a qstr is that qstr (`py/objstr.c`'s
+  `qstr_find_strn()` at v1.29.0; join, concatenation, slicing, `.decode()`, `json.loads()` checked on the Unix port),
+  so identity against a literal is equivalent; between two run-time strings no qstr holds it is not.
 - A twin file that fails once under four workers and passes its rerun is recorded as flaky, not a kill; read the
   report's flaky line.
 

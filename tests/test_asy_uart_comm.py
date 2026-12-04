@@ -3804,6 +3804,569 @@ def test_a_received_piece_its_destination_refuses_fails_the_transfer_as_a_size_m
     assert code("E", "UART_SIZE_MISMATCH") in errnums, errnums
 
 
+
+def _framed_bus(poll_ms: int = 2) -> UART:
+    # COBS over CRC16: a codec and a checksum that both add bytes, so every frame-size formula shows its terms.
+    DMA.reset_registry()
+    bus = UART(0, tx_pin=0, rx_pin=1, poll_wait_ms=poll_ms, poll_idle_ms=poll_ms, rxbuf=1024, rx_ring=1024, framing=FramingCOBS(128), crc=CRC16())
+    bus.poller = LinkPoller(bus._uart)  # type: ignore[arg-type, assignment]  # never a real select.poll()
+    return bus
+
+
+def test_the_receive_floors_and_buffers_count_header_payload_and_crc_once() -> None:
+    # 5 + 121 + 2 = 128 bytes before framing, 130 after: the rxbuf floor and the ACK scratch hold one framed frame, and
+    # at a 400 ms timeout the ring holds two of them, 260 bytes rounded up to 512 (256 would lose the last four).
+    comm = UARTComm(_framed_bus(), ROLE_INITIATOR, limits=transfer_limits(payload_size=121, timeout=400))
+    assert comm._uart is not None
+    assert comm._uart.framing.max_encoded(128) == 130
+    assert comm._min_rxbuf() == 130
+    assert comm._min_rx_ring() == 512
+    assert len(comm._ack) == 130
+
+
+def test_the_ring_floor_adds_the_header_to_the_payload_and_crc() -> None:
+    # 5 + 7 + 2 = 14 bytes, 16 framed; a 32 ms timeout admits 16 re-initiations: 17 frames are 272 bytes, a 512-byte ring.
+    comm = UARTComm(_framed_bus(), ROLE_INITIATOR, limits=transfer_limits(payload_size=7, timeout=32))
+    assert comm._min_rx_ring() == 512
+
+
+def test_the_ring_floor_counts_each_re_initiation_a_flush_hold_admits() -> None:
+    # At a 50 ms timeout one 2,129 ms flush hold admits 2129 // (4 x 50) = 10 re-initiations: eleven 13-byte frames are
+    # 143 bytes, a 256-byte ring.
+    assert _make_comm(timeout=50)._min_rx_ring() == 256
+
+
+def test_the_timeout_floor_is_two_polls_plus_the_idle_poll_plus_the_gc_pause() -> None:
+    # 2 x 3 + 3 + 21 = 30 ms: a timeout of 30 constructs, one of 29 is refused.
+    def comm(timeout: int) -> UARTComm:
+        DMA.reset_registry()
+        bus = UART(0, tx_pin=0, rx_pin=1, poll_wait_ms=3, poll_idle_ms=3, rxbuf=1024, rx_ring=1024)
+        bus.poller = LinkPoller(bus._uart)  # type: ignore[arg-type, assignment]
+        return UARTComm(bus, ROLE_INITIATOR, limits=transfer_limits(timeout=timeout))
+
+    assert comm(30)._init_errno == 0
+    assert comm(29)._init_errno == code("E", "UART_TIMEOUT_PARAM")
+
+
+def test_a_refused_payload_size_allocates_only_header_sized_buffers() -> None:
+    # The size cannot be trusted, so nothing is sized from it: the frame buffers stay five-byte ones and exist.
+    comm = _make_comm(payload_size=1 << 20)
+    assert comm._init_errno == code("E", "UART_PAYLOAD_SIZE")
+    tx, rx = comm._tx.get_buf(), comm._rx.get_buf()
+    assert tx is not None and rx is not None
+    assert (len(tx), len(rx), len(comm._ack)) == (5, 5, 5)
+
+
+def test_a_short_frame_leaves_the_tx_buffer_at_its_allocated_length() -> None:
+    comm = _make_comm()
+    buf = comm._tx.get_buf()
+    assert buf is not None
+    allocated = len(buf)
+    for size in (0, 1, PAYLOAD_SIZE - 1, PAYLOAD_SIZE):
+        assert comm._prepare_tx(1, _CMD_SET, 2, 2, b"\xcc" * size, size) is True
+        assert len(buf) == allocated, size
+
+
+def test_setup_drains_for_two_polls_plus_the_jitter_first() -> None:
+    # The boot drain's first probe waits 2 x 3 + 5 = 11 ms: a peer's frame in flight lands inside it.
+    comm = _make_comm(uart=_framed_bus(3))
+    seen: list[int | None] = []
+    original = comm._drain
+
+    async def recording_drain(device: UART, first_ms: int | None = None) -> int:
+        seen.append(first_ms)
+        return await original(device, first_ms)
+
+    comm._drain = recording_drain  # type: ignore[method-assign]
+    assert run(comm.setup()) is True
+    assert seen == [11], seen
+
+
+def test_setup_reports_a_drain_only_when_it_drained_something() -> None:
+    def drained_lines(stale: bytes) -> "list[tuple[object, ...]]":
+        comm = _make_comm()
+        comm.pr.set_level(4)
+        fake_of(comm._uart).feed_rx(stale)  # type: ignore[arg-type]
+        with record_prints(comm.pr) as rec:
+            assert run(comm.setup()) is True
+        return [line for line in rec.lines if "Drained" in line]
+
+    assert drained_lines(b"\x01\x02\x03") == [("UART", "Drained", 3, "stale bytes at setup")]
+    assert drained_lines(b"") == []
+
+
+def _even_cap_pair(cap_side: str, answer: bytes = b"", *, debug: int | None = None) -> Pair:
+    # A three-payload cap: a train at it is four chunks, an even count.
+    pair = _cap_pair(cap_side, answer, debug=debug)
+    (pair.responder if cap_side == "responder" else pair.initiator)._max_transfer_bytes = 3 * PAYLOAD_SIZE
+    return pair
+
+
+@_on_poll_rounds
+def test_a_train_at_a_cap_of_an_even_chunk_count_is_accepted() -> None:
+    payload = bytes(range(3 * PAYLOAD_SIZE))
+    sent, result = _set_with_listener(_even_cap_pair("responder"), 0x24, payload)
+    assert sent is True
+    assert copied_out(result.payload) == payload
+    pair = _even_cap_pair("initiator", payload)
+    assert copied_out(run(pair.with_listener(pair.initiator.uart_get(0x26)))) == payload
+
+
+@_on_poll_rounds
+def test_an_over_cap_refusal_logs_the_declared_size_and_the_cap() -> None:
+    # Four chunks declare 3 x 8 = 24 bytes against a 16-byte cap, in either direction.
+    pair = _cap_pair("responder", debug=ERROR_LEVEL)
+    with record_prints(pair.responder.pr) as rec:
+        _set_with_listener(pair, 0x23, bytes(2 * PAYLOAD_SIZE + 1))
+    assert "train declares 24 bytes, the cap is 16" in rec.text(), rec.text()
+    pair = _cap_pair("initiator", bytes(2 * PAYLOAD_SIZE + 1), debug=ERROR_LEVEL)
+    with record_prints(pair.initiator.pr) as rec:
+        run(pair.with_listener(pair.initiator.uart_get(0x25), listener_may_stall=True))
+    assert "answer declares 24 bytes, the cap is 16" in rec.text(), rec.text()
+
+
+@_on_poll_rounds
+def test_a_set_callback_size_past_the_largest_train_is_its_own_fault() -> None:
+    # 254 payloads is the largest train: one byte more is the callback's impossible size, 254 payloads themselves a
+    # size this two-chunk train cannot carry, logged with what it can.
+    def errno_for(want: int) -> "tuple[list[str], str]":
+        pair = run(build_pair(timeout=_SHORT_REPLY_TIMEOUT_MS, get_callback=echo_get(b""), set_callback=accept_set(want), debug=ERROR_LEVEL))
+        with record_prints(pair.responder.pr) as rec:
+            _set_with_listener(pair, 0x27, b"x")
+        return persisted(pair.responder), rec.text()
+
+    assert errno_for(254 * PAYLOAD_SIZE + 1)[0] == [_e("CALLBACK")]
+    errnos, text = errno_for(254 * PAYLOAD_SIZE)
+    assert errnos == [_e("UART_SIZE_MISMATCH")], errnos
+    assert f"expected {254 * PAYLOAD_SIZE} bytes, train can carry at most 8" in text, text
+
+
+@_on_poll_rounds
+def test_a_get_into_a_destination_of_exactly_the_answer_size_is_filled() -> None:
+    payload = bytes(range(3 * PAYLOAD_SIZE))
+    pair = run(build_pair(get_callback=echo_get(payload), set_callback=accept_set()))
+    dest = bytearray(len(payload))
+    assert run(pair.with_listener(pair.initiator.uart_get_into(1, dest))) == len(payload)
+    assert bytes(dest) == payload
+
+
+@_on_poll_rounds
+def test_a_streamed_get_expecting_nothing_pushes_no_byte_of_a_non_empty_answer() -> None:
+    pushed: list[int] = []
+
+    def push(chunk: int, buf: memoryview) -> bool:
+        pushed.append(len(buf))
+        return True
+
+    pair = run(build_pair(timeout=_SHORT_REPLY_TIMEOUT_MS, get_callback=echo_get(b"x"), set_callback=accept_set()))
+    assert run(pair.with_listener(pair.initiator.uart_get_stream(1, push, 0), listener_may_stall=True)) is None
+    assert pushed == []
+    assert persisted(pair.initiator) == [_e("UART_SIZE_MISMATCH")], persisted(pair.initiator)
+
+
+@_on_poll_rounds
+def test_a_resync_reports_drained_and_read_dropped_bytes_as_one_sum() -> None:
+    pair = run(build_pair(get_callback=echo_get(b""), set_callback=accept_set(), debug=ERROR_LEVEL))
+    pair.fake_a.feed_rx(b"xyz")
+    pair.driver_a.discarded_bytes += 1  # one byte a failed frame read dropped since setup
+
+    async def scenario() -> None:
+        async with pair.driver_a as device:
+            await pair.initiator._resync(device)
+
+    with record_prints(pair.initiator.pr) as rec:
+        run(scenario())
+    assert rec.lines == [("UART_A", "Resyncing the link, drained", 4, "bytes")], rec.lines
+
+
+@_on_poll_rounds
+def test_a_streamed_get_pushes_each_chunk_s_own_bytes() -> None:
+    answer = bytes(range(2 * PAYLOAD_SIZE + 3))
+    pushed: list[bytes] = []
+
+    def push(chunk: int, buf: memoryview) -> bool:
+        pushed.append(bytes(buf))
+        return True
+
+    pair = run(build_pair(get_callback=echo_get(answer), set_callback=accept_set()))
+    assert run(pair.with_listener(pair.initiator.uart_get_stream(1, push))) == len(answer)
+    assert pushed == [answer[0:PAYLOAD_SIZE], answer[PAYLOAD_SIZE : 2 * PAYLOAD_SIZE], answer[2 * PAYLOAD_SIZE :]], pushed
+
+
+@_on_poll_rounds
+def test_a_get_expecting_more_than_the_answer_carries_logs_what_it_can() -> None:
+    pair = run(build_pair(timeout=_SHORT_REPLY_TIMEOUT_MS, get_callback=echo_get(b"x"), set_callback=accept_set(), debug=ERROR_LEVEL))
+    with record_prints(pair.initiator.pr) as rec:
+        assert run(pair.with_listener(pair.initiator.uart_get(1, 3 * PAYLOAD_SIZE), listener_may_stall=True)) is None
+    assert persisted(pair.initiator) == [_e("UART_SIZE_MISMATCH")], persisted(pair.initiator)
+    assert f"expected {3 * PAYLOAD_SIZE} bytes, the train can carry at most {PAYLOAD_SIZE}" in rec.text(), rec.text()
+
+
+class _WrappingOverrunDevice:
+    # The overrun counter wraps from its cap to 0 inside the first read, then two bytes arrive.
+    def __init__(self) -> None:
+        self.rx_overruns = COUNTER_CAP
+        self.reads = 0
+
+    async def readinto(self, buf: bytearray, nbytes: int, timeout_ms: int = -1) -> int | None:
+        self.reads += 1
+        if self.reads == 1:
+            self.rx_overruns = 0
+            return None
+        return 2 if self.reads == 2 else None
+
+
+def test_a_drain_keeps_reading_after_an_overrun_that_wrapped_the_counter() -> None:
+    device = _WrappingOverrunDevice()
+    assert run(_make_comm()._drain(device)) == 2  # type: ignore[arg-type]  # the two members _drain() reads
+    assert device.reads == 3
+
+
+@_on_poll_rounds
+def test_command_id_zero_is_a_valid_command_in_both_directions() -> None:
+    # Each call may stall its listener: a refused id never sends the frame that would end it.
+    pair = run(build_pair(get_callback=echo_get(b"hi"), set_callback=accept_set()))
+    assert run(pair.with_listener(pair.initiator.uart_set(0, b"ab"), listener_may_stall=True)) is True
+    assert copied_out(run(pair.with_listener(pair.initiator.uart_get(0), listener_may_stall=True))) == b"hi"
+    assert persisted(pair.initiator) == [], persisted(pair.initiator)
+
+
+def test_a_size_of_minus_one_is_refused_rather_than_read_as_any_size() -> None:
+    pair = run(build_pair(get_callback=echo_get(b""), set_callback=accept_set()))
+    assert run(pair.initiator.uart_get(1, -1)) is None
+    assert run(pair.initiator.uart_set_into(1, b"ab", -1)) is False
+    assert persisted(pair.initiator) == [_e("BAD_ARG")], persisted(pair.initiator)
+
+
+def test_a_codec_one_byte_below_a_frame_whose_header_and_crc_share_bits_is_refused() -> None:
+    # 5 + 9 + 2 = 16 bytes: the boundary at a payload where the sum is not the header's bits merged in.
+    frame = 5 + 9 + CRC16().length()
+    for size, expected in ((frame - 1, code("E", "UART_CODEC_SIZE")), (frame, 0)):
+        bus = UART(0, tx_pin=0, rx_pin=1, poll_wait_ms=POLL_WAIT_MS, poll_idle_ms=POLL_WAIT_MS, rxbuf=1024, crc=CRC16(), framing=FramingCOBS(size))
+        bus.poller = LinkPoller(bus._uart)  # type: ignore[arg-type, assignment]  # never a real select.poll()
+        assert UARTComm(bus, ROLE_INITIATOR, limits=transfer_limits(payload_size=9))._init_errno == expected, size
+
+
+def test_a_chunk_repeating_an_earlier_index_is_invalid_even_with_the_expected_uid() -> None:
+    comm = _make_comm()
+    assert comm._validate(build_frame(uid=2, chunks=3, cur=1), _CMD_SET, 2, 3, 2) == code("E", "UART_FRAME_INVALID")
+
+
+def test_a_chunk_with_an_earlier_uid_is_invalid_even_at_the_expected_index() -> None:
+    comm = _make_comm()
+    assert comm._validate(build_frame(uid=1, chunks=3, cur=2, size=PAYLOAD_SIZE), _CMD_SET, 2, 3, 2) == code("E", "UART_FRAME_INVALID")
+
+
+@_on_poll_rounds
+def test_a_train_interrupted_by_an_ack_persists_the_wrong_kind() -> None:
+    # The fault names what _validate() found, not a generic invalid frame.
+    pair = run(build_pair(timeout=_SHORT_REPLY_TIMEOUT_MS, get_callback=echo_get(b""), set_callback=accept_set()))
+    bus = pair.responder._uart
+    assert bus is not None
+
+    async def scenario() -> ListenResult:
+        for frame in (build_frame(uid=0, chunks=3, cur=1), build_frame(uid=1, cmd=_CMD_ACK, size=0, chunks=1, cur=1)):
+            encoded = await bus.framing.encode_into(frame, len(frame))
+            assert encoded is not None
+            pair.fake_b.feed_rx(bytes(encoded))
+        return await pair.responder.uart_listen()
+
+    assert run(scenario()).cmd_id is None
+    assert persisted(pair.responder) == [_e("UART_WRONG_KIND")], persisted(pair.responder)
+
+
+def test_the_padding_scratch_is_exactly_one_payload() -> None:
+    assert len(_make_comm()._zero) == PAYLOAD_SIZE
+    assert len(_make_comm(payload_size=7)._zero) == 7  # 12 - 5, where 12 ^ 5 would be 9
+    assert len(_make_comm()._cmd_buf) == 1  # the command id is one byte
+
+
+@_on_poll_rounds
+def test_a_wrong_length_frame_adds_exactly_its_decoded_bytes_to_the_discard_count() -> None:
+    # The driver drops nothing itself here: the five bytes the codec decoded are the whole count.
+    bus = UART(0, tx_pin=0, rx_pin=1, poll_wait_ms=POLL_WAIT_MS, poll_idle_ms=POLL_WAIT_MS, rxbuf=1024, framing=FramingCOBS(64))
+    bus.poller = LinkPoller(bus._uart)  # type: ignore[arg-type, assignment]  # never a real select.poll()
+    fake_of(bus).rx_rate = float("inf")
+    comm = UARTComm(bus, ROLE_INITIATOR, limits=transfer_limits())
+    assert run(comm.setup()) is True
+
+    async def scenario() -> int:
+        short = bytearray(b"\x01\x02\x03\x04\x05")
+        encoded = await FramingCOBS(64).encode_into(short, len(short))
+        assert encoded is not None
+        async with bus as device:
+            fake_of(bus).feed_rx(bytes(encoded))
+            assert await comm._read_frame(device, TIMEOUT_MS) is False
+        return comm._take_discarded()
+
+    assert run(scenario()) == 5
+    assert bus.discarded_bytes == 0
+
+
+def _bus(**kw: int) -> UART:
+    bus = UART(0, tx_pin=0, rx_pin=1, **kw)  # type: ignore[arg-type]  # the driver's own int keywords
+    bus.poller = LinkPoller(bus._uart)  # type: ignore[arg-type, assignment]  # never a real select.poll()
+    return bus
+
+
+def test_the_rxbuf_floor_counts_one_poll_interval_of_bytes_per_second_over_1000() -> None:
+    # At 460,800 baud and a 5 ms poll, (46,080 x 10) // 1000 = 460 bytes arrive per poll interval plus jitter.
+    comm = _make_comm(uart=_bus(baudrate=460800, poll_wait_ms=5, poll_idle_ms=5, rxbuf=1024, rx_ring=1024))
+    assert comm._min_rxbuf() == 460
+
+
+def test_an_rxbuf_of_exactly_the_floor_is_accepted() -> None:
+    floor = _make_comm()._min_rxbuf()
+    for rxbuf, expected in ((floor, 0), (floor - 1, code("E", "UART_RXBUF"))):
+        comm = _make_comm(uart=_bus(poll_wait_ms=POLL_WAIT_MS, poll_idle_ms=POLL_WAIT_MS, rxbuf=rxbuf, rx_ring=1024))
+        assert comm._init_errno == expected, rxbuf
+
+
+def test_a_bad_timeout_is_reported_ahead_of_a_bad_poll_rate() -> None:
+    # The timeout's own range is checked first: a negative one names itself, a positive one too short defers to the poll rate.
+    for timeout, expected in ((-5, "UART_TIMEOUT_PARAM"), (0, "UART_TIMEOUT_PARAM"), (1, "UART_POLL_RATE")):
+        comm = _make_comm(timeout=timeout, uart=_bus(poll_wait_ms=_const("_POLL_WAIT_MAX_MS") + 1, poll_idle_ms=POLL_WAIT_MS, rxbuf=1024, rx_ring=1024))
+        assert comm._init_errno == code("E", expected), timeout
+
+
+@_on_poll_rounds
+def test_a_streamed_set_may_short_fill_its_final_chunk() -> None:
+    def pull(chunk: int, buf: memoryview) -> int:
+        buf[:] = bytes(len(buf))
+        return len(buf) if chunk == 2 else 2
+
+    pair = run(build_pair(get_callback=echo_get(b""), set_callback=accept_set()))
+    sent, result = _stream_with_listener(pair, PAYLOAD_SIZE + 3, pull)
+    assert sent is True
+    assert copied_out(result.payload) == bytes(PAYLOAD_SIZE + 2)
+
+
+@_on_poll_rounds
+def test_a_pull_callback_returning_minus_one_is_a_callback_fault() -> None:
+    def pull(chunk: int, buf: memoryview) -> int:
+        return -1
+
+    pair = run(build_pair(timeout=_SHORT_REPLY_TIMEOUT_MS, get_callback=echo_get(b""), set_callback=accept_set()))
+    assert run(pair.with_listener(pair.initiator.uart_set_stream(0x50, 2 * PAYLOAD_SIZE, pull), listener_may_stall=True)) is False
+    assert persisted(pair.initiator) == [_e("CALLBACK")], persisted(pair.initiator)
+
+
+@_on_poll_rounds
+def test_a_get_answered_with_no_payload_delivers_no_bytes() -> None:
+    pair = run(build_pair(get_callback=echo_get(None), set_callback=accept_set()))
+    assert copied_out(run(pair.with_listener(pair.initiator.uart_get(1)))) == b""
+
+
+def test_a_construction_with_an_unknown_role_exposes_no_task() -> None:
+    assert _make_comm(role="zzz").get_task_starters() == []
+
+
+@_on_poll_rounds
+def test_a_push_callback_answering_one_rather_than_true_rejects_the_chunk() -> None:
+    def push(chunk: int, buf: memoryview) -> bool:
+        return 1  # type: ignore[return-value]  # an int equal to True, never True itself
+
+    pair = run(build_pair(timeout=_SHORT_REPLY_TIMEOUT_MS, get_callback=echo_get(b"abc"), set_callback=accept_set()))
+    assert run(pair.with_listener(pair.initiator.uart_get_stream(1, push), listener_may_stall=True)) is None
+    assert persisted(pair.initiator) == [_e("CALLBACK")], persisted(pair.initiator)
+
+
+def test_a_streamed_set_needs_a_total_size() -> None:
+    def pull(chunk: int, buf: memoryview) -> int:
+        return len(buf)
+
+    pair = run(build_pair(get_callback=echo_get(b""), set_callback=accept_set()))
+    assert run(pair.initiator.uart_set_stream(1, None, pull)) is False  # type: ignore[arg-type]  # the refused input
+    assert persisted(pair.initiator) == [_e("BAD_ARG")], persisted(pair.initiator)
+
+
+def test_a_missing_frame_buffer_fails_the_readiness_check_whatever_the_scratch_buffers() -> None:
+    comm = _make_comm()
+    comm._tx = RegionBuffer(-1)  # a failed allocation, which is what hands its owner None
+    assert comm._buffers_ready(PAYLOAD_SIZE) is False
+
+
+@_on_poll_rounds
+def test_a_pull_callback_claiming_more_than_its_region_is_a_callback_fault() -> None:
+    def pull(chunk: int, buf: memoryview) -> int:
+        return len(buf) + 1
+
+    pair = run(build_pair(timeout=_SHORT_REPLY_TIMEOUT_MS, get_callback=echo_get(b""), set_callback=accept_set()))
+    assert run(pair.with_listener(pair.initiator.uart_set_stream(0x50, 2 * PAYLOAD_SIZE, pull), listener_may_stall=True)) is False
+    assert persisted(pair.initiator) == [_e("CALLBACK")], persisted(pair.initiator)
+
+
+def test_a_short_frame_zeroes_its_whole_padding_at_a_payload_of_seven() -> None:
+    comm = _make_comm(payload_size=7)
+    buf = comm._tx.get_buf()
+    assert buf is not None
+    buf[5:12] = b"\xff" * 7  # a previous frame's payload
+    room = len(buf)
+    assert comm._prepare_tx(0, _CMD_SET, 2, 2, b"a", 1) is True
+    assert bytes(buf[5:12]) == b"a" + bytes(6)
+    assert len(buf) == room  # a mis-sized padding slice resizes the bytearray rather than raising
+
+
+def test_a_refused_timeout_backs_off_from_a_one_millisecond_base() -> None:
+    for timeout in (-5, 0):
+        comm = _make_comm(timeout=timeout)
+        assert comm._init_errno == code("E", "UART_TIMEOUT_PARAM"), timeout
+        assert comm._backoff_max_ms == _const("_BACKOFF_MAX_MULT"), timeout
+        assert comm._backoff_initial_ms == 1, timeout  # never a zero-delay retry
+
+
+def test_an_initiator_calling_uart_listen_is_refused_by_role() -> None:
+    pair = run(build_pair(get_callback=echo_get(b""), set_callback=accept_set()))
+    assert run(pair.initiator.uart_listen()).cmd is None
+    assert persisted(pair.initiator) == [_e("UART_ROLE_REFUSED")], persisted(pair.initiator)
+
+
+def _answering(pair: Pair, answer: "Callable[[UART, int], Coroutine[object, object, bool]]") -> None:
+    async def send_train(
+        device: UART, cmd_id: int, payload: "bytes | bytearray | memoryview | PieceBuffer | None", total: int, pull: "_PullCallback | None",
+    ) -> bool:
+        return await answer(device, cmd_id)
+
+    pair.responder._send_train = send_train  # type: ignore[method-assign]
+
+
+@_on_poll_rounds
+def test_a_peer_answering_a_lower_numbered_question_is_refused() -> None:
+    pair = Pair(timeout=_SHORT_REPLY_TIMEOUT_MS, get_callback=echo_get(b"ab"), set_callback=accept_set())
+    assert run(pair.setup()) is True
+    real_send_train = pair.responder._send_train
+    _answering(pair, lambda device, cmd_id: real_send_train(device, cmd_id - 1, b"ab", 2, None))
+    assert run(pair.with_listener(pair.initiator.uart_get(0x40))) is None
+    assert persisted(pair.initiator) == [_e("UART_GET_ID_MISMATCH")], persisted(pair.initiator)
+
+
+@_on_poll_rounds
+def test_an_ack_answering_a_get_persists_the_wrong_kind() -> None:
+    pair = Pair(timeout=_SHORT_REPLY_TIMEOUT_MS, get_callback=echo_get(b"ab"), set_callback=accept_set())
+    assert run(pair.setup()) is True
+    _answering(pair, lambda device, cmd_id: pair.responder._send_ack(device, 0))
+    assert run(pair.with_listener(pair.initiator.uart_get(0x40))) is None
+    assert persisted(pair.initiator) == [_e("UART_WRONG_KIND")], persisted(pair.initiator)
+
+
+@_on_poll_rounds
+def test_a_resync_resets_the_framing_codec() -> None:
+    comm = _make_comm(uart=_framed_bus())
+    assert run(comm.setup()) is True
+    bus = comm._uart
+    assert bus is not None
+    calls: list[int] = []
+    real = bus.resync_framing
+
+    def counting() -> None:
+        calls.append(1)
+        real()
+
+    bus.resync_framing = counting  # type: ignore[method-assign]
+
+    async def scenario() -> None:
+        async with bus as device:
+            await comm._resync(device)
+
+    run(scenario())
+    assert calls == [1]
+
+
+@_on_poll_rounds
+def test_a_streamed_set_holds_the_busy_flag_while_it_pulls() -> None:
+    pair = run(build_pair(get_callback=echo_get(b""), set_callback=accept_set()))
+    busy: list[bool] = []
+
+    def pull(chunk: int, buf: memoryview) -> int:
+        busy.append(pair.initiator._busy)
+        return len(buf)
+
+    sent, _ = _stream_with_listener(pair, 2, pull)
+    assert sent is True
+    assert busy == [True]
+
+
+@_on_poll_rounds
+def test_set_into_sends_from_a_read_only_memoryview() -> None:
+    # A source is only read: the writability check that refuses a read-only destination never applies to it.
+    pair = run(build_pair(get_callback=echo_get(b""), set_callback=accept_set()))
+    assert run(pair.with_listener(pair.initiator.uart_set_into(0x33, memoryview(b"ab")), listener_may_stall=True)) is True
+    assert persisted(pair.initiator) == [], persisted(pair.initiator)
+
+
+
+@_on_poll_rounds
+def test_a_streamed_get_stops_before_pushing_the_chunk_that_overshoots() -> None:
+    # Two payloads answered against an expected one: the second chunk would carry the total to 16, past 8.
+    pushed: list[int] = []
+
+    def push(chunk: int, buf: memoryview) -> bool:
+        pushed.append(len(buf))
+        return True
+
+    pair = run(build_pair(timeout=_SHORT_REPLY_TIMEOUT_MS, get_callback=echo_get(bytes(2 * PAYLOAD_SIZE)), set_callback=accept_set()))
+    assert run(pair.with_listener(pair.initiator.uart_get_stream(1, push, PAYLOAD_SIZE), listener_may_stall=True)) is None
+    assert pushed == [PAYLOAD_SIZE], pushed
+    assert persisted(pair.initiator) == [_e("UART_SIZE_MISMATCH")], persisted(pair.initiator)
+
+
+def test_a_hold_off_with_one_millisecond_left_still_waits_it() -> None:
+    comm = _make_comm()
+    assert _gate_sleeps(comm, Ticks30Time(1000), comm._resync_window_ms() - 1) == ([1], False)
+
+
+def test_the_timeout_ceiling_is_an_integer() -> None:
+    # rp2's float is single precision: a float ceiling of 89,478,485.33 rounds to 89,478,488 and admits three timeouts past it.
+    assert isinstance(_make_comm()._max_timeout(), int)
+
+
+def test_a_ring_floor_of_exactly_a_power_of_two_is_that_power() -> None:
+    # 5 + 7 + 2 = 14 bytes, 16 framed; a 34 ms timeout admits 15 re-initiations: 16 frames are exactly 256 bytes.
+    assert UARTComm(_framed_bus(), ROLE_INITIATOR, limits=transfer_limits(payload_size=7, timeout=34))._min_rx_ring() == 256
+
+
+def test_the_ring_floor_counts_whole_re_initiations_and_one_frame() -> None:
+    # 5 + 1 + 2 = 8 bytes, 10 framed; 2129 // 180 = 11 re-initiations at 45 ms: 12 frames are 120 bytes, a 128-byte ring.
+    assert UARTComm(_framed_bus(), ROLE_INITIATOR, limits=transfer_limits(payload_size=1, timeout=45))._min_rx_ring() == 128
+
+
+def test_the_rxbuf_floor_is_an_integer_count_of_whole_bytes() -> None:
+    # (46,080 x 13) // 1000 = 599 at 460,800 baud and an 8 ms poll; rp2's float would make a fractional floor.
+    floor = _make_comm(uart=_bus(baudrate=460800, poll_wait_ms=8, poll_idle_ms=8, rxbuf=1024, rx_ring=1024))._min_rxbuf()
+    assert floor == 599
+    assert isinstance(floor, int)
+
+
+@_on_poll_rounds
+def test_the_size_mismatch_logs_carry_three_chunk_trains_capacity() -> None:
+    # Two data chunks carry 16 bytes: both directions log that against an expected 24.
+    pair = run(build_pair(timeout=_SHORT_REPLY_TIMEOUT_MS, get_callback=echo_get(b""), set_callback=accept_set(3 * PAYLOAD_SIZE), debug=ERROR_LEVEL))
+    with record_prints(pair.responder.pr) as rec:
+        _set_with_listener(pair, 0x27, bytes(2 * PAYLOAD_SIZE))
+    assert f"expected {3 * PAYLOAD_SIZE} bytes, train can carry at most {2 * PAYLOAD_SIZE}" in rec.text(), rec.text()
+    pair = run(build_pair(timeout=_SHORT_REPLY_TIMEOUT_MS, get_callback=echo_get(bytes(2 * PAYLOAD_SIZE)), set_callback=accept_set(), debug=ERROR_LEVEL))
+    with record_prints(pair.initiator.pr) as rec:
+        run(pair.with_listener(pair.initiator.uart_get(1, 3 * PAYLOAD_SIZE), listener_may_stall=True))
+    assert f"expected {3 * PAYLOAD_SIZE} bytes, the train can carry at most {2 * PAYLOAD_SIZE}" in rec.text(), rec.text()
+
+
+@_on_poll_rounds
+def test_a_set_callback_size_of_minus_two_is_a_callback_fault() -> None:
+    # Only -1 means any size; another negative is a malformed answer, never a second spelling of it.
+    pair = run(build_pair(timeout=_SHORT_REPLY_TIMEOUT_MS, get_callback=echo_get(b""), set_callback=accept_set(-2)))
+    _set_with_listener(pair, 0x27, b"x")
+    assert persisted(pair.responder) == [_e("CALLBACK")], persisted(pair.responder)
+
+
+@_on_poll_rounds
+def test_command_ids_end_at_255_and_start_at_0() -> None:
+    pair = run(build_pair(get_callback=echo_get(b""), set_callback=accept_set()))
+    assert run(pair.with_listener(pair.initiator.uart_set(255, b"ab"), listener_may_stall=True)) is True
+    pair = run(build_pair(timeout=_SHORT_REPLY_TIMEOUT_MS, get_callback=echo_get(b""), set_callback=accept_set()))
+    assert run(pair.initiator.uart_set(-1, b"ab")) is False
+    assert persisted(pair.initiator) == [_e("BAD_ARG")], persisted(pair.initiator)
+
+
 if __name__ == "__main__":
     import microtest
 

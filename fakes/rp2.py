@@ -72,6 +72,7 @@ class DMA:
         self._ctrl = 0
         self._busy = False
         self._offset = 0  # bytes written since the write address was set, before the ring wrap
+        self._read_index = 0  # words an unpaced channel has read since its read address was set
 
     def __del__(self) -> None:
         # rp2.DMA's finaliser is close() (rp2_dma.c:673): a soft reset aborts and frees every channel. A
@@ -123,21 +124,23 @@ class DMA:
 
     def _run_unpaced(self) -> None:
         # An unpaced channel completes at once. Modelled only as a reload channel: word reads from a
-        # buffer into another channel's AL1_TRANS_COUNT_TRIG, the one write such a ring needs.
-        index = 0
+        # buffer into another channel's AL1_TRANS_COUNT_TRIG, the one write such a ring needs. Its read and
+        # write addresses carry on across triggers as the paced channel's write address does, so an incrementing one drifts.
         source = self._read
         if isinstance(source, int):
             raise NotImplementedError("an unpaced read from a register address is not modelled")
         while self._busy:
-            value = source[index]
-            target = self._write - _AL1_TRANS_COUNT_TRIG - _CHANNEL_BASE if isinstance(self._write, int) else -1
+            value = source[self._read_index]
+            target = self._write + self._offset - _AL1_TRANS_COUNT_TRIG - _CHANNEL_BASE if isinstance(self._write, int) else -1
             chained = DMA._registry.get(target // 0x40) if target >= 0 and target % 0x40 == 0 else None
             if chained is None:
                 raise NotImplementedError("an unpaced transfer other than a count reload is not modelled")
             chained._reload = value
             chained._trigger()
             if _field(self._ctrl, "inc_read"):
-                index += 1
+                self._read_index += 1
+            if _field(self._ctrl, "inc_write"):
+                self._offset += 4
             self._complete_one()
 
     def _source(self) -> "machine.UART | None":
@@ -186,6 +189,7 @@ class DMA:
         self._check_open()
         if read is not None:
             self._read = read
+            self._read_index = 0
         if write is not None:
             self._write = write
             self._offset = 0

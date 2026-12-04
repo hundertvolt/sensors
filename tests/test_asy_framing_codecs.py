@@ -127,6 +127,28 @@ def test_cobs_overhead_matches_the_documented_bound() -> None:
         assert len(encoded(codec, payload)) <= codec.max_encoded(size), f"size {size} exceeded its own bound"
 
 
+def test_cobs_overhead_is_one_code_byte_per_254_plus_one_plus_the_delimiter() -> None:
+    # The exact figures, not only the bound: the decode-input limit and the scratch size are computed from them.
+    codec = FramingCOBS(600)
+    got = [codec.overhead(size) for size in (0, 1, 253, 254, 507, 508, 600)]
+    assert got == [2, 2, 2, 3, 3, 4, 4]
+    assert codec.max_encoded(262) == 265
+
+
+def test_an_even_encoded_bound_refuses_the_decode_input_one_past_it() -> None:
+    # max_encoded(52) is 54, so the longest decode input (no delimiter) is 53 bytes and a 54-byte one is refused.
+    codec = FramingCOBS(52)
+    assert run(codec.decode_from(bytearray(b"\x01" * 53), 53)) is not None
+    assert run(codec.decode_from(bytearray(b"\x01" * 54), 54)) is None
+
+
+def test_a_one_byte_frame_bound_is_the_smallest_ready_codec() -> None:
+    codec = FramingCOBS(1)
+    assert codec.ready() is True
+    assert encoded(codec, b"\x00") == b"\x01\x01\x00"
+    assert decoded(codec, b"\x01\x01") == b"\x00"
+
+
 def test_cobs_never_emits_the_delimiter_over_a_fuzz_sweep() -> None:
     # A deterministic sweep, not unseeded randomness: a linear-congruential walk over
     # buffers of every length up to the maximum frame.
