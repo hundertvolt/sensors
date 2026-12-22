@@ -225,7 +225,6 @@ class SCD30_Reader(SensorReaderConfig):
         self._frc_rate: float = _VAL_FRC_RATE[0][2]
         self._frc_window_s: int = _VAL_FRC_WINDOW[0][2]
         self._frc_cfg_ok = True
-        self._frc_measuring = False
         self._frc_count = 0
         self._frc_idle_ticks = 0
         self._frc_verdict = 0  # the last closed window's code since the count reached its target; 0 none yet
@@ -294,7 +293,6 @@ class SCD30_Reader(SensorReaderConfig):
                 self._frc_reset()
             elif key == "AmbPres":  # 0x0010 (re)starts continuous measurement
                 self._frc_reset()
-                self._frc_measuring = True
         if has_cont_meas:
             # ContMeas is a command, not a stored value: True keeps the chip running (nothing to send),
             # False stops it - after the writes, so an AmbPres in the same body cannot restart it.
@@ -392,7 +390,6 @@ class SCD30_Reader(SensorReaderConfig):
     def _frc_not_measuring(self) -> None:
         # The sample's own TS with no values and state 0, stored with no await: a stopped sensor publishes nothing
         # stale (owner, 2026-11-04: "For the stopped sensor, option c, the clean solution").
-        self._frc_measuring = False
         self._datastruct = SCD30(None, None, None, None, None, _FRC_NOT_MEASURING, None, getattr(self._datastruct, "TS", None))
 
     def _frc_reset(self) -> None:
@@ -412,7 +409,6 @@ class SCD30_Reader(SensorReaderConfig):
         if self._frc_idle_ticks > 3 * interval:  # more than 1.5 intervals since the last one: a missed measurement
             self._frc_reset()
         self._frc_idle_ticks = 0
-        self._frc_measuring = True
         target = max(math.ceil(_FRC_SETTLE_S / interval), _FRC_MIN_INTERVALS)
         if self._frc_count < target:
             self._frc_count += 1

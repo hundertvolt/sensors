@@ -2178,13 +2178,12 @@ def test_frc_readiness_restarts_on_a_gap_an_interval_change_a_pressure_write_and
         assert run(reader._set_dict_cfg(body, reader.get_cfg_schema())) == dict.fromkeys(body, "Valid")
         assert reader._frc_count == 0, body
     assert reader._frc_interval_s == 4
-    assert reader._frc_measuring is True
+    assert run(_frc_feed(reader, [(800.0, 21.0)]))[-1][0] == 1  # after the pressure write the next sample settles anew
     before = run(reader.get_data())
     _queue_snapshot(i2c)
     assert run(reader._set_dict_cfg({"ContMeas": False}, reader.get_cfg_schema())) == {"ContMeas": "Valid"}
     after = run(reader.get_data())
     assert tuple(after) == (None, None, None, None, None, 0, None, before.TS)  # a stopped sensor publishes no values
-    assert reader._frc_measuring is False
 
 
 def test_two_intervals_without_data_publish_not_measuring_with_no_values_until_the_next_measurement() -> None:
