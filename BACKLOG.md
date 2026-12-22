@@ -305,18 +305,8 @@ reference for how any of it runs (flags, wear gates, traps).
     64-bit host but refuses every client above 2**30 on rp2, where such an int is boxed.
   - `asy_ntp_client` 2: the DNSFallback bounds -1 and 48 are equal in the firmware, but buildgen copies
     them into the website's length hint, which no `src/` test sees.
-  - `asy_wifi_service` 57, triaged only through the secrets filter. 37 on hidden lines (line: operator):
-    66 NumberReplacer; 77 NumberReplacer; 290 Eq_GtE, Eq_Is; 345 Eq_Is, Eq_LtE; 357 NotEq_Gt,
-    NotEq_IsNot, NotEq_Lt, OrWithAnd x2; 359 FalseWithTrue; 412 Eq_Is; 468 Eq_Is; 469 NotEq_Gt,
-    NotEq_IsNot, NotEq_Lt; 508 Eq_Is; 559 Gt_NotEq; 611 Eq_Is, Eq_LtE; 672 Eq_GtE, Eq_Is; 675
-    Sub_RShift, Lt_IsNot, Lt_NotEq; 711 Eq_GtE, Eq_Is; 720 Eq_GtE, Eq_Is; 764 NotEq_IsNot, NotEq_Lt;
-    821 Eq_Is; 948 Eq_Is; 962 Eq_Is, NotEq_IsNot, NotEq_Lt. 20 whose proof needs a hidden line: 111
-    `_radio_value_ok` (4), 129 and 130 `schema[-1]`, 227 the `max_module_error` default, 341 (3), 375
-    and 656 `is not`, 414, 531, 589, 731 and 754 against the phase constants, 763 `retry_due = True`,
-    797 `mode >= network.AP_IF`. One more, 853 `restart(1)`, is proven equivalent but shares its line
-    text with two killed sites, so no exact entry exists.
-  - `buildgen/validate.py` 10: module-level mutants on hidden lines (Sub_Add, Sub_BitOr, Sub_BitXor,
-    Sub_FloorDiv, Sub_Mul, Sub_Pow, Pow_LShift, NumberReplacer x3).
+  - `asy_wifi_service` 1: 853 `restart(1)`, proven equivalent, but it shares its line text with two
+    killed sites, so no exact entry exists.
   - `asy_uart_driver` 10: `readline_until_complete`'s dropped-line saturation (8 mutants, differing
     only once one dropped line passes about 2**30 bytes) and `readinto_until_complete`'s `nbytes < 0`
     turned `< 1` and `<= 0` (no caller passes a zero frame size).

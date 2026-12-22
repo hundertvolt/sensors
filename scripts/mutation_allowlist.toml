@@ -9075,6 +9075,393 @@ original = "if len(ifcfg) == _IFCONFIG_FIELDS:"
 mutated = "if len(ifcfg) is _IFCONFIG_FIELDS:"
 reason = "small ints compare by identity in MicroPython"
 
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._attempt_sta_connect"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if ssid == \"\":  # No SSID: nothing to attempt, so no failure streak - straight back to the hotspot."
+mutated = "if ssid <= \"\":  # No SSID: nothing to attempt, so no failure streak - straight back to the hotspot."
+before = "if ssid"
+reason = "no str sorts below the empty one"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._run_silent_mode"
+operator = "core/ReplaceComparisonOperator_Eq_LtE"
+original = "if self._conn_phase == _PHASE_STA_ESTABLISHED:  # a link ends the period: a later loss takes the 60 s retry"
+mutated = "if self._conn_phase <= _PHASE_STA_ESTABLISHED:  # a link ends the period: a later loss takes the 60 s retry"
+before = "if self._conn_phase"
+reason = "the pass begins SILENT (4) and its attempt leaves SILENT, HOTSPOT (2) or ESTABLISHED (1), never SEEKING (0)"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._get_hotspot_stations"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "return None if len(stations) == _STATIONS_UNSET else stations"
+mutated = "return None if len(stations) >= _STATIONS_UNSET else stations"
+before = "return None if len(stations)"
+reason = "the binding's station buffer has 32 entries, so the list is never longer"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._connect_loop"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "elif self._conn_phase == _PHASE_SILENT:"
+mutated = "elif self._conn_phase >= _PHASE_SILENT:"
+before = "elif self._conn_phase"
+reason = "_PHASE_SILENT is 4, the highest phase"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._hotspot_timeout_loop"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "if self._conn_phase == _PHASE_SILENT:"
+mutated = "if self._conn_phase >= _PHASE_SILENT:"
+before = "if self._conn_phase"
+reason = "_PHASE_SILENT is 4, the highest phase"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._run_led_pattern"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "if self._conn_phase == _PHASE_SILENT:"
+mutated = "if self._conn_phase >= _PHASE_SILENT:"
+before = "if self._conn_phase"
+reason = "_PHASE_SILENT is 4, the highest phase"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._switch_wlan_mode"
+operator = "core/ReplaceComparisonOperator_Eq_GtE"
+original = "self._ap_selected = mode == network.AP_IF"
+mutated = "self._ap_selected = mode >= network.AP_IF"
+before = "self._ap_selected = mode"
+reason = "the modes are STA_IF 0 and AP_IF 1"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "_radio_value_ok"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if type(value) is not str or value == field[5] or type(low) is not int or type(high) is not int or not low <= len(value) <= high:"
+mutated = "if type(value) is not str or value is field[5] or type(low) is not int or type(high) is not int or not low <= len(value) <= high:"
+before = "if type(value) is not str or value"
+reason = "a radio field's special is None or the literal \"\", and every empty str is that qstr"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._get_hotspot_stations"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "return None if len(stations) == _STATIONS_UNSET else stations"
+mutated = "return None if len(stations) is _STATIONS_UNSET else stations"
+before = "return None if len(stations)"
+reason = "both sides are small ints, which MicroPython compares by identity exactly as by value"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._attempt_sta_connect"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if ssid == \"\":  # No SSID: nothing to attempt, so no failure streak - straight back to the hotspot."
+mutated = "if ssid is \"\":  # No SSID: nothing to attempt, so no failure streak - straight back to the hotspot."
+before = "if ssid"
+reason = "the literal \"\" is a qstr, and every empty str is that qstr"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._connect_loop"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if self._conn_phase == _PHASE_HOTSPOT:"
+mutated = "if self._conn_phase is _PHASE_HOTSPOT:"
+before = "if self._conn_phase"
+reason = "both sides are small ints, which MicroPython compares by identity exactly as by value"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._connect_loop"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "elif self._conn_phase == _PHASE_SILENT:"
+mutated = "elif self._conn_phase is _PHASE_SILENT:"
+before = "elif self._conn_phase"
+reason = "both sides are small ints, which MicroPython compares by identity exactly as by value"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._handle_reconnect_trigger"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "leaving_hotspot = self._conn_phase == _PHASE_HOTSPOT"
+mutated = "leaving_hotspot = self._conn_phase is _PHASE_HOTSPOT"
+before = "leaving_hotspot = self._conn_phase"
+reason = "both sides are small ints, which MicroPython compares by identity exactly as by value"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._hotspot_timeout_loop"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if self._conn_phase == _PHASE_SILENT:"
+mutated = "if self._conn_phase is _PHASE_SILENT:"
+before = "if self._conn_phase"
+reason = "both sides are small ints, which MicroPython compares by identity exactly as by value"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._poll_sta_connect_status"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "elif status == network.STAT_WRONG_PASSWORD:"
+mutated = "elif status is network.STAT_WRONG_PASSWORD:"
+before = "elif status"
+reason = "both sides are small ints, which MicroPython compares by identity exactly as by value"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._recover_device"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "return await self._select_wifi_mode(network.AP_IF if self._conn_phase == _PHASE_HOTSPOT else network.STA_IF)"
+mutated = "return await self._select_wifi_mode(network.AP_IF if self._conn_phase is _PHASE_HOTSPOT else network.STA_IF)"
+before = "return await self._select_wifi_mode(network.AP_IF if self._conn_phase"
+reason = "both sides are small ints, which MicroPython compares by identity exactly as by value"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._reset_wlan_connect_state"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "self._reconn_wifi = (self._conn_phase == _PHASE_HOTSPOT) or self._wlan.isconnected() or bool(self._wlan.active())"
+mutated = "self._reconn_wifi = (self._conn_phase is _PHASE_HOTSPOT) or self._wlan.isconnected() or bool(self._wlan.active())"
+before = "self._reconn_wifi = (self._conn_phase"
+reason = "both sides are small ints, which MicroPython compares by identity exactly as by value"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._run_hotspot_mode"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "if status == network.STAT_GOT_IP:"
+mutated = "if status is network.STAT_GOT_IP:"
+before = "if status"
+reason = "both sides are small ints, which MicroPython compares by identity exactly as by value"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._update_wifi_snapshot"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "mode = \"AP\" if self._conn_phase == _PHASE_HOTSPOT else \"STA\""
+mutated = "mode = \"AP\" if self._conn_phase is _PHASE_HOTSPOT else \"STA\""
+before = "mode = \"AP\" if self._conn_phase"
+reason = "both sides are small ints, which MicroPython compares by identity exactly as by value"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService.is_hotspot_active"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "return self._conn_phase == _PHASE_HOTSPOT"
+mutated = "return self._conn_phase is _PHASE_HOTSPOT"
+before = "return self._conn_phase"
+reason = "both sides are small ints, which MicroPython compares by identity exactly as by value"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService.network_available_locked"
+operator = "core/ReplaceComparisonOperator_Eq_Is"
+original = "return (self._conn_phase != _PHASE_HOTSPOT) and (self._wlan_status_or_none() == network.STAT_GOT_IP)"
+mutated = "return (self._conn_phase != _PHASE_HOTSPOT) and (self._wlan_status_or_none() is network.STAT_GOT_IP)"
+before = "return (self._conn_phase != _PHASE_HOTSPOT) and (self._wlan_status_or_none()"
+reason = "both sides are small ints, which MicroPython compares by identity exactly as by value"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._attempt_sta_connect"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "if wifi_cfg is None or len(wifi_cfg) != _STA_CFG_FIELDS:"
+mutated = "if wifi_cfg is None or len(wifi_cfg) < _STA_CFG_FIELDS:"
+before = "if wifi_cfg is None or len(wifi_cfg)"
+reason = "ConfigManager's typed getters return one value per requested key or None, so the length is always the expected one"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._bring_up_hotspot_ap"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "if wifi_cfg is None or led_cfg is None or len(wifi_cfg) != _HOTSPOT_CFG_FIELDS:"
+mutated = "if wifi_cfg is None or led_cfg is None or len(wifi_cfg) < _HOTSPOT_CFG_FIELDS:"
+before = "if wifi_cfg is None or led_cfg is None or len(wifi_cfg)"
+reason = "ConfigManager's typed getters return one value per requested key or None, so the length is always the expected one"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._handle_reconnect_trigger"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "if not leaving_hotspot and (fresh or self._conn_phase != _PHASE_SILENT):"
+mutated = "if not leaving_hotspot and (fresh or self._conn_phase < _PHASE_SILENT):"
+before = "if not leaving_hotspot and (fresh or self._conn_phase"
+reason = "_PHASE_SILENT is 4, the highest phase"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._led_on"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "if self._led is not None and self._conn_phase != _PHASE_SILENT:"
+mutated = "if self._led is not None and self._conn_phase < _PHASE_SILENT:"
+before = "if self._led is not None and self._conn_phase"
+reason = "_PHASE_SILENT is 4, the highest phase"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._on_sta_disconnected"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "elif self._conn_phase != _PHASE_SILENT:  # silent: one attempt per period, never a streak"
+mutated = "elif self._conn_phase < _PHASE_SILENT:  # silent: one attempt per period, never a streak"
+before = "elif self._conn_phase"
+reason = "_PHASE_SILENT is 4, the highest phase"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._run_sta_mode"
+operator = "core/ReplaceComparisonOperator_NotEq_Lt"
+original = "if self._conn_phase != _PHASE_HOTSPOT:  # an empty SSID went straight to the hotspot: no result to judge"
+mutated = "if self._conn_phase < _PHASE_HOTSPOT:  # an empty SSID went straight to the hotspot: no result to judge"
+before = "if self._conn_phase"
+reason = "_run_sta_mode() starts SEEKING (0) or ESTABLISHED (1), and its attempt moves to HOTSPOT (2) alone"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._attempt_sta_connect"
+operator = "core/ReplaceComparisonOperator_NotEq_Gt"
+original = "if wifi_cfg is None or len(wifi_cfg) != _STA_CFG_FIELDS:"
+mutated = "if wifi_cfg is None or len(wifi_cfg) > _STA_CFG_FIELDS:"
+before = "if wifi_cfg is None or len(wifi_cfg)"
+reason = "ConfigManager's typed getters return one value per requested key or None, so the length is always the expected one"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._bring_up_hotspot_ap"
+operator = "core/ReplaceComparisonOperator_NotEq_Gt"
+original = "if wifi_cfg is None or led_cfg is None or len(wifi_cfg) != _HOTSPOT_CFG_FIELDS:"
+mutated = "if wifi_cfg is None or led_cfg is None or len(wifi_cfg) > _HOTSPOT_CFG_FIELDS:"
+before = "if wifi_cfg is None or led_cfg is None or len(wifi_cfg)"
+reason = "ConfigManager's typed getters return one value per requested key or None, so the length is always the expected one"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "_with_default"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if kind != \"str\" or not (low <= len(value) <= high) or not _radio_value_ok(schema[0], value):"
+mutated = "if kind is not \"str\" or not (low <= len(value) <= high) or not _radio_value_ok(schema[0], value):"
+before = "if kind"
+reason = "both sides are str literals, one qstr each"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._attempt_sta_connect"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if wifi_cfg is None or len(wifi_cfg) != _STA_CFG_FIELDS:"
+mutated = "if wifi_cfg is None or len(wifi_cfg) is not _STA_CFG_FIELDS:"
+before = "if wifi_cfg is None or len(wifi_cfg)"
+reason = "ConfigManager's typed getters return one value per requested key or None, so the length is always the expected one"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._bring_up_hotspot_ap"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if wifi_cfg is None or led_cfg is None or len(wifi_cfg) != _HOTSPOT_CFG_FIELDS:"
+mutated = "if wifi_cfg is None or led_cfg is None or len(wifi_cfg) is not _HOTSPOT_CFG_FIELDS:"
+before = "if wifi_cfg is None or led_cfg is None or len(wifi_cfg)"
+reason = "ConfigManager's typed getters return one value per requested key or None, so the length is always the expected one"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._cfg_overlay"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if used != value:"
+mutated = "if used is not value:"
+before = "if used"
+reason = "_value_in_use() returns the value object itself or, for a refused one, the default, which passes the check and so differs"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._handle_reconnect_trigger"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if not leaving_hotspot and (fresh or self._conn_phase != _PHASE_SILENT):"
+mutated = "if not leaving_hotspot and (fresh or self._conn_phase is not _PHASE_SILENT):"
+before = "if not leaving_hotspot and (fresh or self._conn_phase"
+reason = "both sides are small ints, which MicroPython compares by identity exactly as by value"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._radio_values"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if used != value:"
+mutated = "if used is not value:"
+before = "if used"
+reason = "_value_in_use() returns the value object itself or, for a refused one, the default, which passes the check and so differs"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._run_sta_mode"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "if self._conn_phase != _PHASE_HOTSPOT:  # an empty SSID went straight to the hotspot: no result to judge"
+mutated = "if self._conn_phase is not _PHASE_HOTSPOT:  # an empty SSID went straight to the hotspot: no result to judge"
+before = "if self._conn_phase"
+reason = "both sides are small ints, which MicroPython compares by identity exactly as by value"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService.network_available_locked"
+operator = "core/ReplaceComparisonOperator_NotEq_IsNot"
+original = "return (self._conn_phase != _PHASE_HOTSPOT) and (self._wlan_status_or_none() == network.STAT_GOT_IP)"
+mutated = "return (self._conn_phase is not _PHASE_HOTSPOT) and (self._wlan_status_or_none() == network.STAT_GOT_IP)"
+before = "return (self._conn_phase"
+reason = "both sides are small ints, which MicroPython compares by identity exactly as by value"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "WifiService._manage_hotspot_stations"
+operator = "core/ReplaceComparisonOperator_Gt_NotEq"
+original = "if len(stations) > 0:  # at least one client connected"
+mutated = "if len(stations) != 0:  # at least one client connected"
+before = "if len(stations)"
+reason = "a length is never negative"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "_radio_value_ok"
+operator = "core/ReplaceOrWithAnd"
+original = "if type(value) is not str or value == field[5] or type(low) is not int or type(high) is not int or not low <= len(value) <= high:"
+mutated = "if type(value) is not str or value == field[5] and type(low) is not int or type(high) is not int or not low <= len(value) <= high:"
+before = "if type(value) is not str or value == field[5]"
+reason = "a schema's two bounds are both ints or both None, and the one special (PW's \"\") is outside its 8..63 bounds, so a later term returns the same True"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "_radio_value_ok"
+operator = "core/ReplaceOrWithAnd"
+original = "if type(value) is not str or value == field[5] or type(low) is not int or type(high) is not int or not low <= len(value) <= high:"
+mutated = "if type(value) is not str or value == field[5] or type(low) is not int and type(high) is not int or not low <= len(value) <= high:"
+before = "if type(value) is not str or value == field[5] or type(low) is not int"
+reason = "a schema's two bounds are both ints or both None, and the one special (PW's \"\") is outside its 8..63 bounds, so a later term returns the same True"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "_radio_value_ok"
+operator = "core/NumberReplacer"
+original = "if type(value) is not str or value == field[5] or type(low) is not int or type(high) is not int or not low <= len(value) <= high:"
+mutated = "if type(value) is not str or value == field[ 4] or type(low) is not int or type(high) is not int or not low <= len(value) <= high:"
+before = "if type(value) is not str or value == field["
+reason = "no str equals the int bound compared here, and the one special (PW's \"\") is outside its 8..63 bounds, which returns the same True"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "_with_default"
+operator = "core/NumberReplacer"
+original = "name, kind, _default, low, high, special = schema[0]"
+mutated = "name, kind, _default, low, high, special = schema[ -1]"
+before = "name, kind, _default, low, high, special = schema["
+reason = "both callers pass a one-field schema, so [-1] is [0]"
+
+[[equivalent]]
+module = "src/asy_wifi_service.py"
+function = "_with_default"
+operator = "core/NumberReplacer"
+original = "if kind != \"str\" or not (low <= len(value) <= high) or not _radio_value_ok(schema[0], value):"
+mutated = "if kind != \"str\" or not (low <= len(value) <= high) or not _radio_value_ok(schema[ -1], value):"
+before = "if kind != \"str\" or not (low <= len(value) <= high) or not _radio_value_ok(schema["
+reason = "both callers pass a one-field schema, so [-1] is [0]"
+
 # ---- uart lane ----
 
 [[equivalent]]
@@ -16395,6 +16782,96 @@ original = "@functools.lru_cache(maxsize=1024)"
 mutated = "@functools.lru_cache(maxsize= 1023)"
 before = "@functools.lru_cache(maxsize="
 reason = "the cache size changes how many trees stay cached, never a result"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_Sub_Add"
+original = "_HOTSPOT_TIME_MIN_MAX = (2**31 - 1) // 60000  # Timer.init(period=60000 x minutes) is a signed machine int: ports/rp2/machine_timer.c:79"
+mutated = "_HOTSPOT_TIME_MIN_MAX = (2**31 + 1) // 60000  # Timer.init(period=60000 x minutes) is a signed machine int: ports/rp2/machine_timer.c:79"
+before = "_HOTSPOT_TIME_MIN_MAX = (2**31"
+reason = "the bound is 35791 in either form"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_Sub_Mul"
+original = "_HOTSPOT_TIME_MIN_MAX = (2**31 - 1) // 60000  # Timer.init(period=60000 x minutes) is a signed machine int: ports/rp2/machine_timer.c:79"
+mutated = "_HOTSPOT_TIME_MIN_MAX = (2**31 * 1) // 60000  # Timer.init(period=60000 x minutes) is a signed machine int: ports/rp2/machine_timer.c:79"
+before = "_HOTSPOT_TIME_MIN_MAX = (2**31"
+reason = "the bound is 35791 in either form"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_Sub_FloorDiv"
+original = "_HOTSPOT_TIME_MIN_MAX = (2**31 - 1) // 60000  # Timer.init(period=60000 x minutes) is a signed machine int: ports/rp2/machine_timer.c:79"
+mutated = "_HOTSPOT_TIME_MIN_MAX = (2**31 // 1) // 60000  # Timer.init(period=60000 x minutes) is a signed machine int: ports/rp2/machine_timer.c:79"
+before = "_HOTSPOT_TIME_MIN_MAX = (2**31"
+reason = "the bound is 35791 in either form"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_Sub_Pow"
+original = "_HOTSPOT_TIME_MIN_MAX = (2**31 - 1) // 60000  # Timer.init(period=60000 x minutes) is a signed machine int: ports/rp2/machine_timer.c:79"
+mutated = "_HOTSPOT_TIME_MIN_MAX = (2**31 ** 1) // 60000  # Timer.init(period=60000 x minutes) is a signed machine int: ports/rp2/machine_timer.c:79"
+before = "_HOTSPOT_TIME_MIN_MAX = (2**31"
+reason = "the bound is 35791 in either form"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_Sub_BitOr"
+original = "_HOTSPOT_TIME_MIN_MAX = (2**31 - 1) // 60000  # Timer.init(period=60000 x minutes) is a signed machine int: ports/rp2/machine_timer.c:79"
+mutated = "_HOTSPOT_TIME_MIN_MAX = (2**31 | 1) // 60000  # Timer.init(period=60000 x minutes) is a signed machine int: ports/rp2/machine_timer.c:79"
+before = "_HOTSPOT_TIME_MIN_MAX = (2**31"
+reason = "the bound is 35791 in either form"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_Sub_BitXor"
+original = "_HOTSPOT_TIME_MIN_MAX = (2**31 - 1) // 60000  # Timer.init(period=60000 x minutes) is a signed machine int: ports/rp2/machine_timer.c:79"
+mutated = "_HOTSPOT_TIME_MIN_MAX = (2**31 ^ 1) // 60000  # Timer.init(period=60000 x minutes) is a signed machine int: ports/rp2/machine_timer.c:79"
+before = "_HOTSPOT_TIME_MIN_MAX = (2**31"
+reason = "the bound is 35791 in either form"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "<module>"
+operator = "core/ReplaceBinaryOperator_Pow_LShift"
+original = "_HOTSPOT_TIME_MIN_MAX = (2**31 - 1) // 60000  # Timer.init(period=60000 x minutes) is a signed machine int: ports/rp2/machine_timer.c:79"
+mutated = "_HOTSPOT_TIME_MIN_MAX = (2<<31 - 1) // 60000  # Timer.init(period=60000 x minutes) is a signed machine int: ports/rp2/machine_timer.c:79"
+before = "_HOTSPOT_TIME_MIN_MAX = (2"
+reason = "the bound is 35791 in either form"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "<module>"
+operator = "core/NumberReplacer"
+original = "_HOTSPOT_TIME_MIN_MAX = (2**31 - 1) // 60000  # Timer.init(period=60000 x minutes) is a signed machine int: ports/rp2/machine_timer.c:79"
+mutated = "_HOTSPOT_TIME_MIN_MAX = (2**31 - 2) // 60000  # Timer.init(period=60000 x minutes) is a signed machine int: ports/rp2/machine_timer.c:79"
+before = "_HOTSPOT_TIME_MIN_MAX = (2**31 -"
+reason = "the bound is 35791 in either form"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "<module>"
+operator = "core/NumberReplacer"
+original = "_HOTSPOT_TIME_MIN_MAX = (2**31 - 1) // 60000  # Timer.init(period=60000 x minutes) is a signed machine int: ports/rp2/machine_timer.c:79"
+mutated = "_HOTSPOT_TIME_MIN_MAX = (2**31 - 0) // 60000  # Timer.init(period=60000 x minutes) is a signed machine int: ports/rp2/machine_timer.c:79"
+before = "_HOTSPOT_TIME_MIN_MAX = (2**31 -"
+reason = "the bound is 35791 in either form"
+
+[[equivalent]]
+module = "buildgen/validate.py"
+function = "<module>"
+operator = "core/NumberReplacer"
+original = "_HOTSPOT_TIME_MIN_MAX = (2**31 - 1) // 60000  # Timer.init(period=60000 x minutes) is a signed machine int: ports/rp2/machine_timer.c:79"
+mutated = "_HOTSPOT_TIME_MIN_MAX = (2**31 - 1) // 59999  # Timer.init(period=60000 x minutes) is a signed machine int: ports/rp2/machine_timer.c:79"
+before = "_HOTSPOT_TIME_MIN_MAX = (2**31 - 1) //"
+reason = "the bound is 35791 in either form"
 
 # ---- drivers lane ----
 

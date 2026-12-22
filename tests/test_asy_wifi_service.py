@@ -5379,6 +5379,107 @@ def test_a_mode_switch_powers_the_interface_down_before_its_deinit() -> None:
     assert seen == [False], seen
 
 
+def test_the_failed_attempt_that_opens_the_hotspot_is_exactly_the_configured_one() -> None:
+    # A limit of 0 has no attempt left to count, so the first failure opens it; the build bounds the limit only to an int.
+    for limit, failures in ((5, 5), (1, 1), (0, 1)):
+        client = _make_client(conn_fail_to_hotspot=limit)
+        client._conn_phase = _PHASE_STA_SEEKING
+        for _ in range(failures - 1):
+            run(client._register_sta_connection_failure())
+            assert client._conn_phase == _PHASE_STA_SEEKING, (limit, client._connection_failures)
+        run(client._register_sta_connection_failure())
+        assert client._conn_phase == _PHASE_HOTSPOT, limit
+
+
+def test_a_silent_unit_recovers_its_radio_as_a_station() -> None:
+    for phase, expected in ((_PHASE_SILENT, network.STA_IF), (_PHASE_HOTSPOT, network.AP_IF)):
+        client = _silent_client()
+        client._conn_phase = phase
+        with FastAsyncSleep():
+            assert run(client._recover_device()) is True
+        assert _wlan(client).if_id == expected, phase
+
+
+def test_a_silent_restart_reconnects_only_a_radio_in_use() -> None:
+    for active in (False, True):
+        client = _silent_client()
+        _wlan(client)._active, _wlan(client)._connected = active, False
+        client._reset_wlan_connect_state()
+        assert (client._conn_phase, client._reconn_wifi) == (_PHASE_SILENT, active)
+
+
+def test_a_link_up_in_silent_mode_is_available_at_once() -> None:
+    # A router back between two attempts: NTP may use the link before the loop's next pass leaves the silent mode.
+    client = _silent_client()
+    _wlan(client)._status = network.STAT_GOT_IP
+    assert _available_locked(client) is True
+
+
+def test_a_plain_reconnect_seeks_again_from_an_established_link() -> None:
+    # Not the settings hook's fresh boot: a link once up must not leave the next failure to the 60 s retry.
+    client = _make_client()
+    client._conn_phase = _PHASE_STA_ESTABLISHED
+    client._reconn_wifi = True
+    with FastAsyncSleep():
+        run(client._handle_reconnect_trigger())
+    assert client._conn_phase == _PHASE_STA_SEEKING
+
+
+def test_a_hotspot_start_missing_either_configuration_read_keeps_the_ap_down_and_the_led_off() -> None:
+    async def missing(_keys: object) -> None:
+        return None
+
+    for getter in ("get_str_values", "get_bool_values"):
+        led = _FakeLED()
+        client = _make_client_with_json(_stored_json(led_on=True), ext_led=led)
+        run(client.pr.setup())
+        run(client.set_wifi_led(status=True))
+        setattr(client.cfgmgr, getter, missing)
+        run(client._bring_up_hotspot_ap())
+        assert _wlan(client).config_calls == [], getter
+        assert client._led is None, getter
+        assert _used_slots(run(client.get_error_counter())) == [code("W", "CFG_READ")], getter
+
+
+def test_an_unreadable_status_on_the_hotspot_counts_as_no_client() -> None:
+    client = _make_client()
+    client._conn_phase = _PHASE_HOTSPOT
+    client._dns_server_task = None
+    radio = _on_the_ap(client)
+
+    async def no_dns(_ip: str, _netmask: str) -> None:
+        return None
+
+    client._dns_server.run = no_dns  # type: ignore[assignment, method-assign]  # no socket: the radio's status is under test
+    radio.raise_on["status"] = OSError(5)
+
+    async def scenario() -> None:
+        await client._run_hotspot_mode()
+        client._led_off()
+        await cancel(client._ledflash)  # type: ignore[arg-type]  # the no-client pattern the pass started
+
+    run(scenario())
+    assert client._hotspot_timer_running is True  # the window still runs, so STA is tried again
+
+
+def test_an_empty_network_name_reaches_the_hotspot_without_the_retry_wait() -> None:
+    client = _make_client()  # no network name stored
+    _wlan(client)._connected = False
+    with FastAsyncSleep() as sleeps:
+        run(client._run_sta_mode())
+    assert client._conn_phase == _PHASE_HOTSPOT
+    assert sleeps.slept == []
+
+
+def test_the_hotspot_password_and_network_name_hold_their_least_lengths() -> None:
+    # WPA2 takes 8 characters or more; a name's 0 is the "not configured" value, and the website shows both bounds.
+    client = _make_client()
+    fields = {field[0]: field for field in client.get_cfg_schema()}
+    assert (fields["SSID"][3], fields["HotspotPW"][3]) == (0, 8)
+    for value, answer in (("abcdefg", "Invalid"), ("abcdefgh", "Valid")):
+        assert run(client._set_dict_cfg({"HotspotPW": value}, client.get_cfg_schema())) == {"HotspotPW": answer}
+
+
 def test_a_mode_switch_restarts_the_uptime_at_zero() -> None:
     client = _make_client()
     client._wifi_connected = True  # the last tick saw a link
