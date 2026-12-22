@@ -62,12 +62,10 @@ _MODE_RGB = const(0x05)  # p10, Table 4 - the only mode that yields all three ch
 _CONFIG1_MODE_MASK = const(0x07)
 _CONFIG1_RNG = const(0x08)  # p10, Table 5: 0 = 375 lux, 1 = 10000 lux
 _CONFIG1_BITS = const(0x10)  # p10, Table 6: 0 = 16-bit, 1 = 12-bit
-_CONFIG1_SYNC = const(0x20)  # p10, Table 7 - kept 0: a 1 turns INT into an INPUT and inverts the whole path
 _CONFIG2_IRCOMP_OFFSET = const(0x80)  # p10: B7 adds 106 codes on top of B[5:0]
 _CONFIG2_ALSCC_MASK = const(0x3F)
 _CONFIG3_INTSEL_MASK = const(0x03)  # p11, Table 11
 _CONFIG3_PRST_SHIFT = const(2)  # p11, Table 12
-_CONFIG3_CONVEN = const(0x10)  # p11, Table 13 - kept 0, see SPECIFICATION.md Part C
 _INTSEL_NONE = const(0x00)
 _INTSEL_GREEN = const(0x01)
 
@@ -287,7 +285,7 @@ def rgb_to_hsb(red: float | None, green: float | None, blue: float | None) -> tu
         hue = 60.0 * ((blue - red) / chroma + 2.0)
     else:
         hue = 60.0 * ((red - green) / chroma + 4.0)
-    hue %= 360.0  # wrapped exactly once, here, so no branch above has to get it right
+    hue %= 360.0  # red's own % 6.0 stays: a hair below 0, this wrap alone rounds to 360.0, outside [0, 360)
     return hue, chroma / bri, bri
 
 
@@ -1196,12 +1194,10 @@ class ISL29125_I2C:
         self._mode = 0
         self._range_fs = _RANGE_LOW_LUX
         self._resolution = _RESOLUTION_16BIT
-        self._sync = 0
         self._ir_offset = 0
         self._ir_adjust = 0
         self._persist = 1
         self._int_select = _INTSEL_NONE
-        self._conven = 0
         self._settle_until_ms = time.ticks_ms()
         # Bumped whenever a shadow write raises: a wrap-by-design sequence (wraps at COUNTER_CAP)
         # the reader compares for equality - saturating it would freeze reconciliation.
@@ -1316,8 +1312,6 @@ class ISL29125_I2C:
         ir_adjust: int | None = None,
         persist: int | None = None,
         threshold_interrupt: bool | None = None,
-        sync: int | None = None,
-        conven: int | None = None,
         force: bool = False,
     ) -> None:
         # The single write path, writing the MINIMAL burst: three bytes from 0x01 when CONFIG1
@@ -1340,7 +1334,7 @@ class ISL29125_I2C:
         async with self._i2c_isl29125 as isl, isl.i2c_device as i2c:
             before = self.encode_shadow()
             # Every mutable field, captured as one tuple so a failed write can put all of them back.
-            restore = (self._mode, self._range_fs, self._resolution, self._ir_offset, self._ir_adjust, self._persist, self._int_select, self._sync, self._conven)
+            restore = (self._mode, self._range_fs, self._resolution, self._ir_offset, self._ir_adjust, self._persist, self._int_select)
             if mode is not None:
                 self._mode = mode
             if range_fs is not None:
@@ -1358,10 +1352,6 @@ class ISL29125_I2C:
                 # state machine watches, so "armed" and "green" are the same choice - the caller
                 # asks for the behaviour and this owns the encoding.
                 self._int_select = _INTSEL_GREEN if threshold_interrupt else _INTSEL_NONE
-            if sync is not None:
-                self._sync = sync
-            if conven is not None:
-                self._conven = conven
             after = self.encode_shadow()
             if after == before and not force:
                 return
@@ -1372,7 +1362,7 @@ class ISL29125_I2C:
                 # The shadow must never claim a value the part did not take: normalise() scales every
                 # reading by it, so a lost resolution write shifts every later sample 16x while the
                 # reads still succeed. Rolled back inside the lock, so it is never observable.
-                (self._mode, self._range_fs, self._resolution, self._ir_offset, self._ir_adjust, self._persist, self._int_select, self._sync, self._conven) = restore
+                (self._mode, self._range_fs, self._resolution, self._ir_offset, self._ir_adjust, self._persist, self._int_select) = restore
                 self._write_failures = self._write_failures + 1 if self._write_failures < COUNTER_CAP else 0
                 raise
         if wrote_config1:
@@ -1425,11 +1415,12 @@ class ISL29125_I2C:
         # disturb a neighbour - the guard asy_i2c_driver.py's set_bits() applies. Masks rather than
         # validates: that belongs at the setter boundary, and a raising encoder would blur configure().
         config1 = (self._mode & _CONFIG1_MODE_MASK) | (_CONFIG1_RNG if self._range_fs == _RANGE_HIGH_LUX else 0)
-        config1 |= (_CONFIG1_BITS if self._resolution == _RESOLUTION_12BIT else 0) | (_CONFIG1_SYNC if self._sync else 0)
+        config1 |= _CONFIG1_BITS if self._resolution == _RESOLUTION_12BIT else 0
         config2 = (_CONFIG2_IRCOMP_OFFSET if self._ir_offset else 0) | (self._ir_adjust & _CONFIG2_ALSCC_MASK)
         prst = _PRST_SETTINGS.index(self._persist)
         config3 = (self._int_select & _CONFIG3_INTSEL_MASK) | (prst << _CONFIG3_PRST_SHIFT)
-        config3 |= _CONFIG3_CONVEN if self._conven else 0
+        # SYNC (CONFIG1 B5) and CONVEN (CONFIG3 B4) are never set: SYNC = 1 turns INT into an INPUT and inverts the
+        # whole interrupt path (p10, Table 7), CONVEN muxes conversion-done onto the pin the thresholds need (p11, Table 13).
         return bytes((config1, config2, config3))
 
     @staticmethod
@@ -1437,10 +1428,8 @@ class ISL29125_I2C:
         # The whole computation in float, rounded exactly once at the end. RIOT's own driver writes
         # `(uint16_t)(65535 / max_range)` and truncates 6.55 to 6 - a 9% error from doing the scaling
         # in integer arithmetic, which is why this is a named function rather than an inline expression.
-        if fraction != fraction:  # NaN, which no comparison below would catch
-            return 0
         counts = fraction * 0.01 * 65535.0
-        if not counts > 0.0:  # also catches -inf
+        if not counts > 0.0:  # also catches NaN and -inf
             return 0
         if counts >= _FULL_SCALE_COUNTS:  # also catches +inf
             return _FULL_SCALE_COUNTS
@@ -1516,12 +1505,10 @@ class ISL29125_I2C:
         self._mode = 0
         self._range_fs = _RANGE_LOW_LUX
         self._resolution = _RESOLUTION_16BIT
-        self._sync = 0
         self._ir_offset = 0
         self._ir_adjust = 0
         self._persist = 1
         self._int_select = _INTSEL_NONE
-        self._conven = 0
 
     def resolution(self) -> int:
         # The shadow's own value, for a caller that has to pair a reading with the resolution the
@@ -1537,10 +1524,9 @@ class ISL29125_I2C:
         # clear it on real silicon (Part M.1.2): it is the one clear the datasheet promises, costs
         # one transaction per init, and makes the post-setup state mechanism-independent.
         await self.clear_brownout()
-        # SYNC and CONVEN are written explicitly rather than left at their reset default, so neither
-        # can flip silently later: SYNC = 1 turns INT into an INPUT and inverts the whole interrupt
-        # path, and CONVEN would mux conversion-done onto the pin the thresholds need.
-        await self.configure(mode=_MODE_RGB, threshold_interrupt=True, sync=0, conven=0, force=True)
+        # Forced, so every field is written, encode_shadow()'s clear SYNC and CONVEN included, rather than left at
+        # its reset default.
+        await self.configure(mode=_MODE_RGB, threshold_interrupt=True, force=True)
 
     def time_to_settle_ms(self) -> int:
         remaining = time.ticks_diff(self._settle_until_ms, time.ticks_ms())

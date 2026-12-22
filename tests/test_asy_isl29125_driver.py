@@ -4231,6 +4231,11 @@ def test_a_back_leg_exactly_two_percent_off_still_counts_as_stable() -> None:
     assert reader._measured_ratio() is not None
 
 
+def test_rgb_to_hsb_keeps_a_hue_a_hair_below_zero_inside_the_circle() -> None:
+    # Red brightest and blue above green by less than one step of 360.0: a single wrap would round up to 360.0 itself.
+    assert asy_isl29125_driver.rgb_to_hsb(1.0, 0.0, 1e-20) == (0.0, 1.0, 1.0)
+
+
 def test_rgb_to_hsb_rejects_a_green_above_the_span() -> None:
     assert asy_isl29125_driver.rgb_to_hsb(0.5, 1.5, 0.5) is None
 
