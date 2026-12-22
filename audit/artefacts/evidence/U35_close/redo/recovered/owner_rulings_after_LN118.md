@@ -1980,3 +1980,7 @@ Not to forget - don't drop real features and don't introduce or reintroduce gaps
 ## 2026-12-22 15:50:34 UTC - design review: the owner's go
 "Go for the design review"
 (The go for the design-review package: branch claude/design-review off the merged audit branch (55bb101f), the brief copied in, a draft PR into the audit branch, and its own session, which follows the brief's phases to each stop point.)
+
+## 2026-12-22 17:04:03 UTC - design review at its first stop point (the session's report, passed on by the owner)
+"Design review is at its first stop point: the target design is ready for the owner's review. It is committed as caa51d97 in .claude/briefs/design-review-target.md on claude/design-review (draft PR #114). The baseline is green except one failure caused by this sandbox's guard on rm, not by the code. The twin runs for arzi, grkizi, klkizi, schlafzi and wozi are still going in the background. Waiting for the owner's word."
+(The design-review session's stop-point report, passed into this session by the owner; no decision in it.)
