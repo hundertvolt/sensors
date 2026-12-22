@@ -2008,3 +2008,7 @@ Not to forget - don't drop real features and don't introduce or reintroduce gaps
 ## 2026-12-22 19:10:18 UTC - design review: the general search, what it is for
 "no, that's not the intention. I wanted to make it way more reslient and robust, and that would undo the work."
 (The answer to "Should those four kinds be the rule for the sweep, with the full list coming to you in the plan before anything is removed?": no. Input validation stays at every layer it is at today (build-time checks repeated at boot, schema checks repeated in drivers, argument checks on the project's own calls). The search is for handling of situations that do not occur in operation, the kind of the firmware-update reload.)
+
+## 2026-12-22 19:19:18 UTC - design review: the wifi stored-value fallback
+"Keep it, go on"
+(The answer to "Should I keep the wifi fallback and move on to question 3?": asy_wifi_service._radio_values() stays; its comment loses the older-firmware cause and keeps the hand-edited file. On to question 3.)
