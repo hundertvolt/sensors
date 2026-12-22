@@ -2024,3 +2024,7 @@ Not to forget - don't drop real features and don't introduce or reintroduce gaps
 ## 2026-12-22 19:27:37 UTC - design review question 5: captive DNS and QR-set datagrams
 "yes, keep answering as today, go on to the plan"
 (The answer to "Should the captive DNS keep answering every datagram as it does today?": no QR check is added; legacy behaviour stays. Also the go for Phase 2, the plan.)
+
+## 2026-12-22 19:33:23 UTC - design review: the go for the plan
+"Go for the plan"
+(The answer to "Do I have your go to carry out the plan as written?": the plan in .claude/briefs/design-review-plan.md at 5d594271 is approved; execution starts with the safety net, status notes at each area's end, the bench round at the end on a separate go.)
