@@ -35,7 +35,7 @@ class CRCBase:
         # An invalid config (num_bytes outside 0..4, poly out of range for the width) silently
         # degrades to pass-through mode rather than raising - see module docstring's contract.
         self._num_bytes = 0 if poly is None or not 0 <= num_bytes <= _MAX_BYTES else num_bytes
-        self._all_set = 0 if self._num_bytes <= 0 else (1 << (self._num_bytes * 8)) - 1
+        self._all_set = (1 << (self._num_bytes * 8)) - 1  # 0 at width 0
         self._crc_shift = 0 if self._num_bytes <= 0 else 8 * (self._num_bytes - 1)
         self._poly = None if poly is None or self._num_bytes == 0 or not (0 <= poly <= self._all_set) else poly
         self._fmt = fmt
