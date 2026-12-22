@@ -57,7 +57,7 @@ questions to the owner one at a time, short, with one recommendation.
 
 ## 2. What the research says (checked 2026-12-22, sources at the end)
 
-1. **Prioritise by hotspots, not by taste.** Code that is both complex and often changed carries most of the
+1. **Prioritise by churn and complexity together, not by taste.** Code that is both complex and often changed carries most of the
    ongoing cost; plot change frequency against complexity and start in the top-right corner (Tornhill). Caveat from
    the same sources: a fragile area people avoid touching has low churn, so churn alone hides it.
 2. **Pin behaviour before changing it.** Characterization (golden-master, approval) tests record what the code does
@@ -159,7 +159,7 @@ cleanup alone would miss most of the gain.
 
 ### Phase 1: the scan (read-only) and the target design
 For each area in section 5: map responsibilities and data flow; name the single owner of every concern; list the
-red flags (section 2, item 4) and the spot fixes that share a root cause (`git log -L` on the hotspot functions shows
+red flags (section 2, item 4) and the spot fixes that share a root cause (`git log -L` on the most complex, most changed functions shows
 the fixes that piled up); then write the target design as "how we would build it knowing everything today":
 what each module owns, its interface, what falls away, what stays as it is and why. One short decision record per
 significant choice. Check every proposal against the feature ledger and the owner's do-not-reopen decisions
@@ -301,7 +301,7 @@ background with summaries only, no polling, no scheduled check-ins.
 The Wi-Fi behaviour as built; the FRAM per-owner CRC seed; the C-stack reboot; the boot placement reset
 (`gc.collect()` between the units of the two one-time boot lists) and `gc.threshold(32768)`; SCD30's config log on
 FRAM; Apply sends only what the user changed; the crossover-test rule (I2C/SPI with FRAM on four levels, software-only
-shared resources in the twin); working tests stay; the hotspot fallback credential as an accepted risk (never shown
+shared resources in the twin); working tests stay; the hardcoded Wi-Fi fallback secret as an accepted risk (never shown
 or copied); `modules/_boot.py` and the legacy tree are reference-only; `ext/` is vendored and never edited; the
 watchdog as the backstop for a wedged I2C bus and the Wi-Fi false positive; the UART wire format and its parameters
 are a two-implementation contract; `dev`'s bench-only quirks; the CI `uv sync` retry and the hang backstops; the
@@ -319,8 +319,7 @@ website's look.
 - A red in a test you did not touch: record it, rerun once, do not fix it unless it blocks a verdict on the product.
 
 ## Sources
-- Hotspots: [InfoQ on Tornhill](https://www.infoq.com/news/2017/04/tornhill-prioritise-tech-debt),
-  [understandlegacycode.com](https://understandlegacycode.com/blog/focus-refactoring-with-hotspots-analysis/),
+- Churn and complexity: [InfoQ on Tornhill](https://www.infoq.com/news/2017/04/tornhill-prioritise-tech-debt),
   [SSW rule](https://www.ssw.com.au/rules/prioritize-tech-debt)
 - Characterization tests: [Wikipedia](https://en.wikipedia.org/wiki/Characterization_test),
   [Fowler, Legacy Seam](https://martinfowler.com/bliki/LegacySeam.html)
