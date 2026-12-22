@@ -69,9 +69,7 @@ def compute_frozen_modules(module_source: str, src_dir: Path, ext_dir: Path, *, 
     closure: set[str] = set()
     frontier = _with_a_file(seed, roots)
     while frontier:
-        module = frontier.pop()
-        if module in closure:
-            continue
+        module = frontier.pop()  # never one already in the closure: the line below keeps those out
         closure.add(module)
         frontier |= _local_imports_of(module, roots, device) - closure
 
