@@ -136,8 +136,7 @@ class FramingCOBS(FramingBase):
         if not self._checked(buf, size) or self._scratch is None:
             return None
         out = self._scratch
-        code_index = 0
-        out[0] = 0  # placeholder, overwritten with the run length once the run ends
+        code_index = 0  # where the open run's length byte goes, filled in once the run ends
         length = 1
         code = 1
         for index in range(size):
