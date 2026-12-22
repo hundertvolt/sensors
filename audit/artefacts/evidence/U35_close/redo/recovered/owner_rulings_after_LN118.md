@@ -1968,3 +1968,7 @@ Not to forget - don't drop real features and don't introduce or reintroduce gaps
 ## 2026-12-22 14:51:23 UTC - design review: no idle session yet, wait for the merge
 "Wait for merge"
 (Answer to "Prepare an idle session now, so your go alone starts it after the merge?": no session is prepared now; the design review's branch and session come after the mutation PR has merged, still on the owner's go.)
+
+## 2026-12-22 15:39 UTC - mutation pilot: the remaining mutants and the merge
+"Not accepted, but backlog. Now merge."
+(asked whether the roughly 18 leftover mutants not worth a test may be marked "accepted, with reason" so that later runs stop reporting them: no, they stay in BACKLOG.md; and PR #113 is merged into claude/whole-project-audit-plan by the session on this word)
