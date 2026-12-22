@@ -62,15 +62,18 @@ features (CLAUDE.md, working agreements).
 | P4 | Premium code: lean, consistent, one shape per job, no test artifacts in the product, current-state docs | 0.3; 0.4; Parts C, D, G; CLAUDE.md's comment rule |
 | P5 | Tested from the main case to rare corner cases: biting tests at every layer, combination and interleaving, both GC stages | Part E (E.2.3); C.8 (bus hazards); I.4 |
 | P6 | Efficient and compact on low-end hardware: heap, frozen size, CPU and loop latency, never starving the watchdog | D.4; D.5; F.1; F.3; Part I |
-| P7 | One source of truth: a fact is generated from its one home, never copied | Part L; H.5 |
-| P8 | Operating and testing wear nothing a test does not own | F.1 (the stores that wear); E.6; CLAUDE.md's wear rule |
-| P9 | Grounded and traceable: a hardware or runtime claim cites its primary source at the pinned version; a measurement names its condition and a budget row its real consumers; a decision names its actor, date and the facts it rests on, and goes back to its maker when one is shown false (agent, 2026-11-07) | A.6; Part F; CLAUDE.md's decision records |
-| P10 | Contracts at boundaries: one normative text and a conformance check per interface the project cannot change in one commit | Part J; A.8; L.3 |
-| P11 | A workaround names its defect and what retires it | F.9 |
+| P7 | Evidence survives and stays readable: what explains a fault outlives the reboot it caused and is read before anything clears it | A.7; C.3.1 (the per-owner CRC seed); CLAUDE.md's FRAM rule |
+| P8 | One source of truth, generated not copied: a fact is generated from its one home | Part L; H.5 |
+| P9 | Least wear, the production code first; operating and testing never wear or damage anything a test does not own | F.1 (the stores that wear); C.7.3; G.2; E.6; CLAUDE.md's wear rules |
+| P10 | Extensible without edits elsewhere: a device's TOML decides its sensors, and a new driver or device touches no other module | Parts C, K and L |
+| P11 | Grounded and traceable: a hardware or runtime claim cites its primary source at the pinned version; a measurement names its condition and a budget row its real consumers; a decision names its actor, date and the facts it rests on, and goes back to its maker when one is shown false (agent, 2026-11-07); a workaround names its defect and what retires it | A.6; Part F; F.9; CLAUDE.md's decision records |
+| P12 | Contracts at boundaries: one normative text, a named owner of change and a conformance check per interface the project cannot change in one commit | Part J; A.8; L.3 |
 
 P1-P6, checked from every perspective (runtime, code, tests, build chain and CI, docs, website and
 API, real-hardware operation), are the owner's (owner, 2026-09-26: "the pillars are only pillars,
-they may still have gaps you are invited to fill"); P7-P11 fill such gaps (agent, 2026-11-05).
+they may still have gaps you are invited to fill"); P7-P12 are the audit's consolidation of the owner's
+requirements (`audit/CONSOLIDATION.md` on the archive branch), adopted (owner, 2026-12-22: "yes, adopt the audit's
+twelve pillars").
 **P4 in practice**: "Generally target low complexity" (owner, 2026-11-03) — of two forms that both
 hold, the one with fewer lines, branches and states; and "nothing proven good
 shall be removed, but checked if it can be leaner" (owner, 2026-11-02), proven good meaning a
