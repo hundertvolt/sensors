@@ -38,7 +38,6 @@ _CEILINGS = (
 
 # Each mirrors an external API's parameter list (the pyproject.toml PLR0913 entries give the reasons).
 _MAX_ARGS_EXEMPT = frozenset({
-    ("src/asy_isl29125_driver.py", "ISL29125_I2C.configure"),
     ("src/asy_uart_driver.py", "UART.__init__"),
     ("src/asy_uart_driver.py", "UART.init"),
     ("digital_twin/machine.py", "SPI.__init__"),
