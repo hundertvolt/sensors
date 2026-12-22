@@ -40,7 +40,7 @@ miso_pin = 4
 
 # The bench's UART0<->UART1 crossover jumper (GP0<->GP9, GP1<->GP8; tests_hardware/README.md
 # 'The dev bench') makes Part J.7's self-compatibility testable. Buffers fit the real 53-byte
-# frame (J.6); the poll rates equal the driver defaults, stated so the build checks read them here.
+# frame (J.6); the poll rates equal the driver defaults, which the build checks use for an absent rate.
 [bus.uart0]
 tx_pin = 0
 rx_pin = 1
