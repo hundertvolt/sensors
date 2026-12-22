@@ -711,7 +711,7 @@ class SGP40_I2C:
             self._voc_algorithm.vocalgorithm_reset()
 
         raw = await self.measure_raw(temperature, relative_humidity)
-        if raw is None or raw < 0:
+        if raw is None:
             return None, None, False, False
 
         (voc_index, serialized, deserialized) = self._voc_algorithm.vocalgorithm_proc_ser_des(
