@@ -317,7 +317,7 @@ reference for how any of it runs (flags, wear gates, traps).
     text with two killed sites, so no exact entry exists.
   - `buildgen/validate.py` 10: module-level mutants on hidden lines (Sub_Add, Sub_BitOr, Sub_BitXor,
     Sub_FloorDiv, Sub_Mul, Sub_Pow, Pow_LShift, NumberReplacer x3).
-  - `asy_uart_driver` 10: `readline_until_complete`'s dropped-line saturation (9 mutants, differing
+  - `asy_uart_driver` 10: `readline_until_complete`'s dropped-line saturation (8 mutants, differing
     only once one dropped line passes about 2**30 bytes) and `readinto_until_complete`'s `nbytes < 0`
     turned `< 1` and `<= 0` (no caller passes a zero frame size).
   - `asy_bmp3xx_driver` 3: the `<= 1250` hPa and `<= 85` degC bounds turned `<` (no integer reading
@@ -332,19 +332,8 @@ reference for how any of it runs (flags, wear gates, traps).
     2000.0.
   Harness gaps: a module with no function (`buildspec`, `signals`) maps to no test file, a test reading
   source text (`test_tunables_register.py`) is outside the map, and `_mutation_test.py`'s generator step
-  has no timeout. Improvement candidates for the owner, code unchanged (simpler equivalent forms the
-  triage proved): `asy_print_log`'s dead `history_length = 0` store and `errno - _NO_ERR`;
-  `asy_base_classes`' `size < 0` clause, `TickSeconds.restart()`'s default and the base `max_module_error`
-  default; `math_helpers`' `max(0.0, ...)` in `rel_humidity()`; `crc_checks`' two width-0 guards in
-  `CRCBase.__init__`; `asy_system_service`'s in-pass gate check in `_supervise()` and the second "not
-  proven stopped" check in `_shutdown_sequence()`; `asy_dns_client`'s slice-autogrow test cannot see what its name claims;
-  `asy_ntp_client`'s RTC weekday `+ 1`, `cettime`'s `int(5 * year / 4 + k)` and the stored LastSyncAge;
-  `asy_notification_service`'s `max(secs, 0)`; `asy_scd30_driver`'s test-only `_frc_measuring`;
-  `asy_sgp40_driver`'s command-byte writes, dead length checks, `cfg_values[0] > 0` and `raw < 0`;
-  `asy_isl29125_driver`'s NaN line, `% 6.0`, `ema_step()` at 1.0, dead length checks and `configure()`'s
-  constant `sync`/`conven`; `asy_framing_codecs`' `out[0] = 0`; `asy_uart_comm`'s RX `data_start`,
-  `_in_resync` guard and `max(first_ms, 1)`; buildgen's `if module in closure`, `if pos >= n: break`,
-  `_levenshtein`'s row start and `init_int_default`'s `strict=True`.
+  has no timeout. Every improvement candidate the triage listed was put to the owner one by one on
+  2026-12-22: changed or kept, none is open.
 - **Upstream findings, reported later as one bundle, if at all** (owner, 2026-10-27: "we should
   report it later and bundled, if at all", and on this entry: "Yes, let's do it like that"): the
   MicroPython defects this tree meets, among them `py/pairheap.c`'s pop leaving `child_last` set and

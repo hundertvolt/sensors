@@ -371,14 +371,6 @@ reason = "an errno is a small int, one object on MicroPython (a tagged int), so 
 
 [[equivalent]]
 module = "src/asy_print_log.py"
-function = "PrintLogHistory.__init__"
-operator = "core/NumberReplacer"
-original = "history_length = 0"
-mutated = "history_length = *"
-reason = "a dead store: nothing reads history_length after the MemoryError fallback builds its 0-length deque"
-
-[[equivalent]]
-module = "src/asy_print_log.py"
 function = "PrintLogHistory._count"
 operator = "core/ReplaceComparisonOperator_Lt_NotEq"
 original = "if self._err_count < _MAX_CNT:"
@@ -1080,46 +1072,6 @@ operator = "core/ReplaceComparisonOperator_LtE_Lt"
 original = "self._num_bytes = 0 if poly is None or not 0 <= num_bytes <= _MAX_BYTES else num_bytes"
 mutated = "self._num_bytes = 0 if poly is None or not 0 < num_bytes <= _MAX_BYTES else num_bytes"
 reason = "num_bytes 0 yields 0 on both branches, so excluding it from the range changes nothing"
-
-[[equivalent]]
-module = "src/crc_checks.py"
-function = "CRCBase.__init__"
-operator = "core/NumberReplacer"
-original = "self._all_set = 0 if self._num_bytes <= 0 else (1 << (self._num_bytes * 8)) - 1"
-mutated = "self._all_set = -1 if self._num_bytes <= 0 else (1 << (self._num_bytes * 8)) - 1"
-reason = "_num_bytes is 0 or 1..4, and (1 << 0) - 1 is already 0; _all_set is read only once a poly is set, which needs _num_bytes > 0"
-
-[[equivalent]]
-module = "src/crc_checks.py"
-function = "CRCBase.__init__"
-operator = "core/NumberReplacer"
-original = "self._all_set = 0 if self._num_bytes <= 0 else (1 << (self._num_bytes * 8)) - 1"
-mutated = "self._all_set = 1 if self._num_bytes <= 0 else (1 << (self._num_bytes * 8)) - 1"
-reason = "_num_bytes is 0 or 1..4, and (1 << 0) - 1 is already 0; _all_set is read only once a poly is set, which needs _num_bytes > 0"
-
-[[equivalent]]
-module = "src/crc_checks.py"
-function = "CRCBase.__init__"
-operator = "core/NumberReplacer"
-original = "self._all_set = 0 if self._num_bytes <= 0 else (1 << (self._num_bytes * 8)) - 1"
-mutated = "self._all_set = 0 if self._num_bytes <= -1 else (1 << (self._num_bytes * 8)) - 1"
-reason = "_num_bytes is 0 or 1..4, and (1 << 0) - 1 is already 0; _all_set is read only once a poly is set, which needs _num_bytes > 0"
-
-[[equivalent]]
-module = "src/crc_checks.py"
-function = "CRCBase.__init__"
-operator = "core/ReplaceComparisonOperator_LtE_Eq"
-original = "self._all_set = 0 if self._num_bytes <= 0 else (1 << (self._num_bytes * 8)) - 1"
-mutated = "self._all_set = 0 if self._num_bytes == 0 else (1 << (self._num_bytes * 8)) - 1"
-reason = "_num_bytes is 0 or 1..4, and (1 << 0) - 1 is already 0; _all_set is read only once a poly is set, which needs _num_bytes > 0"
-
-[[equivalent]]
-module = "src/crc_checks.py"
-function = "CRCBase.__init__"
-operator = "core/ReplaceComparisonOperator_LtE_Lt"
-original = "self._all_set = 0 if self._num_bytes <= 0 else (1 << (self._num_bytes * 8)) - 1"
-mutated = "self._all_set = 0 if self._num_bytes < 0 else (1 << (self._num_bytes * 8)) - 1"
-reason = "_num_bytes is 0 or 1..4, and (1 << 0) - 1 is already 0; _all_set is read only once a poly is set, which needs _num_bytes > 0"
 
 [[equivalent]]
 module = "src/crc_checks.py"
@@ -9444,42 +9396,6 @@ reason = "asyncio.sleep clamps a negative wait to 0"
 module = "src/asy_framing_codecs.py"
 function = "FramingCOBS.encode_into"
 operator = "core/NumberReplacer"
-original = "out[0] = 0  # placeholder, overwritten with the run length once the run ends"
-mutated = "out[ 1] = 0  # placeholder, overwritten with the run length once the run ends"
-before = "out["
-reason = "the placeholder is always overwritten: every scratch position up to the returned view's end is written before the return, and out[-1] lies past it or is written too; bytearray stores truncate, so -1 raises nothing"
-
-[[equivalent]]
-module = "src/asy_framing_codecs.py"
-function = "FramingCOBS.encode_into"
-operator = "core/NumberReplacer"
-original = "out[0] = 0  # placeholder, overwritten with the run length once the run ends"
-mutated = "out[ -1] = 0  # placeholder, overwritten with the run length once the run ends"
-before = "out["
-reason = "the placeholder is always overwritten: every scratch position up to the returned view's end is written before the return, and out[-1] lies past it or is written too; bytearray stores truncate, so -1 raises nothing"
-
-[[equivalent]]
-module = "src/asy_framing_codecs.py"
-function = "FramingCOBS.encode_into"
-operator = "core/NumberReplacer"
-original = "out[0] = 0  # placeholder, overwritten with the run length once the run ends"
-mutated = "out[0] = 1  # placeholder, overwritten with the run length once the run ends"
-before = "out[0] ="
-reason = "the placeholder is always overwritten: every scratch position up to the returned view's end is written before the return, and out[-1] lies past it or is written too; bytearray stores truncate, so -1 raises nothing"
-
-[[equivalent]]
-module = "src/asy_framing_codecs.py"
-function = "FramingCOBS.encode_into"
-operator = "core/NumberReplacer"
-original = "out[0] = 0  # placeholder, overwritten with the run length once the run ends"
-mutated = "out[0] = -1  # placeholder, overwritten with the run length once the run ends"
-before = "out[0] ="
-reason = "the placeholder is always overwritten: every scratch position up to the returned view's end is written before the return, and out[-1] lies past it or is written too; bytearray stores truncate, so -1 raises nothing"
-
-[[equivalent]]
-module = "src/asy_framing_codecs.py"
-function = "FramingCOBS.encode_into"
-operator = "core/NumberReplacer"
 original = "await asyncio.sleep(0)  # a maximal train is 255 runs; yield so nothing else stalls"
 mutated = "await asyncio.sleep( -1)  # a maximal train is 255 runs; yield so nothing else stalls"
 before = "await asyncio.sleep("
@@ -16223,24 +16139,6 @@ reason = "names and the sources are both three long by construction"
 [[equivalent]]
 module = "buildgen/frozen_modules.py"
 function = "compute_frozen_modules"
-operator = "core/ReplaceBinaryOperator_Sub_BitOr"
-original = "frontier |= _local_imports_of(module, roots, device) - closure"
-mutated = "frontier |= _local_imports_of(module, roots, device) | closure"
-before = "frontier |= _local_imports_of(module, roots, device)"
-reason = "a closure member put back into the frontier is skipped at its pop, so the closure ends the same"
-
-[[equivalent]]
-module = "buildgen/frozen_modules.py"
-function = "compute_frozen_modules"
-operator = "core/ReplaceBinaryOperator_Sub_BitXor"
-original = "frontier |= _local_imports_of(module, roots, device) - closure"
-mutated = "frontier |= _local_imports_of(module, roots, device) ^ closure"
-before = "frontier |= _local_imports_of(module, roots, device)"
-reason = "a closure member put back into the frontier is skipped at its pop, so the closure ends the same"
-
-[[equivalent]]
-module = "buildgen/frozen_modules.py"
-function = "compute_frozen_modules"
 operator = "core/ReplaceBinaryOperator_Mul_Div"
 original = "def compute_frozen_modules(module_source: str, src_dir: Path, ext_dir: Path, *, device: str = \"<src>\") -> \"frozenset[str]\":"
 mutated = "def compute_frozen_modules(module_source: str, src_dir: Path, ext_dir: Path, /, device: str = \"<src>\") -> \"frozenset[str]\":"
@@ -16255,14 +16153,6 @@ original = "if node.module and node.level == 0:  # level>0 (relative) doesn't oc
 mutated = "if node.module and node.level <= 0:  # level>0 (relative) doesn't occur in this flat layout"
 before = "if node.module and node.level"
 reason = "an import's level is never negative"
-
-[[equivalent]]
-module = "buildgen/frozen_modules.py"
-function = "compute_frozen_modules"
-operator = "core/ReplaceContinueWithBreak"
-original = "continue"
-mutated = "break"
-reason = "the frontier is a set fed only with modules outside the closure, so a popped module is never in it and the branch never runs"
 
 [[equivalent]]
 module = "buildgen/frozen_modules.py"
@@ -16932,22 +16822,6 @@ operator = "core/ReplaceComparisonOperator_GtE_Is"
 original = "if self._scd_timer_triggers >= self._trigger_half_ticks:"
 mutated = "if self._scd_timer_triggers is self._trigger_half_ticks:"
 reason = "the count rises only while below the threshold, so >= means ==; both are small ints, one object on MicroPython"
-
-[[equivalent]]
-module = "src/asy_scd30_driver.py"
-function = "SCD30_Reader._frc_step"
-operator = "core/ReplaceTrueWithFalse"
-original = "self._frc_measuring = True"
-mutated = "self._frc_measuring = False"
-reason = "no production code reads _frc_measuring: it is written in four places and read only by tests"
-
-[[equivalent]]
-module = "src/asy_scd30_driver.py"
-function = "SCD30_Reader.__init__"
-operator = "core/ReplaceFalseWithTrue"
-original = "self._frc_measuring = False"
-mutated = "self._frc_measuring = True"
-reason = "no production code reads _frc_measuring: it is written in four places and read only by tests"
 
 [[equivalent]]
 module = "src/asy_scd30_driver.py"
@@ -17935,14 +17809,6 @@ reason = "_read_sgp(), the one caller, passes the humidity: the default is never
 
 [[equivalent]]
 module = "src/asy_sgp40_driver.py"
-function = "SGP40_I2C.measure_index_and_raw"
-operator = "core/NumberReplacer"
-original = "if raw is None or raw < 0:"
-mutated = "if raw is None or raw < -1:"
-reason = "raw is an unsigned word, never negative: < -1 and < 0 are both never true"
-
-[[equivalent]]
-module = "src/asy_sgp40_driver.py"
 function = "SGP40_I2C.measure_raw"
 operator = "core/NumberReplacer"
 original = "mv?0] = 0x26"
@@ -18137,8 +18003,8 @@ reason = "the fast path only narrows (or, on a port without small ints there, em
 module = "src/voc_algorithm.py"
 function = "VOCAlgorithm._fix16_mul"
 operator = "core/NumberReplacer"
-original = "return (product + (0x7FFF if product < 0 else 0x8000)) >> 16"
-mutated = "return (product + (0x7FFF if product < 1 else 0x8000)) >> 16"
+original = "return _int32((product + (0x7FFF if product < 0 else 0x8000)) >> 16)  # 2**31 wraps to -2**31, as C's int32"
+mutated = "return _int32((product + (0x7FFF if product < 1 else 0x8000)) >> 16)  # 2**31 wraps to -2**31, as C's int32"
 reason = "only a zero product moves to the 0x7FFF bias, and both biases shift 0 down to 0"
 
 [[equivalent]]
@@ -18409,7 +18275,7 @@ reason = "at equality the quotient is 2**31, which both sign paths turn into the
 module = "src/voc_algorithm.py"
 function = "VOCAlgorithm._fix16_mul"
 operator = "core/ReplaceComparisonOperator_Lt_LtE"
-original = "return (product + (0x7FFF if product < 0 else 0x8000)) >> 16"
+original = "return _int32((product + (0x7FFF if product < 0 else 0x8000)) >> 16)  # 2**31 wraps to -2**31, as C's int32"
 mutated = "*"
 reason = "at product 0 both biases shift to 0"
 
@@ -18417,8 +18283,8 @@ reason = "at product 0 both biases shift to 0"
 module = "src/voc_algorithm.py"
 function = "VOCAlgorithm._fix16_mul"
 operator = "core/NumberReplacer"
-original = "return (product + (0x7FFF if product < 0 else 0x8000)) >> 16"
-mutated = "return (product + (0x7FFF if product < -1 else 0x8000)) >> 16"
+original = "return _int32((product + (0x7FFF if product < 0 else 0x8000)) >> 16)  # 2**31 wraps to -2**31, as C's int32"
+mutated = "return _int32((product + (0x7FFF if product < -1 else 0x8000)) >> 16)  # 2**31 wraps to -2**31, as C's int32"
 reason = "at product -1 both biases shift to 0"
 
 [[equivalent]]
@@ -18680,16 +18546,8 @@ reason = "the list grows by one and reaching _CAL_CONVERGE_N ends the run, so it
 [[equivalent]]
 module = "src/asy_isl29125_driver.py"
 function = "ISL29125_I2C.fraction_to_counts"
-operator = "core/ReplaceComparisonOperator_NotEq_*t"
-original = "if fraction != fraction:  # NaN, which no comparison below would catch"
-mutated = "*"
-reason = "these forms are False for every float; a NaN then reaches `not counts > 0.0` and returns the same 0"
-
-[[equivalent]]
-module = "src/asy_isl29125_driver.py"
-function = "ISL29125_I2C.fraction_to_counts"
 operator = "core/ReplaceComparisonOperator_Gt_GtE"
-original = "if not counts > 0.0:  # also catches -inf"
+original = "if not counts > 0.0:  # also catches NaN and -inf"
 mutated = "*"
 reason = "at 0.0 or -0.0 the fall-through round() also returns 0"
 
@@ -18777,17 +18635,9 @@ reason = "the count is only compared for change (_verify_after_failed_write); ^1
 module = "src/asy_isl29125_driver.py"
 function = "ISL29125_I2C.encode_shadow"
 operator = "core/ReplaceComparisonOperator_Eq_LtE"
-original = "config1 |= (_CONFIG1_BITS if self._resolution == _RESOLUTION_12BIT else 0) | (_CONFIG1_SYNC if self._sync else 0)"
+original = "config1 |= _CONFIG1_BITS if self._resolution == _RESOLUTION_12BIT else 0"
 mutated = "*"
 reason = "configure() admits resolution 12 or 16 alone, so <= 12 is == 12"
-
-[[equivalent]]
-module = "src/asy_isl29125_driver.py"
-function = "ISL29125_I2C.encode_shadow"
-operator = "core/ReplaceBinaryOperator_BitOr_RShift"
-original = "config1 |= (_CONFIG1_BITS if self._resolution == _RESOLUTION_12BIT else 0) | (_CONFIG1_SYNC if self._sync else 0)"
-mutated = "*"
-reason = "every writer sets sync 0 (setup, reset, construction), so the shift is by 0"
 
 [[equivalent]]
 module = "src/asy_isl29125_driver.py"
@@ -19055,14 +18905,6 @@ reason = "time_to_settle_ms() never answers below 0"
 
 [[equivalent]]
 module = "src/asy_isl29125_driver.py"
-function = "ISL29125_I2C.configure"
-operator = "core/AddNot"
-original = "if conven is not None:"
-mutated = "*"
-reason = "the one caller passes conven=0, and a None left in the shadow encodes as 0 too"
-
-[[equivalent]]
-module = "src/asy_isl29125_driver.py"
 function = "ISL29125_Reader._write_thresholds_locked"
 operator = "core/NumberReplacer"
 original = "await self._isl.set_thresholds(0, self._isl.fraction_to_counts(ar_thresh))"
@@ -19116,14 +18958,6 @@ operator = "core/ReplaceComparisonOperator_Eq_LtE"
 original = "twelve_bit = self._resolution == _RESOLUTION_12BIT"
 mutated = "twelve_bit = self._resolution <= _RESOLUTION_12BIT"
 reason = "resolution is 12 or 16 (schema options, decode_config()), so <= 12 is == 12"
-
-[[equivalent]]
-module = "src/asy_isl29125_driver.py"
-function = "ISL29125_I2C.configure"
-operator = "core/ReplaceComparisonOperator_IsNot_Is"
-original = "if sync is not None:"
-mutated = "if sync is None:"
-reason = "setup() passes sync=0 and no other caller passes sync; a None or untouched SYNC both encode as clear"
 
 [[equivalent]]
 module = "src/asy_isl29125_driver.py"
@@ -19184,22 +19018,6 @@ reason = "mode & 0x07 and RNG 0x08 share no bit, so ^ and | agree"
 [[equivalent]]
 module = "src/asy_isl29125_driver.py"
 function = "ISL29125_I2C.encode_shadow"
-operator = "core/ReplaceBinaryOperator_BitOr_LShift"
-original = "config1 |= (_CONFIG1_BITS if self._resolution == _RESOLUTION_12BIT else 0) | (_CONFIG1_SYNC if self._sync else 0)"
-mutated = "config1 |= (_CONFIG1_BITS if self._resolution == _RESOLUTION_12BIT else 0) << (_CONFIG1_SYNC if self._sync else 0)"
-reason = "SYNC is always 0 (setup() writes 0, no caller sets it): x << 0, x - 0 and x | 0 agree"
-
-[[equivalent]]
-module = "src/asy_isl29125_driver.py"
-function = "ISL29125_I2C.encode_shadow"
-operator = "core/ReplaceBinaryOperator_BitOr_Sub"
-original = "config1 |= (_CONFIG1_BITS if self._resolution == _RESOLUTION_12BIT else 0) | (_CONFIG1_SYNC if self._sync else 0)"
-mutated = "config1 |= (_CONFIG1_BITS if self._resolution == _RESOLUTION_12BIT else 0) - (_CONFIG1_SYNC if self._sync else 0)"
-reason = "SYNC is always 0 (setup() writes 0, no caller sets it): x << 0, x - 0 and x | 0 agree"
-
-[[equivalent]]
-module = "src/asy_isl29125_driver.py"
-function = "ISL29125_I2C.encode_shadow"
 operator = "core/ReplaceBinaryOperator_BitAnd_Mod"
 original = "config3 = (self._int_select & _CONFIG3_INTSEL_MASK) | (prst << _CONFIG3_PRST_SHIFT)"
 mutated = "config3 = (self._int_select % _CONFIG3_INTSEL_MASK) | (prst << _CONFIG3_PRST_SHIFT)"
@@ -19209,16 +19027,16 @@ reason = "INTSEL is 0 or 1 (_INTSEL_NONE/_INTSEL_GREEN): % 3 and & 3 agree"
 module = "src/asy_isl29125_driver.py"
 function = "ISL29125_I2C.fraction_to_counts"
 operator = "core/NumberReplacer"
-original = "if not counts > 0.0:  # also catches -inf"
-mutated = "if not counts > -1.0:  # also catches -inf"
+original = "if not counts > 0.0:  # also catches NaN and -inf"
+mutated = "if not counts > -1.0:  # also catches NaN and -inf"
 reason = "every caller's fraction is at least AutoRangeThresh / _AR_DOWN_DIVISOR (0.94 %), about 614 counts"
 
 [[equivalent]]
 module = "src/asy_isl29125_driver.py"
 function = "ISL29125_I2C.fraction_to_counts"
 operator = "core/NumberReplacer"
-original = "if not counts > 0.0:  # also catches -inf"
-mutated = "if not counts > 1.0:  # also catches -inf"
+original = "if not counts > 0.0:  # also catches NaN and -inf"
+mutated = "if not counts > 1.0:  # also catches NaN and -inf"
 reason = "every caller's fraction is at least AutoRangeThresh / _AR_DOWN_DIVISOR (0.94 %), about 614 counts"
 
 [[equivalent]]
@@ -19524,14 +19342,6 @@ operator = "core/ReplaceBinaryOperator_Add_BitOr"
 original = "for i in range(1, 2 * steps + 1):"
 mutated = "for i in range(1, 2 * steps | 1):"
 reason = "2 * steps is even, so ^ 1, | 1 and + 1 agree"
-
-[[equivalent]]
-module = "src/asy_isl29125_driver.py"
-function = "ISL29125_I2C.configure"
-operator = "core/ReplaceComparisonOperator_IsNot_Is"
-original = "if conven is not None:"
-mutated = "if conven is None:"
-reason = "setup() passes conven=0 and no other caller passes conven; a None or untouched CONVEN both encode as clear"
 
 [[equivalent]]
 module = "src/asy_isl29125_driver.py"
