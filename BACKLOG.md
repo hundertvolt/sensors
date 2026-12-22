@@ -343,14 +343,4 @@ reference for how any of it runs (flags, wear gates, traps).
 Questions for the project owner, each dated, in the owner's format; nothing else in the repo parks a
 question.
 
-1. **2026-11-30: Pin two unused `buildgen/schema_ast.py` source shapes with tests?** Two mutants
-   survive the mutation pilot (SPECIFICATION.md E.11) because no test feeds the shape they change, and
-   no driver uses either shape today: a chained assignment (`_VAL_X = _Y = const(...)`, line 102,
-   skipped today, read as a schema by the `>= 1` mutant) and a subscripted annotation whose name sorts
-   after `tuple` (`x: type[...]`, line 31). Every device's generated modules and every bus are the same
-   under either option.
-   - (a) Add the two tests pinning today's behaviour (a chained assignment is not a schema): later
-     runs kill both mutants; a driver written that way later gets a skipped schema, as now.
-   - (b) Leave them: both stay listed as survivors on every `buildgen/` run, a few seconds each.
-   - Agent recommendation (agent, 2026-11-30): (a), since a silently skipped schema would drop a web
-     field on the device that defines it.
+None open.

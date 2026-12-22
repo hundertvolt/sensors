@@ -156,10 +156,15 @@ def test_extract_field_schemas_an_unannotated_tuple_of_records_is_still_skipped(
     assert fields == {}
 
 
-@pytest.mark.parametrize("annotation", ['"tuple[int, ...]"', '"tuple[cm.FieldSchema"', '"tuple[()]"', '"list[cm.FieldSchema]"'])
+@pytest.mark.parametrize("annotation", ['"tuple[int, ...]"', '"tuple[cm.FieldSchema"', '"tuple[()]"', '"list[cm.FieldSchema]"', '"type[cm.FieldSchema]"'])
 def test_extract_field_schemas_a_tuple_annotation_of_another_type_is_no_schema(tmp_path: Path, annotation: str) -> None:
     fields = _extract(tmp_path, f'_TWO: {annotation} = (("A", "int", None, 0, 255, None), ("B", 1, None, 0.5, 60.0, None))\n')
     assert fields == {}
+
+
+def test_extract_field_schemas_a_chained_assignment_is_no_schema(tmp_path: Path) -> None:
+    # No driver writes one; it stays skipped rather than read through its first name (owner, 2026-12-22: "Schema tests a").
+    assert _extract(tmp_path, '_VAL_X = _Y = ("X", "int", 5, 0, 100, None)\n') == {}
 
 
 def test_extract_field_schemas_an_annotated_tuple_with_a_malformed_record_fails_the_build(tmp_path: Path) -> None:
