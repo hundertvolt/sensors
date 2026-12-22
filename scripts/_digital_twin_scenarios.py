@@ -11,6 +11,7 @@ import argparse
 import ast
 import contextlib
 import gzip
+import hashlib
 import json
 import os
 import shutil
@@ -166,6 +167,47 @@ class UnmetPremiseError(Exception):
 _SCENARIO_ERRORS = (AssertionError, RefusedError, OSError, HTTPException, ValueError, TypeError, RuntimeError)  # a verdict, never the run's
 
 
+class _Recorder:
+    # --record's sink: each scenario's exchanges and each boot's state files (config, FRAM, SCD30, mem backup) as JSON
+    # lines, one file per scenario, for scripts/_twin_differential.py to compare across two trees (SPECIFICATION.md E.12).
+    def __init__(self, directory: Path) -> None:
+        self.directory = directory
+        self.scenario = ""
+
+    def add(self, kind: str, entry: JSONValue) -> None:
+        with (self.directory / f"{self.scenario}.jsonl").open("a", encoding="utf-8") as out:
+            out.write(json.dumps({"kind": kind, "entry": entry}, sort_keys=True) + "\n")
+
+    def exchange(self, method: str, path: str, body: JSONValue, raw: "bytes | None", answer: "Answer") -> None:
+        sent: JSONValue = hashlib.sha256(raw).hexdigest() if raw is not None else body
+        self.add("exchange", {"request": [method, path, sent], "status": answer.status, "body": _recorded_body(answer)})
+
+    def state(self, boot: int, state_dir: Path) -> None:
+        files = sorted(p for p in state_dir.rglob("*") if p.is_file())
+        self.add("state", {"boot": boot, "files": {str(p.relative_to(state_dir)): _recorded_file(p) for p in files}})
+
+
+_RECORDER: "_Recorder | None" = None
+
+
+def _recorded_body(answer: "Answer") -> JSONValue:
+    # A JSON body as its value, any other as its digest (gzip unpacked first), so two runs compare by content.
+    data = gzip.decompress(answer.body) if answer.headers.get("Content-Encoding") == "gzip" else answer.body
+    try:
+        parsed: JSONValue = json.loads(data) if data else None
+    except ValueError:
+        return hashlib.sha256(data).hexdigest()
+    return parsed
+
+
+def _recorded_file(path: Path) -> JSONValue:
+    try:
+        parsed: JSONValue = json.loads(path.read_text(encoding="utf-8"))
+    except (ValueError, UnicodeDecodeError):
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+    return parsed
+
+
 class Answer(NamedTuple):
     status: int
     headers: "dict[str, str]"
@@ -311,6 +353,8 @@ class Context:
                 code = wait_exit(run, 0)
                 self.failures.append(f"twin {self.boots} ended on its own mid-scenario: {exit_reason(code)} (exit code {code})")
             self.check_log(twin)
+            if _RECORDER is not None:
+                _RECORDER.state(self.boots, state)
 
     def ceiling(self) -> int:
         return device_max_connections(REPO_ROOT / "devices" / f"{self.device}.toml", SRC_DIR)
@@ -625,6 +669,7 @@ def _build_parser() -> argparse.ArgumentParser:
     ports.add_argument("--exclusive-port-53", action="store_true", help="run only the DNS scenarios; the caller holds port 53's lock")
     ports.add_argument("--shared-port-53", action="store_true", help="deselect the DNS scenarios (the default)")
     parser.add_argument("--run-record", type=Path, help="write each scenario's outcome as JSON here")
+    parser.add_argument("--record", type=Path, help="record every exchange and boot state per scenario into this directory (scripts/_twin_differential.py)")
     return parser
 
 
@@ -1622,8 +1667,10 @@ def _request(port: int, method: str, path: str, body: JSONValue = None, *, timeo
             res = conn.getresponse()
         except _REFUSAL_ERRORS as exc:
             raise RefusedError(repr(exc)) from exc
-        data = res.read()
-        return Answer(res.status, dict(res.getheaders()), data)
+        answer = Answer(res.status, dict(res.getheaders()), res.read())
+        if _RECORDER is not None:
+            _RECORDER.exchange(method, path, body, raw, answer)
+        return answer
     finally:
         conn.close()
 
@@ -1740,6 +1787,8 @@ def _run_one(item: Scenario, ctx: Context, *, group_ends: bool = True) -> Outcom
     # One scenario's verdict; on a shared boot its idle check, and the shutdown its failure or the group's end needs.
     started = time.monotonic()
     skipped = ""
+    if _RECORDER is not None:
+        _RECORDER.scenario = item.name
     if item.needs_site and not (SITES_DIR / ctx.device / "frozen_html.py").is_file():
         ctx.failures.append(f"build/generated_html/{ctx.device} is not built - run scripts/build_device_websites.sh")
     else:
@@ -2335,7 +2384,10 @@ def _zero_think_readers(ctx: Context) -> None:
 
 
 def main(argv: "list[str] | None" = None) -> int:
+    global _RECORDER  # noqa: PLW0603  # one run's sink, set once before any scenario runs
     args = _build_parser().parse_args(argv)
+    if args.record is not None:
+        _RECORDER = _Recorder(_fresh_dir(args.record))
     if args.exclusive_port_53 and not _holds_port_53():
         print("error: --exclusive-port-53 needs port 53's lock held by the caller (scripts/run_digital_twin_ci.sh takes it)", file=sys.stderr)
         return _USAGE_EXIT

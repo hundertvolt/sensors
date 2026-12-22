@@ -6237,6 +6237,23 @@ never a killed mutant.
 - Under four workers, twin files (`clock_jump`, `bus_hazard_concurrency`, the sensortask integration) fail now and
   then and pass their confirming rerun: the rerun rule is what keeps them from reading as kills.
 
+## E.12 The differential twin comparison
+
+A restructuring step proves it changed no behaviour by running the same scenarios on the tree before it and on the
+head and comparing what the device answered and stored (agent, 2026-12-22, the design review's safety net).
+
+- `scripts/_digital_twin_scenarios.py --record DIR` writes one JSON-lines file per scenario: every exchange the
+  scenario sent (request, status, the body as JSON, any other body as its SHA-256, gzip unpacked first) and, at each
+  boot's end, every file in the twin's state directory (the config files, the FRAM, SCD30 and memory-backup images),
+  each as its JSON or its digest.
+- `scripts/_twin_differential.py BASE AGAIN HEAD` flattens each record to leaf paths. A leaf that differs between the
+  baseline's two runs (`BASE`, `AGAIN`) is noise and masked: timestamps, uptime, heap figures, timing-dependent
+  counts. Every other leaf the head adds, drops or changes is reported; the summary line names the compared, masked
+  and differing counts. Noise is learnt, never listed by hand, so a field that varies only under the head still shows.
+- The baseline tree is a worktree at the commit before the step, with the recording commit applied when the baseline
+  predates it (only `scripts/` and `tests_scripts/` change, never the product); both trees record with the same
+  `--device`, `--gc-threshold` and `--only` selection, one tree at a time (the runs bind the same ports).
+
 # Part F — Platform Target & MicroPython Runtime Facts
 
 Current MicroPython and Microdot documentation and source are checked before asserting how an API
