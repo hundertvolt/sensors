@@ -1984,3 +1984,11 @@ Not to forget - don't drop real features and don't introduce or reintroduce gaps
 ## 2026-12-22 17:04:03 UTC - design review at its first stop point (the session's report, passed on by the owner)
 "Design review is at its first stop point: the target design is ready for the owner's review. It is committed as caa51d97 in .claude/briefs/design-review-target.md on claude/design-review (draft PR #114). The baseline is green except one failure caused by this sandbox's guard on rm, not by the code. The twin runs for arzi, grkizi, klkizi, schlafzi and wozi are still going in the background. Waiting for the owner's word."
 (The design-review session's stop-point report, passed into this session by the owner; no decision in it.)
+
+## 2026-12-22 (time not taken when said; recorded 18:27:15 UTC) - design review: reaching the parent session
+"You should be able to reach the session that creates you, you have my permission"
+(Permission for the design-review session to message its parent session. The session found no tool that reaches it: no send_message, and the peer tool reaches only sessions on its own machine. The report was handed to the owner to paste instead.)
+
+## 2026-12-22 18:27:15 UTC - design review: the target design accepted, on to the questions
+"Go to questions"
+(The answer to "Review the target design: go ahead to the questions and the plan, or change it first?" The target design stands as committed in caa51d97; its five questions follow one at a time.)
