@@ -1976,3 +1976,7 @@ Not to forget - don't drop real features and don't introduce or reintroduce gaps
 ## 2026-12-22 15:48:50 UTC - check that the mutation run merged
 "The mutation run should be merged now, check this"
 (A request to verify the merge of the mutation PR into the audit branch; the design review still waits for the owner's go.)
+
+## 2026-12-22 15:50:34 UTC - design review: the owner's go
+"Go for the design review"
+(The go for the design-review package: branch claude/design-review off the merged audit branch (55bb101f), the brief copied in, a draft PR into the audit branch, and its own session, which follows the brief's phases to each stop point.)
