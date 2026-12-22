@@ -2016,3 +2016,7 @@ Not to forget - don't drop real features and don't introduce or reintroduce gaps
 ## 2026-12-22 19:20:45 UTC - design review question 3: the pillar list
 "yes, adopt the audit's twelve pillars"
 (The answer to "Should SPECIFICATION.md 0.2 take the audit's twelve pillars?": 0.2 takes audit/CONSOLIDATION.md's P1-P12, the workaround rule folded into "grounded and traceable", P1-P6 kept marked as the owner's.)
+
+## 2026-12-22 19:25:24 UTC - design review question 4: the sweep-in clause
+"yes, narrow it to the work's own scope. It comes from the original idea not to leniently accept rare errors, and lateron it pulled in everything, fixed fixes of fixes, and completely ran away. Ground this to something stable."
+(The answer to "Should the sweep-in clause be narrowed to items inside the closing work's own scope?": CLAUDE.md's "Closing a piece of work" sweeps in a deferred item whose trigger is met only when it lies inside the closing work's own scope; any other met trigger is listed in the closing report for the owner to schedule.)
