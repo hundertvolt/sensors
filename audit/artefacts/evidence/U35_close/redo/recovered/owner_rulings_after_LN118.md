@@ -2004,3 +2004,7 @@ Not to forget - don't drop real features and don't introduce or reintroduce gaps
 ## 2026-12-22 18:59:26 UTC - design review: rare-case handling found by the search
 "yes, drop the version check and websiteVersion, keep the rest, and look for such schemes in general in the code. It is not only about the website. It's about a session which drifted away into adding a safety check for absolutely everything and completely overdoing it. Some remainders could still be there, hiding anywhere in the code (one reason for my "we should try to reasonably keep close to the original")."
 (The answer to "Should I drop items 1 and 2 and keep items 3 and 4?": the website's schemaVersion major check and the websiteVersion field go; the FRAM owner-seeded CRC and Cache-Control: no-cache stay. Also a task: search all the code, not only the website, for safety checks added for situations that do not occur in operation, for the owner's review.)
+
+## 2026-12-22 19:10:18 UTC - design review: the general search, what it is for
+"no, that's not the intention. I wanted to make it way more reslient and robust, and that would undo the work."
+(The answer to "Should those four kinds be the rule for the sweep, with the full list coming to you in the plan before anything is removed?": no. Input validation stays at every layer it is at today (build-time checks repeated at boot, schema checks repeated in drivers, argument checks on the project's own calls). The search is for handling of situations that do not occur in operation, the kind of the firmware-update reload.)
