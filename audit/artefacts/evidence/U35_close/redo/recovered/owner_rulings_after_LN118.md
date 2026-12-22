@@ -1972,3 +1972,7 @@ Not to forget - don't drop real features and don't introduce or reintroduce gaps
 ## 2026-12-22 15:39 UTC - mutation pilot: the remaining mutants and the merge
 "Not accepted, but backlog. Now merge."
 (asked whether the roughly 18 leftover mutants not worth a test may be marked "accepted, with reason" so that later runs stop reporting them: no, they stay in BACKLOG.md; and PR #113 is merged into claude/whole-project-audit-plan by the session on this word)
+
+## 2026-12-22 15:48:50 UTC - check that the mutation run merged
+"The mutation run should be merged now, check this"
+(A request to verify the merge of the mutation PR into the audit branch; the design review still waits for the owner's go.)
