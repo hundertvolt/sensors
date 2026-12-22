@@ -1944,3 +1944,7 @@ Not to forget - don't drop real features and don't introduce or reintroduce gaps
 ## 2026-12-22 08:54 UTC - mutation pilot: schema_ast source shapes
 "Schema tests a"
 (asked BACKLOG owner question 1, "Pin two unused buildgen/schema_ast.py source shapes with tests?": (a) add the two tests pinning today's behaviour, a chained assignment is not a schema, or (b) leave both as survivors; agent recommended (a))
+
+## 2026-12-22 09:34 UTC - mutation pilot: CI on the branch head
+"CI is still out of budget, so running local is fine, Git will plainly not work, no matter what you do"
+(asked how CI should get its run on claude/mutation-testing, where every commit carries [skip ci]: with the next real change, or through an added manual workflow trigger; the full local suite had passed at 44347ce1 apart from the 26 known environment reds)
