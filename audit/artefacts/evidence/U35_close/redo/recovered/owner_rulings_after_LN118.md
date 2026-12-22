@@ -2012,3 +2012,7 @@ Not to forget - don't drop real features and don't introduce or reintroduce gaps
 ## 2026-12-22 19:19:18 UTC - design review: the wifi stored-value fallback
 "Keep it, go on"
 (The answer to "Should I keep the wifi fallback and move on to question 3?": asy_wifi_service._radio_values() stays; its comment loses the older-firmware cause and keeps the hand-edited file. On to question 3.)
+
+## 2026-12-22 19:20:45 UTC - design review question 3: the pillar list
+"yes, adopt the audit's twelve pillars"
+(The answer to "Should SPECIFICATION.md 0.2 take the audit's twelve pillars?": 0.2 takes audit/CONSOLIDATION.md's P1-P12, the workaround rule folded into "grounded and traceable", P1-P6 kept marked as the owner's.)
