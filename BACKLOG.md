@@ -296,42 +296,55 @@ reference for how any of it runs (flags, wear gates, traps).
   and a non-blocking `sendall()` (`:1417`) read `tcp_sndbuf()` past a listener, and
   `setsockopt(TCP_NODELAY)` writes its flags (`:1528-1535`). asyncio polls a listener for reading
   only (`extmod/asyncio/stream.py:149`), nothing sends on it, and no `TCP_NODELAY` call is made.
-- **The initial mutation run, a triaged baseline** (owner, 2026-11-30: "How would you suggest to
-  continue for the initial mutation run, triaging most of the survivors as a baseline? Step by step";
-  step 0 done the same day, owner: "Go for step 0, then report back."): every `src/` and `buildgen/`
-  module through `scripts/_mutation_run.sh` with the full operator set, one module or a small pair per
-  block, each triaged as SPECIFICATION.md E.11 says and committed with a line in the PR's baseline
-  table. Order: the shared base (`asy_print_log`, `asy_base_classes`, `asy_api_response`,
-  `math_helpers`, `crc_checks`, `asy_system_service`, FRAM, I2C/SPI), the UART pair (a new test there
-  logged Class B in `UART_C_PORT_CHANGELOG.md`), the network modules, the sensor drivers, `buildgen/`.
-  Every survivor is triaged in the shared modules and the UART pair; in a leaf driver the class rules,
-  then every survivor in code that writes flash or SCD30 NVM, then the rest, a remainder listed here by
-  module. Estimate (agent, 2026-11-30): about 90 to 100 h wall on 4 cores for `src/`, 4 h for
-  `buildgen/`; the owner sees the real pace after the first block.
-  Remainder so far (network lane, merged 2026-12-02): `asy_captive_dns` 5, four opcode-mask mutants
-  differing only on a datagram with QR set, whose reply no test pins, and an `is` network compare equal
-  on the 64-bit host but refusing every client above 2**30 on rp2; `asy_ntp_client` 2, the DNSFallback
-  length bounds -1 and 48, equal in the firmware but copied by buildgen into the website's length hint;
-  `asy_wifi_service` 57, on lines the pilot's secrets filter hides, listed by line and operator in
-  `.claude/briefs/mutation-lanes-network-report.md`. Buildgen lane (merged 2026-12-02): `validate` 10,
-  module-level mutants on lines the secrets filter hides, listed in
-  `.claude/briefs/mutation-lanes-buildgen-report.md`. Harness gaps it found: a module with no function
-  (`buildspec`, `signals`) maps to no test file, a test reading source text (`test_tunables_register.py`)
-  is outside the map, and `_mutation_test.py`'s generator step has no timeout.
-  UART lane (merged 2026-12-04; `asy_uart_comm` triaged by it and by this branch, both kept):
-  `asy_uart_driver` 11, `readline_until_complete`'s dropped-line saturation (9 mutants, differing only
-  once one dropped line passes about 2**30 bytes), `readinto_until_complete`'s `nbytes < 0` turned
-  `< 1` and `<= 0` (no caller passes a zero frame size), and `_arm_rx`'s reload `count=2`, equivalent on
-  silicon only if a busy DMA channel ignores a second trigger write (RP2040 datasheet section 2.5, open
-  until the datasheet is read). Listed in `.claude/briefs/mutation-lanes-uart-report.md`.
-  Drivers lane (merged 2026-12-03): `asy_bmp3xx_driver` 3, the `<= 1250` hPa and `<= 85` degC bounds
-  turned `<` (no integer reading under a test calibration lands on either) and the `trigger_s` default
-  (overwritten at init, its pre-init phase timing-dependent); `asy_scd30_driver` 1, `s_ii // 6`, equal in
-  double precision but off by 0.5 for about 32 values in float32 on rp2; `voc_algorithm` 7, two
-  `< uptime_limit` turned `is not` (equal on the 64-bit host, always true on rp2 where the limit is boxed),
-  four gating-threshold constants +-1 and `LP_TAU_SLOW` + 1, each equal to Sensirion's compiled C on
-  every sequence run but unproven; `asy_isl29125_driver` 1, `_CCT_MIN < cct` turned `<=`, reached only by
-  a cubic result of exactly 2000.0. Listed in `.claude/briefs/mutation-lanes-drivers-report.md`.
+- **The mutation baseline's remainder** (the baseline itself: owner, 2026-11-30: "How would you suggest to
+  continue for the initial mutation run, triaging most of the survivors as a baseline? Step by step"; done
+  2026-12-04, every `src/` and `buildgen/` module triaged as SPECIFICATION.md E.11 says, PR #113's table).
+  What no test kills and no proof covers, per module, each with its reason:
+  - `asy_captive_dns` 5: `* 15`, `/ 15`, `** 15` and `<< 15` for the opcode's `& 15` differ only on a
+    datagram with QR set, whose reply no test pins; `(addr_int & netmask_int) is network` agrees on the
+    64-bit host but refuses every client above 2**30 on rp2, where such an int is boxed.
+  - `asy_ntp_client` 2: the DNSFallback bounds -1 and 48 are equal in the firmware, but buildgen copies
+    them into the website's length hint, which no `src/` test sees.
+  - `asy_wifi_service` 57, triaged only through the secrets filter. 37 on hidden lines (line: operator):
+    66 NumberReplacer; 77 NumberReplacer; 290 Eq_GtE, Eq_Is; 345 Eq_Is, Eq_LtE; 357 NotEq_Gt,
+    NotEq_IsNot, NotEq_Lt, OrWithAnd x2; 359 FalseWithTrue; 412 Eq_Is; 468 Eq_Is; 469 NotEq_Gt,
+    NotEq_IsNot, NotEq_Lt; 508 Eq_Is; 559 Gt_NotEq; 611 Eq_Is, Eq_LtE; 672 Eq_GtE, Eq_Is; 675
+    Sub_RShift, Lt_IsNot, Lt_NotEq; 711 Eq_GtE, Eq_Is; 720 Eq_GtE, Eq_Is; 764 NotEq_IsNot, NotEq_Lt;
+    821 Eq_Is; 948 Eq_Is; 962 Eq_Is, NotEq_IsNot, NotEq_Lt. 20 whose proof needs a hidden line: 111
+    `_radio_value_ok` (4), 129 and 130 `schema[-1]`, 227 the `max_module_error` default, 341 (3), 375
+    and 656 `is not`, 414, 531, 589, 731 and 754 against the phase constants, 763 `retry_due = True`,
+    797 `mode >= network.AP_IF`. One more, 853 `restart(1)`, is proven equivalent but shares its line
+    text with two killed sites, so no exact entry exists.
+  - `buildgen/validate.py` 10: module-level mutants on hidden lines (Sub_Add, Sub_BitOr, Sub_BitXor,
+    Sub_FloorDiv, Sub_Mul, Sub_Pow, Pow_LShift, NumberReplacer x3).
+  - `asy_uart_driver` 10: `readline_until_complete`'s dropped-line saturation (9 mutants, differing
+    only once one dropped line passes about 2**30 bytes) and `readinto_until_complete`'s `nbytes < 0`
+    turned `< 1` and `<= 0` (no caller passes a zero frame size).
+  - `asy_bmp3xx_driver` 3: the `<= 1250` hPa and `<= 85` degC bounds turned `<` (no integer reading
+    under a test calibration lands on either) and the `trigger_s` default (overwritten at init, its
+    pre-init phase timing-dependent).
+  - `asy_scd30_driver` 1: `s_ii // 6`, equal in double precision but off by 0.5 for about 32 values in
+    float32 on rp2.
+  - `voc_algorithm` 7: two `< uptime_limit` turned `is not` (equal on the 64-bit host, always true on
+    rp2, where the limit is boxed); four gating-threshold constants +-1 and `LP_TAU_SLOW` + 1, each
+    equal to Sensirion's compiled C on every sequence run but unproven.
+  - `asy_isl29125_driver` 1: `_CCT_MIN < cct` turned `<=`, reached only by a cubic result of exactly
+    2000.0.
+  Harness gaps: a module with no function (`buildspec`, `signals`) maps to no test file, a test reading
+  source text (`test_tunables_register.py`) is outside the map, and `_mutation_test.py`'s generator step
+  has no timeout. Improvement candidates for the owner, code unchanged (simpler equivalent forms the
+  triage proved): `asy_print_log`'s dead `history_length = 0` store and `errno - _NO_ERR`;
+  `asy_base_classes`' `size < 0` clause, `TickSeconds.restart()`'s default and the base `max_module_error`
+  default; `math_helpers`' `max(0.0, ...)` in `rel_humidity()`; `crc_checks`' two width-0 guards in
+  `CRCBase.__init__`; `asy_system_service`'s in-pass gate check in `_supervise()` and the second "not
+  proven stopped" check in `_shutdown_sequence()`; `asy_dns_client`'s slice-autogrow test cannot see what its name claims;
+  `asy_ntp_client`'s RTC weekday `+ 1`, `cettime`'s `int(5 * year / 4 + k)` and the stored LastSyncAge;
+  `asy_notification_service`'s `max(secs, 0)`; `asy_scd30_driver`'s test-only `_frc_measuring`;
+  `asy_sgp40_driver`'s command-byte writes, dead length checks, `cfg_values[0] > 0` and `raw < 0`;
+  `asy_isl29125_driver`'s NaN line, `% 6.0`, `ema_step()` at 1.0, dead length checks and `configure()`'s
+  constant `sync`/`conven`; `asy_framing_codecs`' `out[0] = 0`; `asy_uart_comm`'s RX `data_start`,
+  `_in_resync` guard and `max(first_ms, 1)`; buildgen's `if module in closure`, `if pos >= n: break`,
+  `_levenshtein`'s row start and `init_int_default`'s `strict=True`.
 - **Upstream findings, reported later as one bundle, if at all** (owner, 2026-10-27: "we should
   report it later and bundled, if at all", and on this entry: "Yes, let's do it like that"): the
   MicroPython defects this tree meets, among them `py/pairheap.c`'s pop leaving `child_last` set and

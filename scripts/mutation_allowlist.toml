@@ -11341,6 +11341,15 @@ reason = "any write to UARTECR clears OE, BE, PE and FE whatever the value (RP20
 
 [[equivalent]]
 module = "src/asy_uart_driver.py"
+function = "UART._arm_rx"
+operator = "core/NumberReplacer"
+original = "read=self._rx_word, write=_DMA_BASE + data.channel * _DMA_CH_STRIDE + _DMA_TRANS_COUNT_TRIG, count=1,"
+mutated = "read=self._rx_word, write=_DMA_BASE + data.channel * _DMA_CH_STRIDE + _DMA_TRANS_COUNT_TRIG, count= 2,"
+before = "read=self._rx_word, write=_DMA_BASE + data.channel * _DMA_CH_STRIDE + _DMA_TRANS_COUNT_TRIG, count="
+reason = "the second word lands on a data channel the first already started: a trigger to a running channel has no effect, and TRANS_COUNT only sets the next sequence's length, the same _RX_RELOAD (RP2040 datasheet 2.5.1.2 p. 92, 2.5.2 p. 93, 2.5.2.1 p. 94, CHx_TRANS_COUNT p. 111)"
+
+[[equivalent]]
+module = "src/asy_uart_driver.py"
 function = "UART._buffered"
 operator = "core/NumberReplacer"
 original = "return min(max(want, 0), level)"

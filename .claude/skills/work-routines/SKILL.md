@@ -110,6 +110,17 @@ no `head` or other cut behind it.
   E.11): a literal is a qstr and a run-time string whose bytes match a qstr is that qstr (`py/objstr.c`'s
   `qstr_find_strn()` at v1.29.0; join, concatenation, slicing, `.decode()`, `json.loads()` checked on the Unix port),
   so identity against a literal is equivalent; between two run-time strings no qstr holds it is not.
+- An entry matches through `fnmatch` with `[` literal, so `*` and `?` are the only wildcards: write exact entries per
+  operator, pinning an operand with `before`, never a wide pattern; a mutant whose mutated line is empty takes
+  `mutated = "*"` with function, operator and original pinned.
+- A resumed session runs only what is pending, so a survivor recorded before a new test stays SURVIVED: recheck every
+  unmatched survivor by hand against the committed tests, a hang counting as a kill. Where two triages of one module
+  meet, apply every allowlisted mutant against the merged tests; an entry a test kills is removed.
+- A kill by a network or twin file that failed twice at a run's start, while four workers start together, on a line
+  no test runs, is no kill: triage that mutant as a survivor.
+- New tests meet the project gates: `test_decision_vocabulary` (no actorless decision words), `test_error_catalog`
+  (a bare literal beside logged codes reads as a code), no dynamic imports, no `json.loads` in `tests/`, ruff UP037,
+  explicitly typed dict literals.
 - A twin file that fails once under four workers and passes its rerun is recorded as flaky, not a kill; read the
   report's flaky line.
 
