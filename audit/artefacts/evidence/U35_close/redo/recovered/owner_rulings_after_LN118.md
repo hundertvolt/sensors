@@ -1992,3 +1992,7 @@ Not to forget - don't drop real features and don't introduce or reintroduce gaps
 ## 2026-12-22 18:27:15 UTC - design review: the target design accepted, on to the questions
 "Go to questions"
 (The answer to "Review the target design: go ahead to the questions and the plan, or change it first?" The target design stands as committed in caa51d97; its five questions follow one at a time.)
+
+## 2026-12-22 18:33:15 UTC - design review question 1: shared UART limit formulas
+"i do not like the idea for two reasons: it adds complexity to /src for testing purposes, which is strongly discouraged by the project rules. And it adds the possibility that a mistake sneaking into the code in this formula would forever be undetected."
+(The answer to "May buildgen import one pure src formula module for the UART limits?", after "what changes in src for this?" was answered: no. The firmware and buildgen keep their own independent computations, each checking the other; nothing is added to src for this.)
