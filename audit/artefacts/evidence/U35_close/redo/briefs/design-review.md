@@ -1,7 +1,7 @@
 # Design review: the brief for its own branch and session (on hold)
 
-**Status: on hold.** It starts only when both hold: the mutation branch (`claude/mutation-testing`, PR
-hundertvolt/sensors#113) has merged into `claude/whole-project-audit-plan`, and the owner gives the go. Before
+**Status: on hold.** The mutation branch (`claude/mutation-testing`, PR hundertvolt/sensors#113) merged into
+`claude/whole-project-audit-plan` on 2026-12-22 at 15:39 UTC (`55bb101f`); the package starts on the owner's go. Before
 that: no runs, no agents, no scheduled check-ins. On the go: create `claude/design-review` off the then-current
 `claude/whole-project-audit-plan`, copy this brief to `.claude/briefs/design-review.md` there, open a draft PR into
 the audit branch, and follow the phases below to each stop point.
@@ -267,8 +267,10 @@ updated to the new design. **Stop point: report to the owner.**
   zero frame size; the BMP3XX bounds; SCD30's `s_ii // 6` in float32; `voc_algorithm`'s `uptime_limit` and gating
   constants; ISL29125's `_CCT_MIN`; the harness gaps (a module with no function maps to no test file, a test reading
   source text is outside the map, the generator step has no timeout).
-- C27. `asy_wifi_service` (57 survivors) and `buildgen/validate.py` (10) triaged only through the secrets filter:
-  their redesign needs the owner's rule for reading the filtered lines.
+- C27. `asy_wifi_service` and `buildgen/validate.py`, first triaged only through the secrets filter, were triaged in
+  full before the merge (`c38cd5fe`); one Wi-Fi mutant is left (`restart(1)`, proven equivalent, no exact
+  allowlist entry possible). The roughly 18 leftovers not worth a test stay in BACKLOG.md (owner, 2026-12-22:
+  "Not accepted, but backlog."). Reading the filtered lines again needs the owner's rule for this package.
 - C28. Timing-sensitive twin files that flaked under parallel mutation load (`clock_jump`, `bus_hazard_concurrency`,
   the `wozi` and `grkizi` sensortask integrations): design for determinism (the driven clock).
 - C29. Splitting the slowest device's scenario job (about 1.5 min off the critical path), proposed in the pilot.
