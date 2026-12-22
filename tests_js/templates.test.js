@@ -1259,7 +1259,6 @@ describe("buildNavDrawer", () => {
         const drawerEl = mount(document.createElement("nav"));
         /** @type {import("../js/definitions.js").SiteDefinitions} */
         const defs = {
-            schemaVersion: "1.0.0",
             device: { id: "fixture-device", displayName: "Fixture Device" },
             landingSection: "measurements",
             defaultPollIntervalMs: 3000,
@@ -1326,7 +1325,6 @@ describe("XSS safety (standing guideline: textContent only, never innerHTML)", (
         const container = mount(document.createElement("nav"));
         /** @type {import("../js/definitions.js").SiteDefinitions} */
         const defs = {
-            schemaVersion: "1.0.0",
             device: { id: "fixture-device", displayName: HOSTILE },
             landingSection: "measurements",
             defaultPollIntervalMs: 3000,

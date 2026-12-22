@@ -13,7 +13,6 @@ const DEFINITIONS_DIR = "../build/generated_src/definitions";
  */
 function defsFor(id) {
     return {
-        schemaVersion: "1.0.0",
         device: { id, displayName: `Display ${id}` },
         landingSection: "measurements",
         defaultPollIntervalMs: 20,

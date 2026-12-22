@@ -4,16 +4,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 // Every device's generated definitions come from tests_js/_generated_definitions.js (a real browser run: no node:fs).
 import { GENERATED_DEFINITIONS, staleAgainst } from "./_generated_definitions.js";
 import { readIntConst } from "./_source_constants.js";
-import definitionsSource from "../js/definitions.js?raw";
 import pollManagerSource from "../js/poll-manager.js?raw";
 import { isRecord, loadDefinitions, resolveFieldValue, validateDefinitions } from "../js/definitions.js";
 import { pollManager } from "../js/poll-manager.js";
 
-const SUPPORTED_SCHEMA_MAJOR = readIntConst(definitionsSource, "SUPPORTED_SCHEMA_MAJOR");
 const DEFAULT_TIMEOUT_MS = readIntConst(pollManagerSource, "DEFAULT_TIMEOUT_MS");
 
 const MINIMAL_VALID = {
-    schemaVersion: "1.0.0",
     device: { id: "fixture-device", displayName: "Fixture Device" },
     landingSection: "measurements",
     defaultPollIntervalMs: 3000,
@@ -36,14 +33,6 @@ describe("validateDefinitions", () => {
     it("rejects a non-object", () => {
         expect(validateDefinitions(null).length).toBeGreaterThan(0);
         expect(validateDefinitions("nope").length).toBeGreaterThan(0);
-    });
-
-    it("rejects a missing/unsupported schemaVersion", () => {
-        const problems = validateDefinitions({ ...MINIMAL_VALID, schemaVersion: undefined });
-        expect(problems.some((p) => p.includes("schemaVersion"))).toBe(true);
-
-        const wrongMajor = validateDefinitions({ ...MINIMAL_VALID, schemaVersion: `${SUPPORTED_SCHEMA_MAJOR + 1}.0.0` });
-        expect(wrongMajor.some((p) => p.includes("not supported"))).toBe(true);
     });
 
     it("rejects a landingSection that matches no real section", () => {

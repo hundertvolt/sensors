@@ -8,7 +8,7 @@ import { readIntConst, readObjectConst } from "./_source_constants.js";
 
 describe("readIntConst", () => {
     it("reads a module's integer constants", () => {
-        expect(readIntConst(definitionsSource, "SUPPORTED_SCHEMA_MAJOR")).toBe(1);
+        expect(readIntConst(definitionsSource, "MAX_DECIMALS")).toBe(100);
         expect(readIntConst(pollManagerSource, "DEFAULT_TIMEOUT_MS")).toBeGreaterThan(0);
     });
 

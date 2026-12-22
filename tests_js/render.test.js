@@ -134,7 +134,6 @@ function typeInto(input, text) {
 
 /** @type {import("../js/definitions.js").SiteDefinitions} */
 const DEFS = {
-    schemaVersion: "1.0.0",
     device: { id: "test", displayName: "test" },
     landingSection: "measurements",
     defaultPollIntervalMs: 20,

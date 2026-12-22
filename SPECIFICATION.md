@@ -7941,7 +7941,7 @@ backend-only or frontend-only validation/coercion policy change in this project.
   `tests_scripts/test_js_api_mirrors.py`, each pin biting on a planted mismatch. Each device's
   generated REST reference agrees with its definitions' routes, the result words and the mock's
   code table (`tests_js/api-reference-agreement.test.js`). The website's copies of generator bounds
-  (`js/definitions.js`'s `SUPPORTED_SCHEMA_MAJOR` and `MAX_DECIMALS`) against `buildgen/`, and
+  (`js/definitions.js`'s `MAX_DECIMALS`) against `buildgen/`, and
   `js/field-format.js`'s `RECORD_FORMATTERS` keys with its own format branches against
   `buildgen/web_tag.py`'s `_FORMATS`, and
   `tests_js/definitions-mockdata-coverage.test.js`'s `isObjectFormat()`, pinned by
@@ -8112,7 +8112,7 @@ production files declaring the same top-level name, exported or not, would colli
 concatenated, so every top-level name is unique across the production modules; a split-out module
 (`field-format.js`) must never be *re-exported*. The order is derived, a depth-first post-order
 from `js/main.js` that puts each module after the ones it imports, which matters only for the
-handful of top-level `const`s (`DEFAULT_TIMEOUT_MS`/`pollManager`, `SUPPORTED_SCHEMA_MAJOR`,
+handful of top-level `const`s (`DEFAULT_TIMEOUT_MS`/`pollManager`,
 `MAX_DECIMALS`) since function and class declarations hoist anyway. The stager refuses, naming file
 and line, every line opening with `import` outside the one-line `import { a, b } from "./x.js";`
 form, an import of a missing module and an import cycle. A top-level name declared twice across the
@@ -8235,12 +8235,11 @@ Every device's `definitions.json` is generated at build time from the `@web`/`@w
 `js/definitions.js` documents the shape via JSDoc and validates it at load time: the schema major,
 the top level, each section's route, poll group and intervals, each group's key, and the `path` and
 `decimals` hints; every other hint is the generator's (`buildgen/` refuses a malformed one). **Top
-level**: `{schemaVersion, websiteVersion, device, landingSection, defaultPollIntervalMs,
+level**: `{device, landingSection, defaultPollIntervalMs,
 defaultDecimals, errcountCodes, sections[]}`; `defaultDecimals` (H.5.1) is optional in the validator and always
-emitted; `errcountCodes` (`{E, W}`, the error catalog's descriptions, H.6) is the page's one table every errcount group reads. `websiteVersion` (SPECIFICATION.md Part L.7, `buildgen.version.WEBSITE_VERSION`) is
-the bundle's own build provenance, never validated; the page shows the device's own versions from
-`GET /system` (L.7). It is a genuinely different concept from `schemaVersion` (that field's own
-wire-format-shape concern) — never conflate the two. **`section`** mirrors one REST endpoint
+emitted; `errcountCodes` (`{E, W}`, the error catalog's descriptions, H.6) is the page's one table every errcount group reads. The page and its definitions are frozen into the same image,
+so they carry no version of their own (owner, 2026-12-22: "drop the version check and websiteVersion"); the page
+shows the device's own versions from `GET /system` (L.7). **`section`** mirrors one REST endpoint
 (`key`, `rest: {get, put?}`, `pollGroup: "live"|"settings"|"none"`, `groups[]`). **`group`** is a
 `FieldGroup` or an `ErrcountGroup` (`kind: "errcount"`, `modules[]`); the DNS server's errcount group sits in the Networking section, every other
 module's in Status. **`FieldDef`**: a `kind` (`readonly|number|string|enum|toggle|composite`) plus
@@ -11555,10 +11554,7 @@ one nested, never-flattened `"build"` sub-entry — `{"FirmwareVersion", "Websit
 `build_info: dict[str, Any] | None = None` parameter and merged into `_get_system()`'s result after
 `_get_settings_flat()` runs, never through `SettingsGroup`, which would flatten it. A test image
 built with a test-only firmware override (B.14.5) adds `"TestOverrides"`, the sorted override names;
-a release image keeps exactly the three keys. The website
-version also appears independently as a top-level `websiteVersion` key in `definitions.json`: build
-provenance for the bundle currently rendering, as distinct from the device's own last-built
-firmware. Never conflate the two.
+a release image keeps exactly the three keys.
 
 The System page's "Build" card shows `GET /system`'s `build` entry — firmware version, website
 version and build date (owner, 2026-09-26).

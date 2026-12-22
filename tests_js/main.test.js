@@ -6,7 +6,6 @@ import { buildElements } from "./_dom_helpers.js";
 
 /** @type {import("../js/definitions.js").SiteDefinitions} */
 const DEFS = {
-    schemaVersion: "1.0.0",
     device: { id: "fixture-device", displayName: "Fixture Device" },
     landingSection: "measurements",
     defaultPollIntervalMs: 20,
