@@ -140,7 +140,6 @@ class PrintLogHistory(PrintLog):
         try:  # still reachable well below the overflow boundary on a genuinely memory-constrained device
             self.history = deque([_NO_ERR] * history_length, history_length)
         except MemoryError as e:  # a 0-length ring: get_log() then reports no slot, every call still counts
-            history_length = 0
             self.history = deque([], 0)
             self.err("PrintLog: history allocation failed:", e)
         self._err_count = 0
