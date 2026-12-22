@@ -2,6 +2,7 @@
 every device's output passes the shared shape corpus, and the catalog-derived blocks equal their sources."""
 
 import ast
+import dataclasses
 import functools
 import json
 import os
@@ -16,8 +17,9 @@ from typing import TypeGuard
 import pytest
 import tomllib
 from _devices import DEVICE_NAMES, device_toml, devices_with
+from _toml_fixtures import base_doc, with_uart_pair, write_doc
 
-from buildgen.definitions import SCHEMA_VERSION, _build_field_def, _DriverTags, _measurements_and_sensors_sections, _notification_section, _resolved_key, definitions_for_toml, generate_definitions, uart_initiator_name
+from buildgen.definitions import SCHEMA_VERSION, _build_field_def, _DriverTags, _measurements_and_sensors_sections, _notification_section, _resolved_key, _unquoted, definitions_for_toml, generate_definitions, uart_initiator_name
 from buildgen.driver_registry import DriverInfo
 from buildgen.errors import BuildError, BuildInternalError
 from buildgen.generate import generate_device
@@ -116,6 +118,11 @@ def _fields_by_key(definitions: "JsonDict") -> "dict[str, list[JsonDict]]":
         for f in _fields(group):
             found.setdefault(_str(f["key"]), []).append(f)
     return found
+
+
+def _fresh(text: str) -> str:
+    # A new str equal to text, as a parsed tag value is: never the interned literal an `is` would match.
+    return "".join(list(text))
 
 
 def _generate(repo_root: Path, src_dir: Path, device: str) -> "JsonDict":
@@ -1030,6 +1037,185 @@ def test_missing_web_group_tag_fails_loud(tmp_path: Path, src_dir: Path) -> None
     with pytest.raises(BuildError, match="no @web-group section=measurements") as caught:
         generate_definitions(model, src_dir)
     _assert_rule(caught.value, "web.instance-group-missing")
+
+
+def test_two_untagged_schema_fields_place_the_error_at_the_first(tmp_path: Path, src_dir: Path) -> None:
+    mutated = _copy_driver_without(tmp_path, src_dir, "asy_scd30_driver.py", "# @web AmbPres section=sensors")
+    mutated.write_text("".join(line for line in mutated.read_text(encoding="utf-8").splitlines(keepends=True) if "# @web MeasInterval section=sensors" not in line), encoding="utf-8")
+    model = _single_scd30_model("fixture", mutated)
+    with pytest.raises(BuildError, match=r"schema field\(s\) \['AmbPres', 'MeasInterval'\] have no @web tag") as caught:
+        generate_definitions(model, src_dir)
+    assert caught.value.field == "AmbPres"
+
+
+def test_a_number_field_without_a_schema_keeps_its_special_values_as_written() -> None:
+    tag = WebFieldTag(field_name="X", section="sensors", submit_group="self", label="X", raw="# @web X", kind="number", special=(("5", "five"),))
+    assert _build_field_def(tag, None, "fixture", Path("asy_x.py"))["specialValues"] == [{"value": "5", "meaning": "five"}]
+
+
+@pytest.mark.parametrize(("raw", "text"), [('"x"', "x"), ('""', ""), ('"', None), ("!x!", None), ("x", None), ('x"', None), ('"x', None), ("", None), ('!x"', None)])
+def test_only_a_double_quoted_special_value_counts_as_quoted(raw: str, text: "str | None") -> None:
+    assert _unquoted(raw) == text
+
+
+@pytest.mark.parametrize("other", ["measurements", "system"])
+def test_a_mandatory_group_takes_the_tag_of_its_own_section(tmp_path: Path, src_dir: Path, other: str) -> None:
+    # A same-submitGroup tag of another section, declared first in the same file, is not the networking group's.
+    src = tmp_path / "src"
+    shutil.copytree(src_dir, src)
+    ntp = src / "asy_ntp_client.py"
+    tag = '# @web-group section=networking submitGroup=ntp label="NTP Time Sync"'
+    text = ntp.read_text(encoding="utf-8")
+    assert text.count(tag) == 1
+    ntp.write_text(text.replace(tag, f'# @web-group section={other} submitGroup=ntp label="Early"\n' + tag), encoding="utf-8")
+    labels = re.findall(r'"label": "(NTP Time Sync|Early)"', json.dumps(generate_definitions(_single_scd30_model("fixture", src / "asy_scd30_driver.py"), src)))
+    assert labels == ["NTP Time Sync"]
+
+
+def test_the_fixed_groups_carry_their_own_labels_and_submit_flags(src_dir: Path) -> None:
+    definitions = generate_definitions(_single_scd30_model("fixture", src_dir / "asy_scd30_driver.py"), src_dir)
+    networking, system, status = (_section(definitions, key) for key in ("networking", "system", "status"))
+    assert [(g["label"], g.get("submit")) for g in (_group(networking, "ntp"), _group(networking, "dns"), _group(system, "command"))] == [
+        ("NTP Time Sync", True), ("DNS Fallback Servers", True), ("System Command", True),
+    ]
+    assert _group(networking, "wifiLed")["label"] == "Wi-Fi Status LED"
+    assert _objs(_group(status, "errcount")["modules"])[-1]["label"] == "Web Server"
+
+
+def test_an_instance_group_takes_the_tag_of_its_own_section(tmp_path: Path, src_dir: Path) -> None:
+    # The measurements group tag moved ahead of the sensors one: the sensors group still submits, measurements does not.
+    tag = '# @web-group section=measurements submitGroup=self label="SCD30 — CO2, Temperature, Humidity"'
+    text = (src_dir / "asy_scd30_driver.py").read_text(encoding="utf-8")
+    assert text.count(tag) == 1
+    moved = tmp_path / "asy_scd30_driver.py"
+    moved.write_text(tag + "\n" + text.replace(tag + "\n", ""), encoding="utf-8")
+    definitions = generate_definitions(_single_scd30_model("fixture", moved), src_dir)
+    assert [_group(_section(definitions, key), "SCD30").get("submit") for key in ("sensors", "measurements")] == [True, None]
+
+
+def test_the_initiator_s_name_does_not_rest_on_the_driver_string_s_identity(tmp_path: Path, src_dir: Path) -> None:
+    model = build_model(write_doc(tmp_path, "fixture", with_uart_pair(base_doc())), src_dir)
+    interned = {key: dataclasses.replace(spec, driver=sys.intern(spec.driver)) for key, spec in model.instances.items()}
+    assert uart_initiator_name(dataclasses.replace(model, instances=interned)) == uart_initiator_name(model)
+
+
+def test_a_linked_device_s_fixed_groups_carry_their_own_labels_and_submit_flags(tmp_path: Path, src_dir: Path) -> None:
+    definitions = definitions_for_toml(write_doc(tmp_path, "fixture", with_uart_pair(base_doc())), src_dir)
+    keys = (("notification", "pause"), ("notification", "flash"), ("uart", "uartHazards"), ("status", "resetErrors"))
+    groups = [_group(_section(definitions, section), key) for section, key in keys]
+    assert [(g["label"], g.get("submit")) for g in groups] == [
+        ("Pause Notifications", True), ("Manual Flash Command", True), ("UART Hazard Run", True), ("Reset Errors", True),
+    ]
+    assert _objs(_group(_section(definitions, "networking"), "dnsErrors")["modules"])[0]["label"] == "Captive DNS"
+
+
+def test_the_initiator_s_name_is_found_when_the_responder_is_declared_first(tmp_path: Path, src_dir: Path) -> None:
+    doc = with_uart_pair(base_doc())
+    links = doc["instance"]
+    assert isinstance(links, list)
+    links[-2], links[-1] = links[-1], links[-2]
+    model = build_model(write_doc(tmp_path, "fixture", doc), src_dir)
+    assert uart_initiator_name(model) == next(str(s.resolved_name) for s in model.instances.values() if s.fields.get("role") == "initiator")
+
+
+@pytest.mark.parametrize(("on_label", "off_label", "labels"), [(None, None, ("On", "Off")), ("Open", "Closed", ("Open", "Closed"))])
+def test_a_toggle_field_s_labels_are_its_tag_s_else_on_and_off(on_label: "str | None", off_label: "str | None", labels: "tuple[str, str]") -> None:
+    tag = WebFieldTag(field_name="X", section="sensors", submit_group="self", label="X", raw="# @web X", on_label=on_label, off_label=off_label)
+    field = _build_field_def(tag, ("bool", False, None, None, None), "fixture", Path("asy_x.py"))
+    assert (field["onLabel"], field["offLabel"]) == labels
+
+
+@pytest.mark.parametrize("special", [5, ()])
+def test_an_enum_field_needs_a_non_empty_choice_tuple(special: object) -> None:
+    tag = WebFieldTag(field_name="X", section="sensors", submit_group="self", label="X", raw="# @web X", kind="enum")
+    with pytest.raises(BuildError) as caught:
+        _build_field_def(tag, ("int", 0, 0, 10, special), "fixture", Path("asy_x.py"))
+    _assert_rule(caught.value, "web.enum-without-choices")
+
+
+def test_a_string_key_on_a_toggle_fails_the_build() -> None:
+    tag = WebFieldTag(field_name="X", section="sensors", submit_group="self", label="X", raw="# @web X", clearable=True)
+    with pytest.raises(BuildError) as caught:
+        _build_field_def(tag, ("bool", False, None, None, None), "fixture", Path("asy_x.py"))
+    _assert_rule(caught.value, "web.string-key-off-string")
+
+
+def test_a_tag_s_explicit_kind_is_matched_by_value() -> None:
+    # A parsed kind= is a fresh string, never the interned literal; built at run time here the same way.
+    toggle, number, string = _fresh("toggle"), _fresh("number"), _fresh("string")
+    on = _build_field_def(WebFieldTag(field_name="X", section="sensors", submit_group="self", label="X", raw="# @web X", kind=toggle), ("bool", False, None, None, None), "fixture", Path("asy_x.py"))
+    assert on["onLabel"] == "On"
+    tag = WebFieldTag(field_name="X", section="sensors", submit_group="self", label="X", raw="# @web X", kind=number, resolution=0.5)
+    assert _build_field_def(tag, ("float", 0.0, 0.0, 10.0, None), "fixture", Path("asy_x.py"))["resolution"] == 0.5
+    text = _build_field_def(WebFieldTag(field_name="X", section="sensors", submit_group="self", label="X", raw="# @web X", kind=string, clearable=True), ("str", "", 1, 8, None), "fixture", Path("asy_x.py"))
+    assert (text["minLength"], text["maxLength"]) == (1, 8)
+
+
+def test_resolution_on_an_inferred_enum_fails_the_build() -> None:
+    tag = WebFieldTag(field_name="X", section="sensors", submit_group="self", label="X", raw="# @web X", resolution=0.5, special=(("1", "one"), ("2", "two")))
+    with pytest.raises(BuildError) as caught:
+        _build_field_def(tag, ("int", 1, None, None, (1, 2)), "fixture", Path("asy_x.py"))
+    _assert_rule(caught.value, "web.key-needs-number")
+
+
+def test_a_readonly_special_reads_as_null_a_number_or_its_text() -> None:
+    special = (("null", "none yet"), ("0", "zero"), ("1.5", "half"), ("x", "ex"))
+    tag = WebFieldTag(field_name="X", section="status", submit_group="self", label="X", raw="# @web X", kind="readonly", special=special)
+    values = _objs(_build_field_def(tag, None, "fixture", Path("asy_x.py"))["specialValues"])
+    assert [v["value"] for v in values] == [None, 0, 1.5, "x"]
+
+
+@pytest.mark.parametrize(("field_type", "raw", "value"), [("int", "0", 0), ("float", "0", 0.0), ("str", "abc", "abc"), ("str", "xyz", "xyz")])
+def test_a_number_field_s_tag_special_takes_the_schema_type(field_type: str, raw: str, value: object) -> None:
+    # The schema's type is a parsed string, never the interned literal; rebuilt at run time here the same way.
+    field_type = _fresh(field_type)
+    tag = WebFieldTag(field_name="X", section="sensors", submit_group="self", label="X", raw="# @web X", kind="number", special=((raw, "label"),))
+    values = _objs(_build_field_def(tag, (field_type, None, None, None, None), "fixture", Path("asy_x.py"))["specialValues"])
+    assert values[0]["value"] == value
+    assert type(values[0]["value"]) is type(value)
+
+
+def test_a_scalar_sentinel_special_leaves_a_number_field_a_number() -> None:
+    tag = WebFieldTag(field_name="X", section="sensors", submit_group="self", label="X", raw="# @web X", special=(("5", "auto"),))
+    assert _build_field_def(tag, ("int", 1, 1, 4, 5), "fixture", Path("asy_x.py"))["kind"] == "number"
+
+
+def test_error_count_labels_carry_a_name_ext_only_when_there_is_one(tmp_path: Path, src_dir: Path) -> None:
+    definitions = definitions_for_toml(write_doc(tmp_path, "fixture", with_uart_pair(base_doc())), src_dir)
+    labels = [m["label"] for m in _objs(_group(_section(definitions, "status"), "errcount")["modules"])]
+    assert "SCD30" in labels
+    assert "UART Link (Initiator)" in labels
+
+
+@pytest.mark.parametrize("description", ["Shown under the field", None])
+def test_a_field_carries_a_description_only_when_its_tag_has_one(description: "str | None") -> None:
+    tag = WebFieldTag(field_name="X", section="sensors", submit_group="self", label="X", raw="# @web X", description=description)
+    field = _build_field_def(tag, ("int", 0, 0, 10, None), "fixture", Path("asy_x.py"))
+    assert field.get("description") == description
+
+
+def test_a_quoted_special_labels_an_explicit_string_field_but_no_toggle() -> None:
+    string = _fresh("string")
+    tag = WebFieldTag(field_name="X", section="sensors", submit_group="self", label="X", raw="# @web X", kind=string, special=(('""', "empty"),))
+    assert _build_field_def(tag, ("str", "", 0, 8, ""), "fixture", Path("asy_x.py"))["kind"] == "string"
+    toggle = WebFieldTag(field_name="X", section="sensors", submit_group="self", label="X", raw="# @web X", special=(('"on"', "label"),))
+    with pytest.raises(BuildError) as caught:
+        _build_field_def(toggle, ("bool", False, None, None, None), "fixture", Path("asy_x.py"))
+    _assert_rule(caught.value, "web.quoted-special-off-string")
+
+
+def test_a_parsed_null_special_of_a_number_field_reads_as_null() -> None:
+    tag = WebFieldTag(field_name="X", section="sensors", submit_group="self", label="X", raw="# @web X", kind="number", special=((_fresh("null"), "none yet"),))
+    assert _objs(_build_field_def(tag, ("int", None, None, None, None), "fixture", Path("asy_x.py"))["specialValues"])[0]["value"] is None
+
+
+def test_a_sensor_declared_after_a_service_still_gets_its_cards(tmp_path: Path, src_dir: Path) -> None:
+    doc = base_doc()
+    doc_instances = doc["instance"]
+    assert isinstance(doc_instances, list)
+    doc_instances.append({"driver": "bmp3xx", "name_ext": "", "bus": "i2c0", "address": 0x77})
+    definitions = definitions_for_toml(write_doc(tmp_path, "fixture", doc), src_dir)
+    assert [g["key"] for g in _groups(_section(definitions, "measurements"))] == ["SCD30", "SGP40", "BMP3XX"]
 
 
 def test_a_schema_field_without_a_web_tag_fails_the_build(tmp_path: Path, src_dir: Path) -> None:

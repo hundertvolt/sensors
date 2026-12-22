@@ -3,6 +3,7 @@ after each, prints one summary line and always exits explicitly."""
 
 import asyncio.core as _core  # type: ignore[import-not-found]  # the scheduler queues the parked-task check reads; no stub covers them
 import gc
+import os
 import sys
 
 import _tmp_scratch
@@ -26,6 +27,8 @@ _AFTER_EACH: "list[Callable[[], None]]" = []
 _RETURNED = "returned a value - an async def test_* or a stray return; microtest runs synchronous functions only"
 _PARKED = "left a task parked on the scheduler"
 _FATAL = "left the C-stack fatal flag set"
+# Opt-in for the mutation runner (scripts/_mutation_test.py): the file stops at its first failing test, its verdict already known.
+_FAIL_FAST = os.getenv("MICROTEST_FAIL_FAST") == "1"
 
 
 class Skip(Exception):
@@ -141,6 +144,9 @@ def run(namespace: dict[str, object]) -> None:
                 print(f"SKIP {name}: {reason}")
             else:
                 failed += 1
+                if _FAIL_FAST:
+                    print(f"{passed}/{len(names)} passed, {failed} failed, {skipped} skipped - stopped at {name}, later tests not run (MICROTEST_FAIL_FAST)")
+                    sys.exit(1)
     finally:
         # Per-file teardown for every tests/_tmp/<key>/ scratch dir this file created (_tmp_scratch.py), on every path.
         _tmp_scratch.teardown_all()

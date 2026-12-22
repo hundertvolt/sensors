@@ -154,6 +154,18 @@ def test_parse_limits_rejects_each_payload_mistake(tmp_path: Path, source: str, 
     _parse_expecting(tmp_path, source, match, rule)
 
 
+@pytest.mark.parametrize(
+    ("source", "match", "rule"),
+    [
+        ("# @limits trigger_s 1..2..3\n", "is neither a range", "limits.payload-shape"),
+        ("# @limits trigger_s (1)..5\n", "min '\\(1\\)' is not a number", "tag.not-a-number"),
+        ("# @limits trigger_s 1..(5)\n", "max '\\(5\\)' is not a number", "tag.not-a-number"),
+    ],
+)
+def test_parse_limits_rejects_three_bounds_and_a_bound_sorting_before_the_star(tmp_path: Path, source: str, match: str, rule: str) -> None:
+    _parse_expecting(tmp_path, source, match, rule)
+
+
 @pytest.mark.parametrize("payload", ["nan..1", "1..inf", "-inf..0", "0..infinity", "in {nan}"])
 def test_parse_limits_rejects_a_non_finite_number(tmp_path: Path, payload: str) -> None:
     # float() reads all of these, and every range comparison with one is silently false or true.

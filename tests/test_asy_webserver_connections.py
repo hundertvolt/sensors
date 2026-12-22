@@ -887,6 +887,52 @@ def test_a_long_query_string_within_the_line_bound_is_served() -> None:
     assert (console.lines, console.exceptions) == ([], [])
 
 
+def _request_line(size: int, end: bytes) -> bytes:
+    # A GET /status request line of exactly `size` bytes, its query padded, ending in `end`.
+    prefix, suffix = b"GET /status?q=", b" HTTP/1.1" + end
+    return prefix + b"x" * (size - len(prefix) - len(suffix)) + suffix
+
+
+def test_a_line_and_a_head_at_their_bounds_are_served_and_one_byte_past_the_head_is_refused() -> None:
+    # A request line of exactly max_readline bytes, ended or cut by EOF, is the whole head at its cap and is served.
+    limit = Request.max_readline
+    assert limit == _MAX_HEAD_BYTES  # each case below fills both bounds at once
+    service = _make_service()
+    readers = [_Reader([(0, _request_line(limit, b"\r\n"))]), _Reader([(0, _request_line(limit, b""))])]
+    results, used = run(_serve_all(service, readers))
+    assert ([(_response(r[0])[0], r[1:]) for r in results], used) == ([(200, (0, 0, 0))] * 2, []), results
+    past = [_Reader([(0, _request_line(limit - 1, b"\r\n") + b"\r\n")]), _Reader([(0, _request_line(3000, b"\r\n"))])]
+    _check_refused(run(_serve_all(_make_service(), past)))  # a head one byte past the cap, a request line past its bound
+
+
+def test_a_body_read_with_its_head_is_never_asked_of_the_stream() -> None:
+    # The head's reads took the whole body, or more: readexactly() serves it from them alone.
+    service = _make_service()
+    head = _head("PUT /status HTTP/1.1", "Content-Type: application/json", "Content-Length: 2")
+    readers = [_Reader([(0, head + b"{}")]), _Reader([(0, head + b"{}trailing")])]
+    results, _used = run(_serve_all(service, readers))
+    assert [_response(r[0]) for r in results] == [(200, {"res": "OK", "code": 0, "descr": "Command executed", "result": {}})] * 2, results
+    assert [r.readexactly_sizes for r in readers] == [[], []]
+
+
+def test_a_fault_escaping_the_response_write_is_logged_as_the_requests_own() -> None:
+    # Microdot re-raises a write's non-socket error (ext/microdot.py:700-705); the request's own arm logs it, not the task's top.
+    service = _make_service(debug=1)
+    console = _Console()
+
+    async def scenario() -> "tuple[tuple[int, list[tuple[int, str]]], int]":
+        await service.setup()
+        await service._serve(_Reader([(0, _GET_STATUS)]), _Writer(fail_at=0, fail_with=RuntimeError("probe")))
+        return await _log(service), await _slots(service)
+
+    try:
+        log, slots = run(scenario())
+    finally:
+        console.restore()
+    assert [line[:2] for line in console.lines if line[:1] == ("WEBSERVER",)] == [("WEBSERVER", "Unexpected error serving connection:")], console.lines
+    assert (log, slots) == ((1, [(_E_UNEXPECTED, "E")]), 0), (log, slots)
+
+
 def test_expect_100_continue_is_answered_once_the_late_body_arrives() -> None:
     # An HTTP/1.0 server sends no interim response; curl sends the body after its own 1 s wait.
     service = _make_service(per_call_timeout_s=2.0, outer_cap_s=5.0)

@@ -265,6 +265,8 @@ reference for how any of it runs (flags, wear gates, traps).
     (20 arm64-only build-tool reds).
   - **`[lwip]` `TCP_SND_BUF` 6,400 → 1,600 B** (2026-11-11): nothing installed; a reused chroot's changed
     `toolchain/versions.toml` runs setup once, as above, and `build-lwip` takes the new value.
+  - **`cosmic-ray` 8.9.0 joins the dev group** (2026-11-30, the mutation-testing branch): `uv sync` installs it
+    and its dependencies from PyPI; no host requirement and no recipe step.
 - **Adopt a genuine non-blocking alternative to every currently-unavoidable blocking call as soon as
   one reliably exists** (owner, 2026-07-24, `cc911be`: 'Don't treat the current state as
   permanently accepted risk'; confirmed by the owner, 2026-09-29). Today's list, each backstopped by
@@ -294,6 +296,34 @@ reference for how any of it runs (flags, wear gates, traps).
   and a non-blocking `sendall()` (`:1417`) read `tcp_sndbuf()` past a listener, and
   `setsockopt(TCP_NODELAY)` writes its flags (`:1528-1535`). asyncio polls a listener for reading
   only (`extmod/asyncio/stream.py:149`), nothing sends on it, and no `TCP_NODELAY` call is made.
+- **The mutation baseline's remainder** (the baseline itself: owner, 2026-11-30: "How would you suggest to
+  continue for the initial mutation run, triaging most of the survivors as a baseline? Step by step"; done
+  2026-12-04, every `src/` and `buildgen/` module triaged as SPECIFICATION.md E.11 says, PR #113's table).
+  What no test kills and no proof covers, per module, each with its reason:
+  - `asy_captive_dns` 5: `* 15`, `/ 15`, `** 15` and `<< 15` for the opcode's `& 15` differ only on a
+    datagram with QR set, whose reply no test pins; `(addr_int & netmask_int) is network` agrees on the
+    64-bit host but refuses every client above 2**30 on rp2, where such an int is boxed.
+  - `asy_ntp_client` 2: the DNSFallback bounds -1 and 48 are equal in the firmware, but buildgen copies
+    them into the website's length hint, which no `src/` test sees.
+  - `asy_wifi_service` 1: 853 `restart(1)`, proven equivalent, but it shares its line text with two
+    killed sites, so no exact entry exists.
+  - `asy_uart_driver` 10: `readline_until_complete`'s dropped-line saturation (8 mutants, differing
+    only once one dropped line passes about 2**30 bytes) and `readinto_until_complete`'s `nbytes < 0`
+    turned `< 1` and `<= 0` (no caller passes a zero frame size).
+  - `asy_bmp3xx_driver` 3: the `<= 1250` hPa and `<= 85` degC bounds turned `<` (no integer reading
+    under a test calibration lands on either) and the `trigger_s` default (overwritten at init, its
+    pre-init phase timing-dependent).
+  - `asy_scd30_driver` 1: `s_ii // 6`, equal in double precision but off by 0.5 for about 32 values in
+    float32 on rp2.
+  - `voc_algorithm` 7: two `< uptime_limit` turned `is not` (equal on the 64-bit host, always true on
+    rp2, where the limit is boxed); four gating-threshold constants +-1 and `LP_TAU_SLOW` + 1, each
+    equal to Sensirion's compiled C on every sequence run but unproven.
+  - `asy_isl29125_driver` 1: `_CCT_MIN < cct` turned `<=`, reached only by a cubic result of exactly
+    2000.0.
+  Harness gaps: a module with no function (`buildspec`, `signals`) maps to no test file, a test reading
+  source text (`test_tunables_register.py`) is outside the map, and `_mutation_test.py`'s generator step
+  has no timeout. Every improvement candidate the triage listed was put to the owner one by one on
+  2026-12-22: changed or kept, none is open.
 - **Upstream findings, reported later as one bundle, if at all** (owner, 2026-10-27: "we should
   report it later and bundled, if at all", and on this entry: "Yes, let's do it like that"): the
   MicroPython defects this tree meets, among them `py/pairheap.c`'s pop leaving `child_last` set and
@@ -304,3 +334,5 @@ reference for how any of it runs (flags, wear gates, traps).
 
 Questions for the project owner, each dated, in the owner's format; nothing else in the repo parks a
 question.
+
+None open.

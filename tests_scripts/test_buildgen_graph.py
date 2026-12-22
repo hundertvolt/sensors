@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 from _devices import DEVICE_NAMES, device_toml, devices_with
-from _toml_fixtures import base_doc, table_at, write_doc
+from _toml_fixtures import base_doc, instance_of, table_at, write_doc
 
 from buildgen.errors import BuildError
 from buildgen.generate import generate_device
@@ -27,6 +27,20 @@ def ext_dir(repo_root: Path) -> Path:
 # The drivers the reference constraints below order; every device declaring all of them is checked.
 _ORDERED_DRIVERS = ("scd30", "sgp40", "fram", "neopixel", "notification")
 _ORDERED_DEVICES = [d for d in DEVICE_NAMES if all(d in devices_with(driver) for driver in _ORDERED_DRIVERS)]
+
+
+_BASE_ORDER = [("fram", ""), ("neopixel", ""), "conn", "ntp", "sysfunct", ("scd30", ""), ("sgp40", ""), ("notification", "")]
+
+
+def test_the_base_fixture_s_order_puts_infra_after_its_fram_and_led_then_the_rest_in_toml_order(tmp_path: Path, src_dir: Path) -> None:
+    assert build_construction_order(build_model(write_doc(tmp_path, "fixture", base_doc()), src_dir)) == _BASE_ORDER
+
+
+def test_a_warn_wiring_off_the_notification_makes_no_edge(tmp_path: Path, src_dir: Path) -> None:
+    # codegen reads the notification's warn_* fields alone, so one on another instance must not reorder the build.
+    doc = base_doc()
+    instance_of(doc, "neopixel")["wiring"] = {"warn_co2": {"source": "scd30", "field": "CO2"}}
+    assert build_construction_order(build_model(write_doc(tmp_path, "fixture", doc), src_dir)) == _BASE_ORDER
 
 
 def test_the_ordering_constraints_reach_a_real_device() -> None:

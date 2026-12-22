@@ -3297,6 +3297,200 @@ def test_a_due_backup_whose_state_does_not_pack_logs_the_algorithm_state_error()
     assert _last_err(log, "ErrNum") == code("E", "SGP_ALGO_STATE")
 
 
+
+def test_the_compensation_domain_is_every_value_a_single_precision_float_holds_exactly() -> None:
+    # +-2**24 (Part F.1): the edges themselves are accepted, and the clamp maps them into datasheet Table 10's range.
+    for field, name in ((asy_sgp40_driver._COMP_T_FIELD, "Temp"), (asy_sgp40_driver._COMP_RH_FIELD, "Hum")):
+        assert field == (name, "float", None, -16777216.0, 16777216.0, None), field
+
+
+def test_initialize_refuses_a_self_test_high_byte_other_than_the_pass_marker() -> None:
+    # Datasheet Table 13: only 0xD4 passes; a high byte above it is no pass either.
+    sgp = _make_sgp()
+    fake_bus = bus(sgp._i2c_sgp40.i2c_device.i2c)
+    fake_bus.read_queue.append(_word(0x0000) + _word(0x1234) + _word(0x5678))
+    fake_bus.read_queue.append(_word(0xD500))
+    try:
+        run(sgp.initialize())
+        raise AssertionError("expected RuntimeError")
+    except RuntimeError as e:
+        assert "self test failed" in str(e)
+
+
+def _period_rig(cfg: "dict[str, object]", ntp: "Callable[[], CoroutineOf[bool]]" = _ntp_synced) -> SGP40_Reader:
+    # A reader with FRAM storage and its own config file, initialised, with no restore pending.
+    manager, chip = make_fram_manager()
+    run(manager.setup())
+    return _restore_rig(chip, ntp, cfg)
+
+
+def test_a_backup_is_due_every_sixty_cycles_a_minute_and_at_once_when_the_period_drops_below_the_count() -> None:
+    reader = _period_rig({"BackupPeriod": 2, "BackupMaxAge": 7200, "WaitTimeNTP": 30})
+    reader._voc_init = 0
+    due = [n for n in range(1, 241) if run(reader._check_storage())[1]]
+    assert due == [120, 240]
+    reader._backup_counter = 100  # past the 60 a one-minute period backs up at
+    run(reader.cfgmgr.write_config({"BackupPeriod": 1}))
+    assert run(reader._check_storage())[1] is True
+
+
+def test_init_sgp_sets_verify_at_a_one_minute_period() -> None:
+    reader = _period_rig({"BackupPeriod": 1, "BackupMaxAge": 7200, "WaitTimeNTP": 30})
+    assert reader._ts_storage is not None
+    assert run(reader._ts_storage.get_verify()) == 60
+
+
+def test_a_backup_raises_verify_after_the_period_drops_even_with_no_age_limit() -> None:
+    reader = _period_rig({"BackupPeriod": 30, "BackupMaxAge": 0, "WaitTimeNTP": 0})
+    storage = reader._ts_storage
+    assert storage is not None
+    assert run(storage.get_verify()) == 2
+    run(reader.cfgmgr.write_config({"BackupPeriod": 1}))
+    reader._voc_init = 0
+    reader._backup_counter = 59
+    buf, serialize, _deserialize, cfg_values = run(reader._check_storage())
+    assert serialize is True
+    run(reader._run_backup(buf, serialize=serialize, cfg_values=cfg_values))
+    assert run(storage.get_verify()) == 60
+
+
+def test_a_backup_deferred_for_ntp_is_due_again_on_the_next_cycle() -> None:
+    reader = _period_rig({"BackupPeriod": 2, "BackupMaxAge": 7200, "WaitTimeNTP": 30}, _ntp_not_synced)
+    reader._voc_init = 0
+    reader._backup_counter = 119
+    buf, serialize, _deserialize, cfg_values = run(reader._check_storage())
+    assert serialize is True
+    run(reader._run_backup(buf, serialize=serialize, cfg_values=cfg_values))
+    assert reader._last_backup is None  # deferred: no clock yet
+    assert run(reader._check_storage())[1] is True
+
+
+def test_a_dated_backup_waits_every_cycle_of_wait_time_ntp_before_it_restores_unsynced() -> None:
+    manager, chip = make_fram_manager()
+    run(manager.setup())
+    ts = _write_one_backup(manager)
+    reader = _restore_rig(chip, _ntp_not_synced, {"BackupPeriod": 1, "BackupMaxAge": 7200, "WaitTimeNTP": 3})
+    assert [_restore_cycle(reader) for _ in range(3)] == [False, False, True]
+    assert reader._restored_from == ts
+
+
+def test_a_backup_inside_its_age_limit_restores() -> None:
+    # BackupMaxAge counts minutes: 100 s is inside a 2-minute limit.
+    manager, chip = make_fram_manager()
+    run(manager.setup())
+    ts = _write_one_backup(manager, offset=-100)
+    reader = _restore_rig(chip, _ntp_synced, {"BackupPeriod": 1, "BackupMaxAge": 2, "WaitTimeNTP": 30})
+    reader._voc_init = 1  # the restore runs on this cycle
+    with UTCValid():
+        assert _restore_cycle(reader) is True
+    assert reader._restored_from == ts
+
+
+def test_a_backup_deferred_for_ntp_is_due_on_the_next_cycle_when_the_wait_is_shorter_than_the_period() -> None:
+    reader = _period_rig({"BackupPeriod": 3, "BackupMaxAge": 1, "WaitTimeNTP": 2}, _ntp_not_synced)
+    reader._voc_init = 0
+    reader._backup_counter = 179
+    buf, serialize, _deserialize, cfg_values = run(reader._check_storage())
+    assert serialize is True
+    run(reader._run_backup(buf, serialize=serialize, cfg_values=cfg_values))
+    assert reader._last_backup is None  # deferred: no clock yet
+    assert run(reader._check_storage())[1] is True
+
+
+def test_a_dated_backup_rearms_the_ntp_wait_from_wait_time_ntp() -> None:
+    reader = _period_rig({"BackupPeriod": 1, "BackupMaxAge": 7200, "WaitTimeNTP": 3})
+    reader._voc_init = 0
+    reader._backup_counter = 59
+    buf, serialize, _deserialize, cfg_values = run(reader._check_storage())
+    with UTCValid():
+        run(reader._run_backup(buf, serialize=serialize, cfg_values=cfg_values))
+    assert reader._last_backup is not None
+    assert reader._voc_write == 3
+
+
+class _FrozenTime:
+    # utc_now()'s own `time`, stopped at `epoch`, so a backup's age is exact to the second.
+    def __init__(self, epoch: int) -> None:
+        self._epoch = epoch
+
+    def gmtime(self, *_args: object) -> object:
+        return _REAL_TIME.gmtime(self._epoch)
+
+    def mktime(self, _t: object) -> int:
+        return self._epoch
+
+
+def _aged_restore(age: int, max_age_min: int) -> "tuple[SGP40_Reader, bool]":
+    # One backup written `age` seconds before the restore cycle runs, under BackupMaxAge `max_age_min`.
+    manager, chip = make_fram_manager()
+    run(manager.setup())
+    now = _REAL_TIME.mktime(_REAL_TIME.gmtime())
+    writer, fake_bus = _backup_rig(manager)
+    try:
+        asy_base_classes.time = _FrozenTime(now - age)  # type: ignore[assignment]  # monkeypatch, restored below
+        with UTCValid(), FastAsyncSleep():
+            run(_write_and_back_up(writer, fake_bus, 1))
+        asy_base_classes.time = _REAL_TIME
+        reader = _restore_rig(chip, _ntp_synced, {"BackupPeriod": 1, "BackupMaxAge": max_age_min, "WaitTimeNTP": 30})
+        reader._voc_init = 1  # the restore runs on this cycle
+        asy_base_classes.time = _FrozenTime(now)  # type: ignore[assignment]  # monkeypatch, restored below
+        with UTCValid():
+            return reader, _restore_cycle(reader)
+    finally:
+        asy_base_classes.time = _REAL_TIME
+
+
+def test_a_backup_exactly_at_its_age_limit_restores_and_one_second_older_does_not() -> None:
+    assert [_aged_restore(age, 2)[1] for age in (120, 121)] == [True, False]
+    assert _aged_restore(61, 1)[1] is False  # a one-minute limit is a limit too
+
+
+def test_a_backup_rejected_for_its_age_is_not_read_again() -> None:
+    reader, restored = _aged_restore(121, 2)
+    assert restored is False
+    assert reader._voc_init == 0
+    assert run(reader._check_storage())[2] is False
+
+
+def test_start_timer_arms_a_one_second_periodic_trigger() -> None:
+    # The VOC algorithm's fixed 1 s sampling interval (voc_algorithm.py's SAMPLING_INTERVAL).
+    reader = _make_reader()
+    reader.start_timer()
+    assert reader._trigger_timer.period == 1000
+    reader.stop_timer()
+
+
+def test_a_raw_signal_of_zero_is_a_sample_not_a_failed_read() -> None:
+    # Datasheet Table 1: SRAW_VOC spans 0 to 65535 ticks, so a 0 with a valid CRC is a reading.
+    sgp = _make_sgp()
+    bus(sgp._i2c_sgp40.i2c_device.i2c).read_queue.append(_word(0))
+    voc_index, raw, _serialized, _deserialized = run(sgp.measure_index_and_raw())
+    assert raw == 0
+    assert voc_index is not None
+
+
+def test_verify_spacing_rounds_a_fractional_count_of_backups_per_hour_up() -> None:
+    # 60 min / 31 min = 1.94 backups an hour: rounded up to 2 before the tenth is taken, so one verify every 2 backups.
+    assert asy_sgp40_driver._verify_every(31) == 2
+
+
+def test_config_max_age_above_its_maximum_and_a_negative_wait_default_only_those_fields() -> None:
+    cfg_dir = _sgp_cfg_dir("badedges")
+    _write_sgp_cfg(cfg_dir, {"BackupPeriod": 60, "BackupMaxAge": 10081, "WaitTimeNTP": -1})
+    reader = SGP40_Reader(_make_i2c(), ValueRef(_FakeCompSource(), "Temp"), ValueRef(_FakeCompSource(), "Hum"), max_module_error=2, cfg_path=cfg_dir)
+    run(reader.setup())
+    cfg = run(reader.get_dict_cfg())
+    assert cfg["SGP40"] == {"BackupPeriod": 60, "BackupMaxAge": 7200, "WaitTimeNTP": 30}
+
+
+def test_a_reset_restarts_the_backup_count_from_zero() -> None:
+    reader = _make_reader()
+    reader._backup_counter = 30
+    assert run(reader.reset_voc(flag=True)) is True
+    run(reader._read_sgp(None, serialize=False, deserialize=False))
+    assert reader._backup_counter == 0
+
+
 if __name__ == "__main__":
     import microtest
 

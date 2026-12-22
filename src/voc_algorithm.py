@@ -218,7 +218,7 @@ class VOCAlgorithm:
         product = _int32(int(inarg0)) * _int32(int(inarg1))
         if not -0x800000000000 <= product <= 0x7FFFFFFFFFFF:
             return _FIX16_OVERFLOW
-        return (product + (0x7FFF if product < 0 else 0x8000)) >> 16
+        return _int32((product + (0x7FFF if product < 0 else 0x8000)) >> 16)  # 2**31 wraps to -2**31, as C's int32
 
     def _fix16_div(self, a: float, b: float) -> int:
         # libfixmath's fix16_div() as one exact int quotient, rounded to nearest as its bit-serial loop's final step;

@@ -163,3 +163,30 @@ def test_an_import_cycle_between_two_modules_terminates(tmp_path: Path) -> None:
     assert _local_imports_of("mod_a", (tmp_path,)) == {"mod_b"}
     assert _local_imports_of("mod_b", (tmp_path,)) == {"mod_a"}
     assert compute_frozen_modules("import mod_a\n", tmp_path, tmp_path) == {"mod_a", "mod_b"}
+
+
+def _roots(tmp_path: Path, *names: str) -> "tuple[Path, Path]":
+    # A src root holding an empty module per name, and an empty ext root.
+    src, ext = tmp_path / "src", tmp_path / "ext"
+    src.mkdir()
+    ext.mkdir()
+    for name in names:
+        (src / f"{name}.py").write_text("", encoding="utf-8")
+    return src, ext
+
+
+def test_a_dotted_import_freezes_its_top_level_module(tmp_path: Path) -> None:
+    src, ext = _roots(tmp_path, "pkg", "sub")
+    assert compute_frozen_modules("import pkg.sub\n", src, ext) == frozenset({"pkg"})
+    assert compute_frozen_modules("from pkg.sub import x\n", src, ext) == frozenset({"pkg"})
+
+
+def test_a_relative_import_freezes_nothing(tmp_path: Path) -> None:
+    src, ext = _roots(tmp_path, "helper")
+    assert compute_frozen_modules("from .helper import x\n", src, ext) == frozenset()
+
+
+@pytest.mark.parametrize("test", ["DEBUG", "VERBOSE", "cfg.DEBUG", "cfg.VERBOSE"])
+def test_only_a_type_checking_guard_hides_its_imports(tmp_path: Path, test: str) -> None:
+    src, ext = _roots(tmp_path, "helper")
+    assert compute_frozen_modules(f"if {test}:\n    import helper\n", src, ext) == frozenset({"helper"})

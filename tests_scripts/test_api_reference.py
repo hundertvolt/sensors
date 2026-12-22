@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from _devices import DEVICE_NAMES, bench_device, device_toml
+from _devices import DEVICE_NAMES, bench_device, device_toml, devices_with
 
 from buildgen import api_reference
 from buildgen.api_reference import api_reference_json, generate_api_reference
@@ -235,6 +235,50 @@ def test_the_two_failure_shapes_are_the_sources(references: "dict[str, dict[str,
     # A source that could not read its values sends the marker in place of them; a code outside the catalog reads this text.
     assert references[device]["unavailableMarker"] == {"error": _src_const_string("asy_base_classes.py", "UNAVAILABLE")} == {"error": "unavailable"}
     assert references[device]["unknownCodeText"] == _src_const_string("asy_api_response.py", "_UNKNOWN_DESCR") == "Unknown error"
+
+
+def test_a_get_skips_only_an_always_executed_toggle_and_a_put_only_readonly_fields() -> None:
+    device = devices_with("scd30")[0]
+    reference: dict[str, object] = {**generate_api_reference(_model(device), _SRC)}
+    scd30 = {str(f["key"]) for g in _groups(_route(reference, "GET", "/sensors")) if g["key"] == "SCD30" for f in _fields(g)}
+    assert {"AmbPres", "ForceCalRef"} <= scd30
+    assert "ContMeas" not in scd30
+    system = {str(g["key"]): [f["key"] for f in _fields(g)] for g in _groups(_route(reference, "PUT", "/system"))}
+    assert system.get("command") == ["SystemCmd"]
+    assert "build" not in system
+
+
+def test_an_unregistered_route_is_named_in_the_message_and_the_fix(tmp_path: Path) -> None:
+    src_dir = _src_with(tmp_path, _WEBSERVER, '    ("PUT", "/sensors", "_put_sensors"),\n', "")
+    with pytest.raises(BuildError, match=r"names PUT /sensors, which ROUTES") as caught:
+        generate_api_reference(_model(DEVICE_NAMES[0], src_dir), src_dir)
+    assert caught.value.fix == "register PUT /sensors in ROUTES, or drop it from the section's rest"
+
+
+def test_a_duplicate_route_s_fix_names_it(tmp_path: Path) -> None:
+    src_dir = _src_with(tmp_path, _WEBSERVER, '    ("GET", "/sensors", "_get_sensors"),', '    ("GET", "/measurements", "_get_sensors"),')
+    with pytest.raises(BuildError) as caught:
+        generate_api_reference(_model(DEVICE_NAMES[0], src_dir), src_dir)
+    assert caught.value.fix == "list GET /measurements once in ROUTES"
+
+
+def test_a_route_row_of_four_parts_is_malformed(tmp_path: Path) -> None:
+    src_dir = _src_with(tmp_path, _WEBSERVER, '    ("GET", "/measurements", "_get_measurements"),', '    ("GET", "/measurements", "_get_measurements", "extra"),')
+    with pytest.raises(BuildError) as caught:
+        generate_api_reference(_model(DEVICE_NAMES[0], src_dir), src_dir)
+    _assert_rule(caught.value, "api.routes-row-malformed")
+
+
+@pytest.mark.parametrize("call", ['const("unavailable", 0)', 'int("unavailable")', 'abs("unavailable")'])
+def test_only_a_one_argument_const_is_unwrapped(tmp_path: Path, call: str) -> None:
+    src_dir = _src_with(tmp_path, "asy_base_classes.py", 'UNAVAILABLE = const("unavailable")', f"UNAVAILABLE = {call}")
+    with pytest.raises(BuildError) as caught:
+        generate_api_reference(_model(DEVICE_NAMES[0], src_dir), src_dir)
+    _assert_rule(caught.value, "api.source-not-literal")
+
+
+def test_the_reference_text_is_sorted_and_indented_by_two() -> None:
+    assert api_reference_json({"b": 1, "a": {"c": 2}}) == '{\n  "a": {\n    "c": 2\n  },\n  "b": 1\n}'
 
 
 def test_a_route_the_definitions_name_but_the_table_lacks_fails_the_build(tmp_path: Path) -> None:

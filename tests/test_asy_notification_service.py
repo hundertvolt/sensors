@@ -1325,6 +1325,49 @@ def test_get_task_starters_and_get_timer_starters_shape() -> None:
     assert service.get_timer_starters() == []
 
 
+def test_the_window_counts_its_minutes_on_both_the_off_time_and_the_clock() -> None:
+    # Off at 18:30: 18:30 still flashes and 18:31 no longer does.
+    cb = _FakeSignalCb()
+    signal, _fv = _make_signal("WarnCO2", value=2000)
+    service, clock, _cb = _make_service((signal,), signal_cb=cb)
+
+    async def run_at(ticks: DrivenTime, minute: int, flashes: int) -> int:
+        clock.value = FakeTime(18, minute)
+        cb.calls.clear()
+        await service._set_dict_cfg({"OnH": 10, "OnM": 0, "OffH": 18, "OffM": 30, "FlashInterval": 3600.0}, service.get_cfg_schema())
+        task = service.start_asy_monitor()
+        await _one_cycle(ticks, service, task, flashes)
+        return len(cb.calls)
+
+    async def scenario(ticks: DrivenTime) -> "tuple[int, int]":
+        return await run_at(ticks, 30, 1), await run_at(ticks, 31, 0)
+
+    with _driven() as ticks:
+        assert run(scenario(ticks)) == (1, 0)
+
+
+def test_an_override_shows_its_start_and_end_once_each_and_nothing_before_it() -> None:
+    service = NotificationService(_FakeSignalCb(), _FakeClock().get, (), cfg_path=_scratch.dir(), log=LogConfig(None, 10, 4))
+    run(service.setup())  # the event level: the override lines print
+
+    async def scenario(ticks: DrivenTime) -> None:
+        service._auto_now()
+        await service.set_override_led(_OVERRIDE_SECS)
+        await ticks.elapse(_OVERRIDE_SECS * 1000)
+        service._auto_now()
+
+    with _driven() as ticks, record_prints() as recorder:
+        run(scenario(ticks))
+    events = [line[1] for line in recorder.lines if line[0] == "NOTIFY" and str(line[1]).startswith("LED Override")]
+    assert events == ["LED Override active.", "LED Override off."], events
+
+
+def test_a_fresh_config_holds_the_shipped_defaults() -> None:
+    service, _clock, _cb = _make_service()
+    values = run(service.get_dict_cfg())[service.name]
+    expected = {"OnH": 10, "OnM": 0, "OffH": 18, "OffM": 0, "FlashBri": 200, "FlashInterval": 300.0, "FlashDur": 2.0, "AutoOn": True}
+    assert {k: values[k] for k in expected} == expected, values
+
 if __name__ == "__main__":
     import microtest
 

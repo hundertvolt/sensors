@@ -1191,6 +1191,176 @@ def test_get_and_set_values_are_plain_calls_with_no_session_to_take() -> None:
     assert not hasattr(fram, "__aenter__")
 
 
+
+# ---------------------------------------------------------------------------
+# The latch checks read WEL by its own bit, the bus speed, the range ends and the console lines
+# ---------------------------------------------------------------------------
+
+
+def test_the_fram_bus_runs_at_8_mhz() -> None:
+    fram, chip = _make_fram()
+    run(_setup_fram(fram))
+    assert chip.baudrate == 8_000_000
+
+
+def test_a_continuation_code_above_fujitsus_does_not_identify() -> None:
+    for cont in (0x80, 0xFF):
+        fram, chip = _make_fram()
+        chip.rdid_response = bytes([0x04, cont, 0x03, 0x02])
+        try:
+            run(_setup_fram(fram))
+            raised = False
+        except OSError:
+            raised = True
+        assert raised, hex(cont)
+
+
+def test_a_transfer_ending_on_the_last_byte_is_in_range() -> None:
+    fram, chip = _make_fram(max_size=0x2000)
+    run(_setup_fram(fram))
+    assert fram.set_values(b"\x5a\xa5", 0x2000 - 2) is True
+    buf = bytearray(2)
+    assert fram.get_values(buf, 0x2000 - 2) is True
+    assert buf == bytearray(b"\x5a\xa5") == chip.memory[0x1FFE:0x2000]
+
+
+def test_a_clean_write_and_a_clean_protect_log_only_their_result() -> None:
+    fram, chip = _make_fram()
+    run(_setup_fram(fram))
+    events = record_events(fram)
+    assert run(_write_one(fram)) is True
+    assert events == []
+    chip.opcodes = []
+    assert fram.set_write_protected(value=True) is True
+    assert chip.opcodes == [0x06, 0x05, 0x01, 0x05, 0x04, 0x05]  # WREN, RDSR, WRSR, RDSR, WRDI, RDSR
+    assert events == [("FRAM Write Protection set to", True)]
+
+
+def test_a_stuck_latch_after_a_write_warns_without_a_retry_event() -> None:
+    fram, chip = _make_fram()
+    run(_setup_fram(fram))
+    chip.disturb_write_autoclear = True
+    chip.drop_next_wrdi = 2
+    events = record_events(fram)
+    warnings = record_warnings(fram)
+    assert run(_write_one(fram)) is True
+    assert events == []
+    assert warnings == [(("FRAM write enable latch did not clear after WRDI retry.",), code("W", "FRAM_WEL_STUCK"))]
+
+
+def test_a_stuck_latch_after_a_protect_warns_once_and_applies_it() -> None:
+    fram, chip = _make_fram()
+    run(_setup_fram(fram))
+    chip.disturb_wrsr_autoclear = True
+    chip.drop_next_wrdi = 2
+    events = record_events(fram)
+    warnings = record_warnings(fram)
+    assert fram.set_write_protected(value=True) is True
+    assert warnings == [(("FRAM write enable latch did not clear after WRDI retry.",), code("W", "FRAM_WEL_STUCK"))]
+    assert events == [("FRAM Write Protection set to", True)]
+
+
+def test_a_protect_readback_mismatch_logs_no_retry_event() -> None:
+    fram, chip = _make_fram()
+    run(_setup_fram(fram))
+    chip.drop_wrsr = True
+    events = record_events(fram)
+    assert fram.set_write_protected(value=True) is False
+    assert events == []
+    assert _count(fram, code("E", "FRAM_WP_MISMATCH")) == 1
+
+
+def test_a_protect_on_the_second_wren_logs_the_retry_event() -> None:
+    fram, chip = _make_fram()
+    run(_setup_fram(fram))
+    chip.drop_next_wren = 1
+    events = record_events(fram)
+    assert fram.set_write_protected(value=True) is True
+    assert events == [("FRAM write enable latch set on the second WREN",), ("FRAM Write Protection set to", True)]
+
+
+def test_the_latch_is_read_by_its_own_bit_while_the_protection_bits_are_set() -> None:
+    # Status 0x8C (WPEN, BP1, BP0) with WEL clear: a check on the whole byte would read a latch that is not there.
+    fram, chip = _make_fram()
+    chip.status = 0x8C
+    run(_setup_fram(fram))
+    chip.drop_next_wren = 1
+    events = record_events(fram)
+    assert fram.set_write_protected(value=False) is True
+    assert chip.status == 0x00
+    assert events == [("FRAM write enable latch set on the second WREN",), ("FRAM Write Protection set to", False)]
+    chip.status = 0x8C
+    fram._wp = True
+    chip.drop_next_wren = 2
+    warnings = record_warnings(fram)
+    assert fram.set_write_protected(value=False) is False
+    assert warnings == [(("FRAM write enable latch did not set, write protection not changed.",), code("W", "FRAM_WEL_NOT_SET"))]
+    assert _count(fram, code("E", "FRAM_WP_MISMATCH")) == 0
+    chip.drop_next_wren = 0
+    chip.status = 0x00
+    fram._wp = False
+    chip.disturb_wrsr_autoclear = True
+    chip.drop_next_wrdi = 1  # the latch clears on the retry, with the protection bits now set
+    warnings.clear()
+    assert fram.set_write_protected(value=True) is True
+    assert chip.status == 0x8C
+    assert warnings == []
+
+
+def test_a_held_bus_refuses_protect_and_re_probe_without_touching_the_chip() -> None:
+    fram, chip = _make_fram()
+    run(_setup_fram(fram))
+    lock = fram._spidev.session_lock
+
+    async def scenario() -> tuple[bool, bool]:
+        await lock.acquire()
+        try:
+            return fram.set_write_protected(value=True), fram.verify_present()
+        finally:
+            lock.release()
+
+    chip.opcodes = []
+    assert run(scenario()) == (False, False)
+    assert chip.opcodes == []
+    assert chip.status == 0x00
+    assert fram.initialized is True
+    assert list(fram.pr.history)[-1] == code("E", "UNEXPECTED")
+    assert fram.pr._err_count == 2  # a repeated code is counted but spends no new history slot
+
+
+def test_a_manufacturer_id_below_fujitsus_does_not_identify() -> None:
+    for manf in (0x00, 0x03):
+        fram, chip = _make_fram()
+        chip.rdid_response = bytes([manf, 0x7F, 0x03, 0x02])
+        try:
+            run(_setup_fram(fram))
+            raised = False
+        except OSError:
+            raised = True
+        assert raised, hex(manf)
+
+
+def test_a_refused_write_enable_sends_no_write_and_no_wrsr() -> None:
+    fram, chip = _make_fram(wp_pin=7)
+    run(_setup_fram(fram))
+    chip.drop_wren = True
+    chip.opcodes = []
+    assert run(_write_one(fram)) is False
+    assert fram.set_write_protected(value=True) is False
+    assert chip.opcodes == [0x06, 0x05, 0x06, 0x05] * 2  # WREN, RDSR, twice per call, nothing after
+    assert chip.write_transactions == 0
+    assert fram._wp_pin is not None
+    assert fram._wp_pin.value() == 1  # WP never deasserted for a WRSR that was not sent
+
+
+def test_get_values_without_an_address_reads_from_address_0() -> None:
+    fram, chip = _make_fram()
+    run(_setup_fram(fram))
+    chip.memory[0:2] = b"\x12\x34"
+    buf = bytearray(2)
+    assert fram.get_values(buf) is True
+    assert buf == bytearray(b"\x12\x34")
+
 if __name__ == "__main__":
     import microtest
 

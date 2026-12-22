@@ -2,6 +2,7 @@
 (SPECIFICATION.md Part L.6.2) - the wiring-defaults mechanism's own schema-by-construction.
 Covers the three real default providers already in src/ plus every malformed shape."""
 
+import ast
 import os
 import subprocess
 import sys
@@ -112,3 +113,17 @@ def test_find_default_class_reads_the_same_under_any_locale(repo_root: Path) -> 
     done = subprocess.run([sys.executable, "-I", "-X", "utf8=0", "-c", probe, str(repo_root)], env=env, capture_output=True, text=True, check=False)
     assert done.returncode == 0, done.stderr
     assert done.stdout.strip() == "_DefaultTemperatureSource"
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("class C:\n    def __init__(self, a, b, c=1): ...\n", (("a", False), ("b", False), ("c", True))),
+        ("class C:\n    def __init__(self, a, b=1, c=2): ...\n", (("a", False), ("b", True), ("c", True))),
+        ("class C:\n    def value(self): ...\n\n    def __init__(self, a=1): ...\n", (("a", True),)),
+        ("class C:\n    def __call__(self, z): ...\n\n    def __init__(self, a=1): ...\n", (("a", True),)),
+    ],
+)
+def test_default_init_params_reads_init_s_own_defaults(source: str, expected: "tuple[tuple[str, bool], ...]") -> None:
+    (class_node,) = [n for n in ast.parse(source).body if isinstance(n, ast.ClassDef)]
+    assert tuple((p.name, p.has_default) for p in default_init_params(class_node)) == expected

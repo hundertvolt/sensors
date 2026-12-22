@@ -17,7 +17,7 @@ from _error_codes import code
 from _fake_time import DrivenTime
 from _fast_sleep import FastAsyncSleep
 from _generated_tree import devices, require_fresh
-from _src_const import src_bytes, src_int
+from _src_const import py_value, src_bytes, src_int
 from _strict_json import strict_loads
 from _twin_devices import bus_keywords, device_with, wiring_plan
 from _uart_comm_harness import POLL_WAIT_MS, TIMEOUT_MS, PollRoundClock, awaited_with_listener, copied_out, transfer_limits
@@ -53,7 +53,7 @@ if TYPE_CHECKING:
 
     from _uart_comm_hazard_common import CrcMaker
 
-    from asy_base_classes import JsonDict
+    from asy_base_classes import JsonDict, JsonValue
     from crc_checks import CRCBase
 
     T = TypeVar("T")
@@ -1016,6 +1016,157 @@ def test_a_double_initiation_cancelled_at_its_first_await_leaves_no_transaction_
         return comm._busy
 
     assert run(scenario()) is False
+
+
+_LINK_SRC = "src/asy_uart_link_driver.py"
+_HAZARD_SCRIPT = "tests_hardware/device_scripts/uart_comm_hazards.py"
+_ODD_PAYLOAD = 9  # a payload whose frame shares bits with the CRC's length and whose train is no power-of-two edge
+
+
+def _bare_link(role: str = ROLE_INITIATOR, payload_size: int = PAYLOAD_SIZE, crc: "CRCBase | None" = None) -> UARTLinkDriver:
+    DMA.reset_registry()  # each bus arms a ring on two of the twelve channels
+    bus = UART(0, tx_pin=0, rx_pin=1, poll_wait_ms=POLL_WAIT_MS, poll_idle_ms=POLL_WAIT_MS, crc=crc)
+    return UARTLinkDriver(bus, role, limits=transfer_limits(payload_size=payload_size))
+
+
+def test_the_hazard_fields_are_the_device_scripts_set() -> None:
+    assert py_value(_HAZARD_SCRIPT, "_H3_FIELDS") == asy_uart_link_driver._HAZARD_FIELDS
+
+
+def test_the_first_of_two_initiations_carries_the_device_scripts_train() -> None:
+    link = _bare_link(payload_size=_ODD_PAYLOAD)
+    sizes: list[int] = []
+
+    async def planted(set_id: int, payload: "bytes | bytearray | memoryview | None" = None) -> bool:
+        sizes.append(-1 if payload is None else len(payload))
+        return True
+
+    link._comm.uart_set = planted  # type: ignore[method-assign]
+    run(link._two_initiations())
+    assert sizes == [py_value(_HAZARD_SCRIPT, "_TRAIN_BYTES", {"PAYLOAD_SIZE": _ODD_PAYLOAD}), len(b"second")], sizes
+
+
+def test_the_hazard_buffers_hold_one_frame_and_its_crc() -> None:
+    link = _bare_link(payload_size=_ODD_PAYLOAD, crc=CRC16())
+    sizes: list[int] = []
+
+    async def nothing() -> "list[JsonValue]":
+        return []
+
+    async def crossed(frame: bytearray) -> "list[JsonValue]":
+        sizes.append(len(frame))
+        return []
+
+    async def swept(frame: bytearray, ack: bytearray) -> "list[JsonValue]":
+        sizes.extend((len(frame), len(ack)))
+        return []
+
+    link._two_initiations = nothing  # type: ignore[method-assign]
+    link._cross_both_ends = crossed  # type: ignore[method-assign]
+    link._sweep_fields = swept  # type: ignore[method-assign]
+    run(link._run_hazards())
+    frame = src_int(_LINK_SRC, "_HEADER_BYTES") + _ODD_PAYLOAD + CRC16().length()
+    assert sizes == [frame] * 3, sizes
+
+
+def test_the_hazard_run_count_stops_at_the_counter_cap() -> None:
+    link = _bare_link()
+
+    async def nothing() -> "list[JsonValue]":
+        return []
+
+    async def crossed(frame: bytearray) -> "list[JsonValue]":
+        return []
+
+    async def swept(frame: bytearray, ack: bytearray) -> "list[JsonValue]":
+        return []
+
+    link._two_initiations = nothing  # type: ignore[method-assign]
+    link._cross_both_ends = crossed  # type: ignore[method-assign]
+    link._sweep_fields = swept  # type: ignore[method-assign]
+    link._hazard_runs = COUNTER_CAP
+    run(link._run_hazards())
+    assert link._hazard_runs == COUNTER_CAP
+
+
+def test_each_raw_frame_is_the_crossing_get_or_a_legal_first_chunk_set_but_for_its_field() -> None:
+    link = _bare_link()
+    sent: list[bytes] = []
+
+    async def captured(frame: bytearray) -> bool:
+        sent.append(bytes(frame[: link._frame]))
+        return True
+
+    async def silent(buf: bytearray) -> int | None:
+        return None
+
+    async def recovered() -> "tuple[int, bool]":
+        return 1, True
+
+    async def refused(set_id: int, payload: "bytes | bytearray | memoryview | None" = None) -> bool:
+        return False
+
+    link._write_raw = captured  # type: ignore[method-assign]
+    link._read_raw = silent  # type: ignore[method-assign]
+    link._recover = recovered  # type: ignore[method-assign]
+    link._comm.uart_set = refused  # type: ignore[method-assign]
+    frame, ack = bytearray(link._frame), bytearray(link._frame)
+    run(link._cross_both_ends(frame))
+    sweep = run(link._sweep_fields(frame, ack))
+    pad = bytes(PAYLOAD_SIZE - 1)
+    expected = [bytes((0, src_int("src/asy_uart_comm.py", "_CMD_GET"), 1, 1, 1, src_int(_LINK_SRC, "_CMD_BANNER"))) + pad]
+    for _name, offset, values in asy_uart_link_driver._HAZARD_FIELDS:
+        for value in values:
+            legal = bytearray((1, CMD_SET, 1, 2, 1, src_int(_LINK_SRC, "_HAZARD_CMD_ID"))) + pad
+            legal[offset] = value
+            expected.append(bytes(legal))
+    assert sent == expected, sent
+    assert [entry[2] is True for entry in sweep] == [True] * len(asy_uart_link_driver._HAZARD_FIELDS), sweep  # type: ignore[index]
+
+
+def test_the_callbacks_answer_only_their_own_command_ids() -> None:
+    link = _bare_link(ROLE_RESPONDER)
+    assert [link._get_callback(i) for i in (0, 3)] == [(False, None)] * 2
+    assert [link._set_callback(i) for i in (0, src_int(_LINK_SRC, "_CMD_BANNER"))] == [(False, None)] * 2
+
+
+def test_only_an_echo_set_replaces_the_stored_echo() -> None:
+    # Declined SETs and answered GETs reach the message callback too, carrying no payload.
+    link = _bare_link(ROLE_RESPONDER)
+    echo, banner = src_int(_LINK_SRC, "_CMD_ECHO"), src_int(_LINK_SRC, "_CMD_BANNER")
+    stored = PieceBuffer(2, 2)
+    link._message_callback(echo, CMD_SET, stored)
+    for cmd_id, cmd in ((echo, src_int("src/asy_uart_comm.py", "_CMD_GET")), (banner, CMD_SET), (src_int(_LINK_SRC, "_HAZARD_CMD_ID"), CMD_SET)):
+        link._message_callback(cmd_id, cmd, None)
+    assert link._last_echo is stored
+
+
+def test_exercise_loop_counts_a_banner_prefix_as_a_failure() -> None:
+    # The comparison scratch still holds the last round's banner, so a shorter answer must fail on its length.
+    async def go() -> None:
+        pair = await build_pair()
+        pair.initiator._banner_check[:] = _BANNER
+        pair.responder._comm._get_callback = lambda _cmd_id: (True, _BANNER[:-1])
+        await _one_exercise_round(pair)
+        assert (pair.initiator._transfers, pair.initiator._failures) == (0, 1)
+
+    run(go())
+
+
+def test_a_put_starts_a_hazard_run_only_for_its_own_key_set_to_true() -> None:
+    link = _bare_link()
+    taken: list[bool] = []
+
+    def counted() -> bool:
+        taken.append(True)
+        return True
+
+    link.request_hazard_run = counted  # type: ignore[method-assign]
+    results = []
+    for body in ({"Zz": True}, {"UartHazards": 1}, {"UartHazards": 2}):
+        results.append(run(link.put_uart(_Body(body)))["result"])  # type: ignore[arg-type]
+    assert results == [{"Zz": INVALID}, {"UartHazards": INVALID}, {"UartHazards": INVALID}], results
+    assert taken == []
 
 
 if __name__ == "__main__":

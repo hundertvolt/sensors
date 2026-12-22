@@ -32,6 +32,29 @@ def _assert_silent_but_live(tokens: "list[CommentToken]", exact: "set[tuple[int,
         _check([*tokens, _tok("# @require bus.timeout>=200000", lineno=99)], exact)
 
 
+@pytest.mark.parametrize("text", ["# @limits 5 per bus", "# @web", "# @web-group"])
+def test_prose_opening_with_an_exact_tag_name_passes(text: str) -> None:
+    _check([_tok(text)])
+
+
+@pytest.mark.parametrize(("a", "b", "distance"), [("abc", "bc", 1), ("ab", "ba", 2), ("kitten", "sitting", 3)])
+def test_levenshtein_counts_edits(a: str, b: str, distance: int) -> None:
+    assert _levenshtein(a, b) == distance
+
+
+@pytest.mark.parametrize(("text", "match"), [
+    ("# @web label=x foo", "malformed @web tag"),
+    ("# @web Foo label=x", "malformed @web tag"),
+    ("# @web Foo", "malformed @web tag"),
+    ("# @wb Foo", "misspelled @web tag"),
+    ("# @w-eb Foo", "misspelled @web tag"),
+    ("# @limits 1..3600 elsewhere", "malformed @limits tag"),
+])
+def test_a_web_tag_attempt_is_caught(text: str, match: str) -> None:
+    with pytest.raises(BuildError, match=match):
+        _check([_tok(text)])
+
+
 # ---------------------------------------------------------------------------
 # D1: comment scanning - what is a comment, where is it, and how does a bad file fail
 # ---------------------------------------------------------------------------
@@ -72,6 +95,25 @@ def test_iter_comment_tokens_marks_tab_indented_comment(tmp_path: Path) -> None:
     # Indentation is "the line has leading whitespace", not "the line starts with spaces".
     path = tmp_path / "asy_x_driver.py"
     path.write_text("def f():\n\t# tab-indented comment\n\tpass\n", encoding="utf-8")
+    assert iter_comment_tokens(path, "fixture", "x")[0].inside_block is True
+
+
+def test_iter_comment_tokens_marks_a_comment_in_brackets_of_a_tab_indented_statement(tmp_path: Path) -> None:
+    path = tmp_path / "asy_x_driver.py"
+    path.write_text("def f():\n\tx = (\n\t\t# inside\n\t\t1)\n", encoding="utf-8")
+    assert iter_comment_tokens(path, "fixture", "x")[0].inside_block is True
+
+
+def test_iter_comment_tokens_counts_only_operator_brackets(tmp_path: Path) -> None:
+    # An f-string's literal text "(" is no bracket, so the comment after the function stays module level.
+    path = tmp_path / "asy_x_driver.py"
+    path.write_text('def f():\n    return f"("\n\n\n# module level\nX = 1\n', encoding="utf-8")
+    assert iter_comment_tokens(path, "fixture", "x")[0].inside_block is False
+
+
+def test_iter_comment_tokens_keeps_a_body_comment_inside_the_block_before_a_dedent(tmp_path: Path) -> None:
+    path = tmp_path / "asy_x_driver.py"
+    path.write_text("def f():\n    x = 1\n    # body comment\nY = 2\n", encoding="utf-8")
     assert iter_comment_tokens(path, "fixture", "x")[0].inside_block is True
 
 

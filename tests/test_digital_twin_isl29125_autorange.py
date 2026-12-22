@@ -28,8 +28,9 @@ sys.path.insert(0, "digital_twin")
 
 import machine
 import microtest
-from _async_harness import cancel_all, run
+from _async_harness import run
 from _error_codes import code
+from _fake_time import DrivenTime, driven_modules
 from _isl29125_chip import ISL29125Chip
 from _src_const import src_const
 from _tmp_scratch import TmpScratch
@@ -285,16 +286,18 @@ def test_a_red_dominant_scene_does_not_drive_a_read_every_prst_window() -> None:
 
         reader._read_isl = counting_read  # type: ignore[method-assign]
 
-        async def scenario() -> None:
+        async def scenario(clock: "DrivenTime") -> None:
             assert (await reader.cfgmgr.write_config({"SampleInterval": _RED_SCENE_INTERVAL_S}))[0] is True
             chip.set_illumination(200.0, tint=(3.0, 0.1, 0.1))
             reader.start_timer()
             tasks = [asyncio.create_task(reader._read_loop()), reader.start_asy_trigger()]
-            await asyncio.sleep(_RED_SCENE_WINDOW_S)
+            await clock.elapse(_RED_SCENE_WINDOW_S * 1000)  # twin time, driven: the window costs no real time
             reader.stop_timer()
-            await cancel_all(tasks)
+            for task in tasks:
+                await clock.cancel(task, _RED_SCENE_INTERVAL_S * 1000)
 
-        await scenario()
+        with DrivenTime(*driven_modules(), sleeps=True) as clock:
+            await scenario(clock)
         assert cycles[0] <= -(-_RED_SCENE_WINDOW_S // _RED_SCENE_INTERVAL_S) + 2, cycles[0]
         assert reader._active_range == _RANGE_HIGH_LUX
         assert reader._int_held is True

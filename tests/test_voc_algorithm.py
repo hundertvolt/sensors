@@ -159,6 +159,33 @@ def test_process_sraw_clamped_to_20001_52767_window() -> None:
     assert algo.params.msraw == (20001 - 20000) * 65536
     algo.vocalgorithm_process(60000)  # above 52767 -> clamped to 52767 internally
     assert algo.params.msraw == (52767 - 20000) * 65536
+    algo.vocalgorithm_process(30000)
+    algo.vocalgorithm_process(64999)  # the last valid sraw below 65000, clamped the same way
+    assert algo.params.msraw == (52767 - 20000) * 65536
+
+
+def test_the_first_valid_sample_after_the_blackout_seeds_the_estimator() -> None:
+    # A zero sraw leaves msraw at 0, which the estimator skips; the next valid one becomes its offset, C's mean F16(0).
+    algo = VOCAlgorithm()
+    algo.vocalgorithm_init()
+    p = algo.params
+    for _ in range(46):
+        algo.vocalgorithm_process(30000)
+    algo.vocalgorithm_process(0)
+    assert (p.msraw, p.m_mean_variance_estimator_initialized) == (0, 0)
+    algo.vocalgorithm_process(30000)
+    assert (p.m_mean_variance_estimator_initialized, p.m_mean_variance_estimator_mean) == (1, 0)  # C's true
+    assert p.m_mean_variance_estimator_sraw_offset == p.msraw == _f16(10000)
+
+
+def test_the_index_floor_is_half_an_index_point() -> None:
+    # The highest sraw on a fresh estimator scales to index 0, which C floors to F16(0.5) before it rounds to 1.
+    algo = VOCAlgorithm()
+    algo.vocalgorithm_init()
+    for _ in range(46):
+        algo.vocalgorithm_process(30000)
+    assert algo.vocalgorithm_process(52767) == 1
+    assert algo.params.mvoc_index == _f16(0.5)
 
 
 def test_process_oscillating_extreme_readings_widens_the_variance_scaling() -> None:
@@ -227,6 +254,7 @@ def test_get_states_set_states_round_trip_mean_and_std() -> None:
     fresh.vocalgorithm_init()
     fresh._vocalgorithm_set_states(state0, state1)
     assert fresh.params.msraw == state0
+    assert fresh.params.m_mean_variance_estimator_initialized  # C's true: the next sample updates, not reseeds
     _got0, got1 = fresh._vocalgorithm_get_states()
     assert got1 == state1
 
@@ -457,11 +485,53 @@ def test_fix16_mul_overflow_returns_overflow_sentinel() -> None:
     assert algo._fix16_mul(a, b) == -0x80000000  # _FIX16_OVERFLOW
 
 
+def test_fix16_mul_wraps_a_product_rounding_up_to_two_to_the_31() -> None:
+    # Products from 2**47 - 2**15 to 2**47 - 1 pass the overflow guard and round to 2**31, which C's int32 result
+    # wraps to -2**31 (Sensirion's fix16_mul, compiled and run); the neighbours below stay in range.
+    algo = VOCAlgorithm()
+    assert algo._fix16_mul(2147450880, 65537) == -0x80000000  # 2**47 - 2**15
+    assert algo._fix16_mul(10610063, 13264529) == -0x80000000  # 2**47 - 1
+    assert algo._fix16_mul(2147450879, 65537) == 2147483646
+    assert algo._fix16_mul(-2147450880, 65537) == -0x80000000
+
+
+def _mixed_sraw(seed: int, count: int) -> "list[int]":
+    # Integer-only LCG: one sample in eight random in -100..70000, one in 10000..60000, the rest edge values.
+    picks = (0, 65535, 65536, -1, 1, 20000)
+    x, out = seed, []
+
+    def step() -> int:
+        nonlocal x
+        x = (1103515245 * x + 12345) & 0x7FFFFFFF
+        return x >> 8
+
+    for _ in range(count):
+        k = step() % 8
+        out.append(step() % 70101 - 100 if k == 0 else step() % 50001 + 10000 if k == 1 else picks[k - 2])
+    return out
+
+
+def test_the_index_follows_the_c_reference_through_mixed_and_invalid_samples() -> None:
+    # Expected values from Sensirion's sensirion_voc_algorithm.c, compiled and run on the same sequences: the index
+    # at the named sample and the sum of every index up to it.
+    for seed, count, last, total in ((1, 2750, 254, 859558), (6, 14487, 361, 4412612)):
+        algo = VOCAlgorithm()
+        algo.vocalgorithm_init()
+        indices = [algo.vocalgorithm_process(sraw) for sraw in _mixed_sraw(seed, count)]
+        assert (indices[-1], sum(indices)) == (last, total), (seed, indices[-1], sum(indices))
+
+
 def test_fix16_sqrt_matches_integer_square_root() -> None:
     algo = VOCAlgorithm()
     x = algo._fix16_from_int(144)
     result = algo._fix16_sqrt(x)
     assert algo._fix16_cast_to_int(result) == 12
+
+
+def test_fix16_sqrt_rounds_its_remainder_as_the_c_reference() -> None:
+    # One of the 127 int32 inputs where a 0x7FFF remainder bias would round differently; the value is
+    # Sensirion's fix16_sqrt, compiled and run.
+    assert VOCAlgorithm()._fix16_sqrt(1094815615) == 8470527
 
 
 def test_fix16_exp_saturates_at_documented_bounds() -> None:
@@ -712,6 +782,233 @@ def test_both_estimator_uptimes_stop_at_the_uptime_limit() -> None:
         algo._vocalgorithm__mean_variance_estimator___calculate_gamma(0)
         assert (params.m_mean_variance_estimator_uptime_gamma, params.m_mean_variance_estimator_uptime_gating) == (limit, limit)
 
+
+
+def test_init_leaves_the_state_the_c_reference_formulas_give() -> None:
+    # VocAlgorithm_init() and its __init_instances(), each field as F16() of the header's constants.
+    algo = VOCAlgorithm()
+    algo.vocalgorithm_init()
+    p = algo.params
+    gamma = algo._fix16_div(_f16(64 * (1 / 3600)), _f16(12) + _f16(1 / 3600))
+    assert (p.m_mean_variance_estimator_std, p.m_mox_model_sraw_std, p.m_mox_model_sraw_mean) == (_f16(50), _f16(50), 0)
+    assert (p.m_mean_variance_estimator_gamma, p.m_mean_variance_estimator_gating_max_duration_minutes) == (gamma, _f16(180))
+    assert p.m_mean_variance_estimator_gamma_initial_mean == _f16(64 / 21)
+    assert p.m_mean_variance_estimator_gamma_initial_variance == _f16(64 / 2501)
+    assert (p.m_mean_variance_estimator_gamma_mean, p.m_mean_variance_estimator__gamma_variance) == (0, 0)
+    assert (p.m_mean_variance_estimator_uptime_gamma, p.m_mean_variance_estimator_uptime_gating) == (0, 0)
+    assert p.m_mean_variance_estimator_gating_duration_minutes == 0
+    assert (p.mtau_mean_variance_hours, p.mgating_max_duration_minutes, p.msraw_std_initial) == (_f16(12), _f16(180), _f16(50))
+    assert (p.m_adaptive_lowpass_a1, p.m_adaptive_lowpass_a2, p.m_sigmoid_scaled_offset) == (_f16(1 / 21), _f16(1 / 501), _f16(100))
+    algo._vocalgorithm__mean_variance_estimator__set_parameters(_f16(50), _f16(0.1), _f16(180))  # a short learning time
+    assert p.m_mean_variance_estimator_gamma == algo._fix16_div(_f16(64 * (1 / 3600)), _f16(0.1) + _f16(1 / 3600))
+
+
+def _settled_gating(duration: int) -> VOCAlgorithm:
+    # Both estimator uptimes at their limit, so the initial-phase sigmoids read 0 and the gating threshold is F16(340).
+    algo = VOCAlgorithm()
+    algo.vocalgorithm_init()
+    p = algo.params
+    p.m_mean_variance_estimator_uptime_gamma = p.m_mean_variance_estimator_uptime_gating = _f16(32767 - 1)
+    p.m_mean_variance_estimator_gating_duration_minutes = duration
+    algo._vocalgorithm__mean_variance_estimator___calculate_gamma(_f16(340))
+    return algo
+
+
+def test_an_index_at_the_gating_threshold_adds_the_c_gating_step_and_leaves_its_sigmoid() -> None:
+    # The sigmoid reads 0.5 at its threshold: the duration grows by F16(1/60) * ((1 - 0.5) * 1.3 - 0.3) minutes.
+    algo = _settled_gating(1000)
+    p = algo.params
+    step = algo._fix16_mul(_f16(1 / 60), algo._fix16_mul(_f16(1) - _f16(0.5), _f16(1 + 0.3)) - _f16(0.3))
+    assert p.m_mean_variance_estimator_gating_duration_minutes == 1000 + step
+    sigmoid = (p.m_mean_variance_estimator_sigmoid_l, p.m_mean_variance_estimator_sigmoid_k, p.m_mean_variance_estimator_sigmoid_x0)
+    assert sigmoid == (_f16(1), _f16(0.09), _f16(340))
+    assert p.m_mean_variance_estimator_uptime_gating == _f16(32767 - 1)
+    assert _settled_gating(_f16(180)).params.m_mean_variance_estimator_uptime_gating == 0  # past the maximum: restarts
+
+
+def test_folding_the_mean_into_the_offset_keeps_their_sum() -> None:
+    algo = VOCAlgorithm()
+    algo.vocalgorithm_init()
+    p = algo.params
+    p.m_mean_variance_estimator_initialized = 1
+    p.m_mean_variance_estimator_mean, p.m_mean_variance_estimator_sraw_offset = _f16(100), _f16(10)
+    algo._vocalgorithm__mean_variance_estimator__process(_f16(110), _f16(100))  # a sample on the mean: no update
+    assert (p.m_mean_variance_estimator_mean, algo._vocalgorithm__mean_variance_estimator__get_mean()) == (0, _f16(110))
+
+
+def test_the_lowpass_starts_from_the_first_sample_after_the_blackout() -> None:
+    # A low sraw scales to an index near 100 at once: every filter stage starts there, not at zero.
+    algo = VOCAlgorithm()
+    algo.vocalgorithm_init()
+    for _ in range(47):
+        algo.vocalgorithm_process(20001)
+    p = algo.params
+    assert p.m_adaptive_lowpass_x1 > _f16(50)
+    assert abs(p.m_adaptive_lowpass_x2 - p.m_adaptive_lowpass_x1) <= 2 >= abs(p.m_adaptive_lowpass_x3 - p.m_adaptive_lowpass_x1)
+
+
+def _c_sigmoid_scaled(algo: VOCAlgorithm, sample: int, offset: int) -> int:
+    # VocAlgorithm__sigmoid_scaled__process() with the header's SIGMOID_K, _X0, _L and VOC_INDEX_OFFSET_DEFAULT.
+    mul, div = algo._fix16_mul, algo._fix16_div
+    x = mul(_f16(-0.0065), sample - _f16(213))
+    if x < _f16(-50):
+        return _f16(500)
+    if x > _f16(50):
+        return 0
+    if sample >= 0:
+        shift = div(_f16(500) - mul(_f16(5), offset), _f16(4))
+        return div(_f16(500) + shift, _f16(1) + algo._fix16_exp(x)) - shift
+    return mul(div(offset, _f16(100)), div(_f16(500), _f16(1) + algo._fix16_exp(x)))
+
+
+def test_the_scaled_sigmoid_follows_the_c_formula_on_both_sides_of_zero() -> None:
+    algo = VOCAlgorithm()
+    for offset in (_f16(100), _f16(250)):
+        algo._vocalgorithm__sigmoid_scaled__set_parameters(offset)
+        for sample in list(range(_f16(-300), _f16(700), 72931)) + [0, 30637850, _f16(-10000), _f16(10000)]:
+            assert algo._vocalgorithm__sigmoid_scaled__process(sample) == _c_sigmoid_scaled(algo, sample, offset), (offset, sample)
+
+
+
+def test_fix16_sqrt_of_a_large_value_keeps_its_first_remainder_exact() -> None:
+    # Past 2**30 the first pass leaves a remainder above 0xFFFF; both results are the nearest root of x * 2**16.
+    algo = VOCAlgorithm()
+    assert (algo._fix16_sqrt(2069688576), algo._fix16_sqrt(1588725713)) == (11646421, 10203859)
+    assert (algo._fix16_sqrt(2014566267), algo._fix16_sqrt(1837065320)) == (11490283, 10972416)
+    assert (algo._fix16_sqrt(1979253568), algo._fix16_sqrt(1328595137)) == (11389133, 9331174)
+    assert algo._fix16_sqrt(1 << 30) == 1 << 23  # the first bit already equals the value: sqrt(16384) == 128
+
+
+def test_the_variance_gamma_follows_the_c_warm_up_sigmoids() -> None:
+    # A zero learning time makes gamma large enough that a one-step change in either warm-up sigmoid shows.
+    for uptime in range(_f16(5000), _f16(5400), _f16(7)):
+        algo = VOCAlgorithm()
+        algo.vocalgorithm_init()
+        algo._vocalgorithm__mean_variance_estimator__set_parameters(_f16(50), 0, _f16(180))
+        p = algo.params
+        p.m_mean_variance_estimator_uptime_gamma = uptime - _f16(1)
+        algo._vocalgorithm__mean_variance_estimator___calculate_gamma(_f16(-1000))  # far below the gate: it reads 1
+        sigmoid = VOCAlgorithm()
+        sigmoid._vocalgorithm__mean_variance_estimator___sigmoid__set_parameters(_f16(1), _f16(2700), _f16(0.01))
+        mean = sigmoid._vocalgorithm__mean_variance_estimator___sigmoid__process(uptime)
+        sigmoid._vocalgorithm__mean_variance_estimator___sigmoid__set_parameters(_f16(1), _f16(5220), _f16(0.01))
+        variance = sigmoid._vocalgorithm__mean_variance_estimator___sigmoid__process(uptime)
+        gamma = p.m_mean_variance_estimator_gamma
+        expected = gamma + algo._fix16_mul(_f16(64 / 2501) - gamma, variance - mean)
+        assert p.m_mean_variance_estimator__gamma_variance == expected, uptime
+
+
+def _one_variance_step(sraw: int, std: int) -> VOCAlgorithm:
+    algo = VOCAlgorithm()
+    algo.vocalgorithm_init()
+    # A learning time whose one-step update rounds differently under the two scalings.
+    algo._vocalgorithm__mean_variance_estimator__set_parameters(_f16(50), 2992, _f16(180))
+    p = algo.params
+    p.m_mean_variance_estimator_initialized = 1
+    p.m_mean_variance_estimator_std = std
+    algo._vocalgorithm__mean_variance_estimator__process(sraw, 0)
+    return algo
+
+
+def _std_after_one_step(sraw: int) -> int:
+    return _one_variance_step(sraw, _f16(1440)).params.m_mean_variance_estimator_std
+
+
+def test_the_variance_step_takes_the_absolute_deviation() -> None:
+    # A deviation of one step either way puts std + 1 just past F16(1440): both take the larger scaling.
+    assert _std_after_one_step(-64) == _std_after_one_step(64)
+
+
+def test_the_variance_step_scales_only_past_1440() -> None:
+    # VocAlgorithm__mean_variance_estimator__process(): F16(4) only once std + |delta| exceeds F16(1440), here at one step.
+    for std, sraw in ((_f16(1440) - 2, 128), (_f16(1440) - 1, 128), (_f16(1440) - 1, -128)):
+        algo = _one_variance_step(sraw, std)
+        mul, div, sqrt = algo._fix16_mul, algo._fix16_div, algo._fix16_sqrt
+        delta, gamma = div(sraw, _f16(64)), algo.params.m_mean_variance_estimator__gamma_variance
+        scaling = _f16(4) if std + abs(delta) > _f16(1440) else _f16(1)
+        root = sqrt(mul(std, div(std, mul(_f16(64), scaling))) + mul(div(mul(gamma, delta), scaling), delta))
+        assert algo.params.m_mean_variance_estimator_std == mul(sqrt(mul(scaling, _f16(64) - gamma)), root), (std, sraw)
+
+
+def test_the_estimator_sigmoid_keeps_its_formula_at_fifty() -> None:
+    # C returns 0 only past F16(50): at 50 the saturated exponential still gives the value it gives above 10.4.
+    algo = VOCAlgorithm()
+    algo._vocalgorithm__mean_variance_estimator___sigmoid__set_parameters(_f16(1), 0, _f16(1))
+    process = algo._vocalgorithm__mean_variance_estimator___sigmoid__process
+    assert process(_f16(50)) == process(_f16(20)) != process(_f16(50) + 1) == process(_f16(51)) == 0
+
+
+def test_fix16_mul_rounds_half_a_step_up() -> None:
+    # libfixmath adds 0x8000 to a positive product: 0x7FFF / 65536 rounds to 0, 0x8000 / 65536 to 1.
+    algo = VOCAlgorithm()
+    assert (algo._fix16_mul(0x7FFF, 1), algo._fix16_mul(0x8000, 1)) == (0, 1)
+    # A negative one subtracts one more (sensirion_voc_algorithm.c fix16_mul()): -0x7FFF rounds to 0, -0x8000 to -1.
+    assert (algo._fix16_mul(-0x7FFF, 1), algo._fix16_mul(-0x8000, 1)) == (0, -1)
+
+
+def test_int32_wraps_like_the_c_fix16_t() -> None:
+    assert (voc_algorithm._int32(0x100000001), voc_algorithm._int32(0x180000000)) == (1, -0x80000000)
+
+
+def test_the_mox_model_follows_the_c_formula() -> None:
+    # VocAlgorithm__mox_model__process() with the header's SRAW_STD_BONUS 220 and VOC_INDEX_GAIN 230.
+    algo = VOCAlgorithm()
+    mul, div = algo._fix16_mul, algo._fix16_div
+    for mean, sraw in ((0, -30773657), (0, -30313424), (_f16(3), _f16(-100)), (_f16(3), _f16(250))):
+        algo._vocalgorithm__mox_model__set_parameters(_f16(10), mean)
+        assert algo._vocalgorithm__mox_model__process(sraw) == mul(div(sraw - mean, -(_f16(10) + _f16(220))), _f16(230)), sraw
+
+
+def _c_gating(ug: int, voc: int) -> tuple[int, int, int]:
+    # VocAlgorithm__mean_variance_estimator___calculate_gamma() from a fresh init: gamma_mean, gamma_variance, duration.
+    algo, s = VOCAlgorithm(), VOCAlgorithm()
+    algo.vocalgorithm_init()
+    p, mul = algo.params, algo._fix16_mul
+
+    def sigmoid(x: int, x0: int, k: int) -> int:
+        s._vocalgorithm__mean_variance_estimator___sigmoid__set_parameters(_f16(1), x0, k)
+        return s._vocalgorithm__mean_variance_estimator___sigmoid__process(x)
+
+    g, ug = p.m_mean_variance_estimator_gamma, ug + _f16(1)
+    mean, variance = sigmoid(_f16(1), _f16(2700), _f16(0.01)), sigmoid(_f16(1), _f16(5220), _f16(0.01))
+    gate_mean = sigmoid(voc, _f16(340) + mul(_f16(170), sigmoid(ug, _f16(2700), _f16(0.01))), _f16(0.09))
+    gate_variance = sigmoid(voc, _f16(340) + mul(_f16(170), sigmoid(ug, _f16(5220), _f16(0.01))), _f16(0.09))
+    gamma_mean = mul(gate_mean, g + mul(p.m_mean_variance_estimator_gamma_initial_mean - g, mean))
+    gamma_variance = mul(gate_variance, g + mul(p.m_mean_variance_estimator_gamma_initial_variance - g, variance - mean))
+    return gamma_mean, gamma_variance, max(mul(_f16(1 / 60), mul(_f16(1) - gate_mean, _f16(1.3)) - _f16(0.3)), 0)
+
+
+def test_the_gating_follows_the_c_formula() -> None:
+    # Points where one step in the threshold, the ratio or the clamp changes a result; at (0, 0) the step is negative.
+    for ug, voc in ((0, 0), (101842944, 32730634), (181862400, 25208190), (232783872, 26208515), (240058368, 18365967)):
+        algo = VOCAlgorithm()
+        algo.vocalgorithm_init()
+        p = algo.params
+        p.m_mean_variance_estimator_uptime_gating = ug
+        algo._vocalgorithm__mean_variance_estimator___calculate_gamma(voc)
+        got = (p.m_mean_variance_estimator_gamma_mean, p.m_mean_variance_estimator__gamma_variance, p.m_mean_variance_estimator_gating_duration_minutes)
+        assert got == _c_gating(ug, voc), (ug, voc)
+
+
+def test_the_adaptive_lowpass_follows_the_c_formula() -> None:
+    # VocAlgorithm__adaptive_lowpass__process() with the header's LP_TAU_FAST 20, LP_TAU_SLOW 500 and LP_ALPHA -0.2.
+    algo = VOCAlgorithm()
+    algo.vocalgorithm_init()
+    mul, div = algo._fix16_mul, algo._fix16_div
+    samples, level, seed = [_f16(100)], _f16(100), 82  # a seeded walk of up to 8 index points a step
+    for _ in range(60):
+        seed = (seed * 1103515245 + 12345) & 0x7FFFFFFF
+        level = max(0, level + seed % _f16(16) - _f16(8))
+        samples.append(level)
+    x1 = x2 = x3 = samples[0]
+    for sample in samples:
+        x1 = mul(_f16(1) - _f16(1 / 21), x1) + mul(_f16(1 / 21), sample)
+        x2 = mul(_f16(1) - _f16(1 / 501), x2) + mul(_f16(1 / 501), sample)
+        tau = mul(_f16(480), algo._fix16_exp(mul(_f16(-0.2), abs(x1 - x2)))) + _f16(20)
+        a3 = div(_f16(1), _f16(1) + tau)
+        x3 = mul(_f16(1) - a3, x3) + mul(a3, sample)
+        assert algo._vocalgorithm__adaptive_lowpass__process(sample) == x3, sample
+    assert algo.params.m_adaptive_lowpass_initialized == 1  # C's true
 
 if __name__ == "__main__":
     import microtest
