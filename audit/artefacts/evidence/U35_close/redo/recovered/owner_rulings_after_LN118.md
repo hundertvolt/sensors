@@ -2020,3 +2020,7 @@ Not to forget - don't drop real features and don't introduce or reintroduce gaps
 ## 2026-12-22 19:25:24 UTC - design review question 4: the sweep-in clause
 "yes, narrow it to the work's own scope. It comes from the original idea not to leniently accept rare errors, and lateron it pulled in everything, fixed fixes of fixes, and completely ran away. Ground this to something stable."
 (The answer to "Should the sweep-in clause be narrowed to items inside the closing work's own scope?": CLAUDE.md's "Closing a piece of work" sweeps in a deferred item whose trigger is met only when it lies inside the closing work's own scope; any other met trigger is listed in the closing report for the owner to schedule.)
+
+## 2026-12-22 19:27:37 UTC - design review question 5: captive DNS and QR-set datagrams
+"yes, keep answering as today, go on to the plan"
+(The answer to "Should the captive DNS keep answering every datagram as it does today?": no QR check is added; legacy behaviour stays. Also the go for Phase 2, the plan.)
