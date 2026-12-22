@@ -1948,3 +1948,7 @@ Not to forget - don't drop real features and don't introduce or reintroduce gaps
 ## 2026-12-22 09:34 UTC - mutation pilot: CI on the branch head
 "CI is still out of budget, so running local is fine, Git will plainly not work, no matter what you do"
 (asked how CI should get its run on claude/mutation-testing, where every commit carries [skip ci]: with the next real change, or through an added manual workflow trigger; the full local suite had passed at 44347ce1 apart from the 26 known environment reds)
+
+## 2026-12-22 09:38 UTC - mutation pilot: speed hogs, the virtual clock
+"Do the speed hog virtual clock"
+(the pilot's speed-hog proposals for the owner: a virtual clock for the twin's NTP and Timer waits, about 1.5 to 2 min saved per GC stage, changing the test harness and not the assertions; or splitting the slowest device's scenario job)
