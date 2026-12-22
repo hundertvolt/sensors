@@ -1940,3 +1940,7 @@ Not to forget - don't drop real features and don't introduce or reintroduce gaps
 ## 2026-12-03 06:20 UTC - mutation pilot: drivers lane, VOC fix16_mul overflow and the C reference
 "1 yes, 2 yes"
 (given in the drivers lane session, its own date -u reading; asked "1. Fix an overflow in the VOC calculation in voc_algorithm.py (_fix16_mul)?" and "2. May I compile and run Sensirion's C reference code for the VOC algorithm in this session?", after the owner wrote, shortly before and with no date -u reading taken: "Repeat the questions, management style, precise and short"; carried out in ff39cc7)
+
+## 2026-12-22 08:54 UTC - mutation pilot: schema_ast source shapes
+"Schema tests a"
+(asked BACKLOG owner question 1, "Pin two unused buildgen/schema_ast.py source shapes with tests?": (a) add the two tests pinning today's behaviour, a chained assignment is not a schema, or (b) leave both as survivors; agent recommended (a))
