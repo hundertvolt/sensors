@@ -35,7 +35,7 @@ section 7. They were read and found coherent; where they change, it is a local t
 
 | Item | State |
 |---|---|
-| 1. Green baseline | Green on the start commit (section 8); the twin CI of the five devices besides `dev` was still running at this writing. |
+| 1. Green baseline | Green on the start commit (section 8), the twin CI of every device included. |
 | 2. Feature ledger | Built: `scripts/_feature_ledger.py`, 7,804 sorted lines from the generated API reference, website definitions, boot expectations, wiring plans, the error catalog, every `@tunable`, the reset and boot-phase codes, the UART wire and FRAM layout constants. Lines the secrets filter matches are never written; each device keeps their count and digest, so a change still shows. the verification phase runs it in a worktree at `55bb101f` and at the head and diffs the two, so no baseline file is committed. |
 | 3. Metrics | `scripts/_design_metrics.py` (run the same way at both commits). Per function: lines, cyclomatic, cognitive, nesting (1,277 functions; 25 at cyclomatic 15 or more; 18 at cognitive 25 or more; 8 over 80 lines). Per device: image size and twin boot heap from item 1. Mutation: no per-module score is recorded (`build/mutation/state.json` is git-ignored); the baseline is the allowlist plus BACKLOG.md's leftovers, so the the verification phase measure is "no new untriaged survivor". Churn: the history is squashed (192 commits since 2026-11-03; the most complex functions show 1 to 5 commits each), so `git log -L` cannot show piled-up fixes; the code's own comments carry that record and were read instead. |
 | 4. Behaviour pins | Scoped by the approved design: before a module is restructured, its uncovered lines and unproven survivors get characterization tests. Done per step in the execution phase, first. |
@@ -260,4 +260,4 @@ derived rows and driven clock; `B11`. the plan phase turns this into the step gr
 | hardware collect | 216 of 247 collected, 31 deselected by the wear gates |
 | twin CI `dev`, both GC stages | PASS, 656 + 26 checks (1,363 s); largest watchdog feed gap 19 of 8,000 ms |
 | firmware image, free before the filesystem | dev 71,916 B (94.1 %); arzi 132,628 B; grkizi, klkizi, schlafzi 132,612 B; wozi 122,344 B |
-| twin CI, the other five devices | running |
+| twin CI, the other five devices | PASS at both GC stages: arzi, grkizi, klkizi, schlafzi 570 checks each, wozi 608; scenarios passed |
