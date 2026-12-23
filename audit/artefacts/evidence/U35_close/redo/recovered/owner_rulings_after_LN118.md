@@ -2062,3 +2062,7 @@ I initially told you to take a global design view. That still applies, and it al
 ## 2026-12-23 11:11:28 UTC - design review: topic 1, correction
 "The outside WORLD"
 (Correcting "outside works" in the 11:11:16 words: the outside world keeps thorough guarding.)
+
+## 2026-12-23 12:20:50 UTC - design review: topic 2, where the reports are
+"In coarse that sounds good, but I would like to understand further before deciding. All these reports you found were added to the website or where are they?"
+(The reply to "Should the device report only what explains a reset or what you can act on, leaving internal steps to the error logs?": no ruling yet; the owner asks where each report appears.)
