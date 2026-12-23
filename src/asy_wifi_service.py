@@ -646,7 +646,7 @@ class WifiService(SensorReaderConfig):
         return await self.set_wifi_led(status=value)
 
     async def _radio_values(self, values: list[str], schema: "ConfigSchema") -> list[str]:
-        # A value stored before C.7.4 (or hand-edited) that the radio would refuse runs on its default
+        # A hand-edited stored value that the radio would refuse runs on its default
         # instead: a config value is never a hardware failure, so it must not feed _hw_op_failed.
         fields = schema_dict(self._cfg_schema)
         safe = []

@@ -25,7 +25,7 @@
  *   groups: (FieldGroup|ErrcountGroup)[],
  * }} Section
  * @typedef {{
- *   schemaVersion: string, websiteVersion?: string, device: {id: string, displayName: string},
+ *   device: {id: string, displayName: string},
  *   landingSection: string, defaultPollIntervalMs: number, defaultDecimals?: number, errcountCodes?: ErrcountCodes,
  *   sections: Section[],
  * }} SiteDefinitions
@@ -67,17 +67,10 @@ import { pollManager } from "./poll-manager.js";
 // dispatch?: true and alwaysExecuted?: true mark the two never-"Unchanged" classes
 // (SPECIFICATION.md Part H.5); neverUnchanged() below reads them - never a key list.
 
-/** The only schema major version this build of the renderer understands. */
-const SUPPORTED_SCHEMA_MAJOR = 1;
-
 // Number#toFixed's own ceiling: a larger value would throw a RangeError in the card.
 const MAX_DECIMALS = 100;
 
 const POLL_GROUPS = new Set(["live", "settings", "none"]);
-
-// websiteVersion is build provenance only (SPECIFICATION.md Part L.7), distinct from
-// schemaVersion's wire-format concern above. Nothing renders it - you always have exactly the
-// build you fetched - so it is unvalidated too, and a bad value costs provenance, not rendering.
 
 /**
  * @param {unknown} value
@@ -261,14 +254,6 @@ export function validateDefinitions(data) {
         return ["definitions.json is not a JSON object"];
     }
     const defs = data;
-    if (typeof defs.schemaVersion !== "string" || !/^\d+\.\d+\.\d+$/.test(defs.schemaVersion)) {
-        problems.push("schemaVersion is missing or not a semantic version string");
-    } else {
-        const major = Number(defs.schemaVersion.split(".")[0]);
-        if (major !== SUPPORTED_SCHEMA_MAJOR) {
-            problems.push(`schemaVersion major ${major} is not supported by this build (expected major ${SUPPORTED_SCHEMA_MAJOR})`);
-        }
-    }
     if (!isRecord(defs.device) || typeof defs.device.id !== "string") {
         problems.push("device.id is missing");
     }

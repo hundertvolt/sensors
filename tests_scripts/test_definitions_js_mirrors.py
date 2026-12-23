@@ -1,11 +1,10 @@
-"""js/definitions.js keeps its own copies of two bounds (the schema major and the decimals ceiling), and
+"""js/definitions.js keeps its own copy of the decimals ceiling, and
 js/field-format.js's renderer and a tests_js leaf check the field-format set, none able to import buildgen/.
 Read as text and pinned to their sources (the test_request_timeout_ceiling.py pattern: never imported)."""
 
 import re
 from pathlib import Path
 
-from buildgen.definitions import SCHEMA_VERSION
 from buildgen.web_tag import _FORMATS, _MAX_DECIMALS
 
 _TESTS_SCRIPTS = Path(__file__).resolve().parent
@@ -44,10 +43,6 @@ def _js_map_keys(text: str, name: str) -> set[str]:
     keys = re.findall(r'\["([^"]*)"', found[0])
     assert len(set(keys)) == len(keys), f"a repeated key: {found[0]}"
     return set(keys)
-
-
-def test_the_supported_schema_major_is_the_generators() -> None:
-    assert _js_int_const(_DEFINITIONS_JS.read_text(encoding="utf-8"), "SUPPORTED_SCHEMA_MAJOR") == int(SCHEMA_VERSION.split(".")[0])
 
 
 def test_the_decimals_ceiling_is_the_tag_parsers() -> None:

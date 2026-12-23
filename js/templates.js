@@ -16,11 +16,11 @@ import { formatFieldValue } from "./field-format.js";
 /** @typedef {import("./definitions.js").Section} Section */
 /** @typedef {import("./definitions.js").SiteDefinitions} SiteDefinitions */
 /**
- * What a card shows beside its values: the device's clock for ages, the definitions' default decimals, and
+ * What a card shows beside its values: the definitions' default decimals and
  * which fields the device could not read.
- * @typedef {{deviceNowS: number | null, defaultDecimals?: number | undefined, isUnavailable: (field: FieldDef) => boolean}} CardDisplay
+ * @typedef {{defaultDecimals?: number | undefined, isUnavailable: (field: FieldDef) => boolean}} CardDisplay
  */
-/** @typedef {{deviceNowS: number | null, defaultDecimals: number | undefined, unavailable: boolean, siblingLabel: string | undefined}} FieldDisplay */
+/** @typedef {{defaultDecimals: number | undefined, unavailable: boolean, siblingLabel: string | undefined}} FieldDisplay */
 /** @typedef {{num: number, type: "N"|"E"|"W"}} HistoryItem */
 /** @typedef {{count: string, hasErrors: boolean, worst: "N"|"E"|"W"|"none", history: HistoryItem[] | null}} ErrcountRowState */
 
@@ -459,7 +459,7 @@ function fieldBoundHints(field) {
  */
 function fieldDisplayOf(group, field, display) {
     const sibling = field.ignoredWhenSet === undefined ? undefined : group.fields.find((candidate) => candidate.key === field.ignoredWhenSet);
-    return { deviceNowS: display.deviceNowS, defaultDecimals: display.defaultDecimals, unavailable: display.isUnavailable(field), siblingLabel: sibling?.label };
+    return { defaultDecimals: display.defaultDecimals, unavailable: display.isUnavailable(field), siblingLabel: sibling?.label };
 }
 
 /**

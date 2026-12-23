@@ -6,7 +6,6 @@ import { buildElements } from "./_dom_helpers.js";
 
 /** @type {import("../js/definitions.js").SiteDefinitions} */
 const DEFS = {
-    schemaVersion: "1.0.0",
     device: { id: "fixture-device", displayName: "Fixture Device" },
     landingSection: "measurements",
     defaultPollIntervalMs: 20,
@@ -17,7 +16,7 @@ const DEFS = {
 };
 
 /**
- * Serves definitions.json, the landing section's GET and the device watch's /status and /system.
+ * Serves definitions.json and the landing section's GET.
  * @param {{definitionsOk?: boolean}} [options]
  */
 function buildFetchStub({ definitionsOk = true } = {}) {
@@ -28,12 +27,6 @@ function buildFetchStub({ definitionsOk = true } = {}) {
         }
         if (url === "/measurements") {
             return Promise.resolve(new Response(JSON.stringify({}), { status: 200 }));
-        }
-        if (url === "/status") {
-            return Promise.resolve(new Response(JSON.stringify({ system: { UnixTime: 1_700_000_000 } }), { status: 200 }));
-        }
-        if (url === "/system") {
-            return Promise.resolve(new Response(JSON.stringify({ build: { version: "1.0.0" } }), { status: 200 }));
         }
         return Promise.resolve(new Response("not found", { status: 404 }));
     });
@@ -111,7 +104,7 @@ describe("startApp (production entry)", () => {
         expect(current?.textContent).toBe("Measurements");
     });
 
-    it("returns a stop handle that ends the live landing section's polling and the device watch", async () => {
+    it("returns a stop handle that ends the live landing section's polling", async () => {
         const fetchStub = buildFetchStub();
         window.fetch = fetchStub;
         elements = buildElements();
@@ -128,7 +121,6 @@ describe("startApp (production entry)", () => {
         });
 
         expect(fetchStub.mock.calls.length).toBe(afterStop);
-        expect(requestedUrls(fetchStub)).toEqual(expect.arrayContaining(["/status", "/system"]));
     });
 
     it("opens the section a #<key> deep link names, through the page's own history", async () => {

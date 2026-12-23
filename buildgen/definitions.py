@@ -16,16 +16,10 @@ from buildgen.model import MAINTENANCE_NAMES, DeviceModel, InstanceSpec
 from buildgen.schema_ast import FieldSchema, extract_field_schemas
 from buildgen.signals import WARN_SIGNALS, WarnSignal
 from buildgen.validate import build_model, module_str_const
-from buildgen.version import WEBSITE_VERSION
 from buildgen.web_tag import SELF_GROUP, WebFieldTag, WebGroupTag, check_ignored_when_set, parse_web_group_tags, parse_web_tags, resolution_decimals
 
 # The one code catalog (SPECIFICATION.md C.7.1): errno/wrnno texts and the status-code tables.
 _CATALOG_PATH = Path(__file__).resolve().parent / "error_catalog.json"
-
-# SCHEMA_VERSION is this file's wire-format shape version - can js/definitions.js understand what
-# it was served. WEBSITE_VERSION is the product/build version, a different concept entirely;
-# never conflate the two (Part L.7).
-SCHEMA_VERSION = "1.0.0"
 
 # The page's poll interval: the status section's own and the default every other polled section takes.
 # @tunable web.poll_interval_ms = 3000
@@ -806,8 +800,6 @@ def generate_definitions(model: DeviceModel, src_dir: Path) -> JsonDict:
         sections.append(_uart_section(src_dir))
 
     return {
-        "schemaVersion": SCHEMA_VERSION,
-        "websiteVersion": WEBSITE_VERSION,
         "device": {"id": model.device, "displayName": model.device},
         "landingSection": "measurements",
         "defaultPollIntervalMs": _POLL_INTERVAL_MS,

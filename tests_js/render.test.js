@@ -134,7 +134,6 @@ function typeInto(input, text) {
 
 /** @type {import("../js/definitions.js").SiteDefinitions} */
 const DEFS = {
-    schemaVersion: "1.0.0",
     device: { id: "test", displayName: "test" },
     landingSection: "measurements",
     defaultPollIntervalMs: 20,
@@ -1277,7 +1276,6 @@ describe("renderSection", () => {
         it("on a section switch lets the left GET on the wire run to its end, discarded, and queues the next section's first GET behind it", async () => {
             uninstall = installMockFetch(DEFS, DATA);
             const consoleError = vi.spyOn(console, "error");
-            const observe = vi.fn();
             /** @type {(() => void)[]} */
             const releases = [];
             /** @type {(AbortSignal | null | undefined)[]} */
@@ -1296,7 +1294,7 @@ describe("renderSection", () => {
             };
             const requests = recordRequests();
             const main = mount();
-            const stopStatus = renderSection(DEFS, LIVE_STATUS, main, { deviceClock: { nowS: () => null, observe } });
+            const stopStatus = renderSection(DEFS, LIVE_STATUS, main);
             await waitFor(() => releases.length > 0);
             const leftGrid = mustQuery(main, ".group-grid");
             const leftBanner = mustQuery(main, ".error-banner");
@@ -1316,7 +1314,6 @@ describe("renderSection", () => {
             expect(requests).toEqual(["GET /status", "GET /sensors"]);
             expect(leftGrid.childElementCount).toBe(0);
             expect(leftBanner.dataset.shown).toBe("false");
-            expect(observe).not.toHaveBeenCalled();
             expect(mustQuery(main, ".error-banner").dataset.shown).toBe("false");
             expect(consoleError).not.toHaveBeenCalled();
         });
@@ -1460,22 +1457,7 @@ describe("renderSection", () => {
             expect(mustQuery(main, ".errcount-row-count").textContent).toBe("unavailable");
         });
 
-        it("feeds every /status body it reads to the device clock, its own GET's and a sub-request's alike", async () => {
-            uninstall = installMockFetch(DEFS, DATA);
-            const main = mount();
-            const observeOwn = vi.fn();
-            const stopStatus = renderSection(DEFS, getSection("status"), main, { deviceClock: { nowS: () => null, observe: observeOwn } });
-            await waitFor(() => observeOwn.mock.calls.length > 0);
-            stopStatus();
-            expect(observeOwn.mock.calls[0]?.[0]).toHaveProperty("errcount");
-
-            const observeSub = vi.fn();
-            stop = renderSection(DEFS, getSection("notification"), main, { deviceClock: { nowS: () => null, observe: observeSub } });
-            await waitFor(() => observeSub.mock.calls.length > 0);
-            expect(observeSub.mock.calls.every(([body]) => typeof body === "object" && body !== null && "errcount" in body)).toBe(true);
-        });
-
-        it("shows an epoch field as its age against the device clock, and a float without decimals at the site default", async () => {
+        it("shows an epoch field as its raw Unix seconds, and a float without decimals at the site default", async () => {
             /** @type {import("../js/definitions.js").Section} */
             const section = {
                 key: "measurements",
@@ -1497,27 +1479,11 @@ describe("renderSection", () => {
             uninstall = installMockFetch(defs, DATA);
             answerGets({ "/measurements": [{ SCD30: { Temp: 21.456789, TS: 1000 } }] });
             const main = mount();
-            stop = renderSection(defs, section, main, { deviceClock: { nowS: () => 1030, observe: vi.fn() } });
+            stop = renderSection(defs, section, main);
 
             await waitFor(() => main.querySelector('[data-field-key="TS"]') !== null);
-            expect(mustQuery(main, '[data-field-key="TS"]').textContent).toBe("30 s ago");
+            expect(mustQuery(main, '[data-field-key="TS"]').textContent).toBe("1000");
             expect(mustQuery(main, '[data-field-key="Temp"]').textContent).toBe("21.46");
-        });
-
-        it("calls onRecovered once when a failure episode ends, never on a plain success", async () => {
-            const controls = { nextFailure: /** @type {import("../js/mock-server.js").MockFailure | undefined} */ (undefined) };
-            uninstall = installMockFetch(DEFS, DATA, controls);
-            const onRecovered = vi.fn();
-            const main = mount();
-            stop = renderSection(DEFS, { ...getSection("measurements"), pollIntervalMs: 200 }, main, { onRecovered });
-            await waitFor(() => main.querySelector('[data-field-key="CO2"]') !== null);
-            expect(onRecovered).not.toHaveBeenCalled();
-
-            controls.nextFailure = 500;
-            const banner = mustQuery(main, ".error-banner");
-            await waitFor(() => banner.dataset.shown === "true");
-            await waitFor(() => banner.dataset.shown === "false", BANNER_WAIT_MS);
-            expect(onRecovered).toHaveBeenCalledTimes(1);
         });
 
         it("logs console.error once per failure episode, not once per failed tick", async () => {
@@ -1545,27 +1511,6 @@ describe("renderSection", () => {
 
             failures.left = 1;
             await waitFor(() => consoleError.mock.calls.length === 2, BANNER_WAIT_MS);
-        });
-
-        it("counts an Apply on the shell's tracker from the click until its post-write GET settles", async () => {
-            uninstall = installMockFetch(DEFS, DATA);
-            const log = recordRequests();
-            const applyTracker = {
-                begin: () => {
-                    log.push("begin");
-                },
-                end: () => {
-                    log.push("end");
-                },
-            };
-            const main = mount();
-            stop = renderSection(DEFS, getSection("sensors"), main, { applyTracker });
-            await waitFor(() => main.querySelector('[data-field-key="MeasInterval"]') !== null);
-
-            /** @type {HTMLInputElement} */ (mustQuery(main, '[data-field-key="MeasInterval"]')).value = "10";
-            mustQuery(main, ".apply-button").click();
-            await waitFor(() => log.includes("end"));
-            expect(log.slice(log.indexOf("begin"))).toEqual(["begin", "PUT /sensors", "GET /sensors", "end"]);
         });
 
         it("paints a GET answering JSON that is not an object with no banner: every GET route answers an object", async () => {
@@ -1604,22 +1549,6 @@ describe("renderSection", () => {
             await waitFor(() => caption.textContent === "Current value: 120");
         });
 
-        it("ends the shell's Apply count after a failed PUT too", async () => {
-            const controls = { nextFailure: /** @type {import("../js/mock-server.js").MockFailure | undefined} */ (undefined) };
-            uninstall = installMockFetch(DEFS, DATA, controls);
-            failNextPut(controls, "network");
-            const applyTracker = { begin: vi.fn(), end: vi.fn() };
-            const main = mount();
-            stop = renderSection(DEFS, getSection("sensors"), main, { applyTracker });
-            await waitFor(() => main.querySelector('[data-field-key="MeasInterval"]') !== null);
-
-            /** @type {HTMLInputElement} */ (mustQuery(main, '[data-field-key="MeasInterval"]')).value = "10";
-            const card = mustQuery(main, '[data-group-key="SCD30"]');
-            await applyAndSettle(card);
-            expect(card.dataset.applyStatus).toBe("failed");
-            expect(applyTracker.begin).toHaveBeenCalledTimes(1);
-            expect(applyTracker.end).toHaveBeenCalledTimes(1);
-        });
     });
 
     describe("the Apply path", () => {

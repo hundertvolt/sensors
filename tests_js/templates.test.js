@@ -16,7 +16,7 @@ import { mustQuery } from "./_dom_helpers.js";
 /** @typedef {{counter: number, history?: {num: number, type: "N"|"E"|"W"}[]}} ErrcountEntry */
 
 /** @type {CardDisplay} */
-const AVAILABLE = { deviceNowS: null, isUnavailable: () => false };
+const AVAILABLE = { isUnavailable: () => false };
 
 /** @type {HTMLElement[]} */
 const mounted = [];
@@ -169,37 +169,19 @@ describe("formatFieldValue", () => {
         expect(formatFieldValue(LAST_TASK_END_FIELD, "SCD30.start_asy_read")).toBe("invalid value");
     });
 
-    it.each([
-        [0, "0 s ago"],
-        [119, "119 s ago"],
-        [120, "2 min ago"],
-        [7199, "119 min ago"],
-        [7200, "2 h ago"],
-        [172799, "47 h ago"],
-        [172800, "2 d ago"],
-    ])("shows a timestamp %i s before the device's clock as %s", (age, text) => {
-        expect(formatFieldValue(EPOCH_FIELD, DEVICE_NOW_S - age, { deviceNowS: DEVICE_NOW_S })).toBe(text);
+    it("shows a timestamp as the raw Unix seconds the device sends, never as an age", () => {
+        expect(formatFieldValue(EPOCH_FIELD, DEVICE_NOW_S)).toBe(String(DEVICE_NOW_S));
+        expect(formatFieldValue(EPOCH_FIELD, 0)).toBe("0");
     });
 
-    it("says the age is unknown while the device's clock is not known", () => {
-        expect(formatFieldValue(EPOCH_FIELD, DEVICE_NOW_S, { deviceNowS: null })).toBe("age unknown");
-        expect(formatFieldValue(EPOCH_FIELD, DEVICE_NOW_S)).toBe("age unknown");
-    });
-
-    it("reads a timestamp more than 5 s ahead of the device's clock as a clock mismatch, and up to 5 s as now", () => {
-        expect(formatFieldValue(EPOCH_FIELD, DEVICE_NOW_S + 6, { deviceNowS: DEVICE_NOW_S })).toBe("clock mismatch");
-        expect(formatFieldValue(EPOCH_FIELD, DEVICE_NOW_S + 5, { deviceNowS: DEVICE_NOW_S })).toBe("0 s ago");
-    });
-
-    it("shows a timestamp's special values as their text, never as a date or an age", () => {
-        const context = { deviceNowS: DEVICE_NOW_S };
-        expect(formatFieldValue(BACKUP_TS_FIELD, null, context)).toBe("None since boot");
-        expect(formatFieldValue(BACKUP_TS_FIELD, 0, context)).toBe("No timestamp");
-        expect(formatFieldValue(BACKUP_TS_FIELD, DEVICE_NOW_S - 30, context)).toBe("30 s ago");
+    it("shows a timestamp's special values as their text, never as a date or a number", () => {
+        expect(formatFieldValue(BACKUP_TS_FIELD, null)).toBe("None since boot");
+        expect(formatFieldValue(BACKUP_TS_FIELD, 0)).toBe("No timestamp");
+        expect(formatFieldValue(BACKUP_TS_FIELD, DEVICE_NOW_S - 30)).toBe(String(DEVICE_NOW_S - 30));
     });
 
     it("leaves a timestamp without specials at the em dash when it is null", () => {
-        expect(formatFieldValue(EPOCH_FIELD, null, { deviceNowS: DEVICE_NOW_S })).toBe("—");
+        expect(formatFieldValue(EPOCH_FIELD, null)).toBe("—");
     });
 
     // The `decimals` hint (SPECIFICATION.md Part H): no driver in src/ rounds any output, so this
@@ -232,7 +214,7 @@ describe("formatFieldValue", () => {
     });
 
     it("rounds a fractional value with no decimals hint to the site default, an integer unchanged, a field's own decimals winning", () => {
-        const context = { deviceNowS: null, defaultDecimals: 2 };
+        const context = { defaultDecimals: 2 };
         expect(formatFieldValue({ key: "Temp", label: "Temp", kind: "readonly" }, 23.456, context)).toBe("23.46");
         expect(formatFieldValue({ key: "CO2", label: "CO2", kind: "readonly" }, 612, context)).toBe("612");
         expect(formatFieldValue({ key: "Hum", label: "Humidity", kind: "readonly", decimals: 1 }, 41.27, context)).toBe("41.3");
@@ -675,9 +657,9 @@ describe("codes and timestamps on read-only values", () => {
         expect(value.dataset.codeTone).toBeUndefined();
     });
 
-    it("titles an epoch value with its UTC instant and shows its age against the device clock", () => {
-        const value = mustQuery(fieldCard(EPOCH_FIELD, DEVICE_NOW_S - 5, { display: { ...AVAILABLE, deviceNowS: DEVICE_NOW_S } }), '[data-field-key="TS"]');
-        expect(value.textContent).toBe("5 s ago");
+    it("titles an epoch value with its UTC instant and shows its raw Unix seconds", () => {
+        const value = mustQuery(fieldCard(EPOCH_FIELD, DEVICE_NOW_S - 5, { display: AVAILABLE }), '[data-field-key="TS"]');
+        expect(value.textContent).toBe(String(DEVICE_NOW_S - 5));
         expect(value.title).toBe(new Date((DEVICE_NOW_S - 5) * 1000).toISOString());
     });
 
@@ -716,7 +698,7 @@ describe("a group whose source is unavailable", () => {
      * @returns {CardDisplay}
      */
     function displayFor(source) {
-        return { deviceNowS: null, isUnavailable: () => isUnavailable(source) };
+        return { isUnavailable: () => isUnavailable(source) };
     }
 
     it("says unavailable in every number/string caption and placeholder, keeping the toggle and select", () => {
@@ -731,7 +713,7 @@ describe("a group whose source is unavailable", () => {
     });
 
     it("says unavailable on a read-only value", () => {
-        const value = mustQuery(fieldCard({ key: "CO2", label: "CO2", kind: "readonly" }, 612, { display: { deviceNowS: null, isUnavailable: () => true } }), '[data-field-key="CO2"]');
+        const value = mustQuery(fieldCard({ key: "CO2", label: "CO2", kind: "readonly" }, 612, { display: { isUnavailable: () => true } }), '[data-field-key="CO2"]');
         expect(value.textContent).toBe("unavailable");
     });
 
@@ -801,13 +783,13 @@ describe("updateFieldGroupValues", () => {
     };
 
     it("rewrites a read-only value in the same node, keeping its element", () => {
-        const card = mount(buildFieldGroupCard(LIVE_GROUP, { CO2: 600, TS: DEVICE_NOW_S - 10, ResetReason: 1, CalLight: 1 }, 0, { ...AVAILABLE, deviceNowS: DEVICE_NOW_S }));
+        const card = mount(buildFieldGroupCard(LIVE_GROUP, { CO2: 600, TS: DEVICE_NOW_S - 10, ResetReason: 1, CalLight: 1 }, 0, AVAILABLE));
         const co2 = mustQuery(card, '[data-field-key="CO2"]');
         const ts = mustQuery(card, '[data-field-key="TS"]');
-        updateFieldGroupValues(card, LIVE_GROUP, { CO2: 612, TS: DEVICE_NOW_S - 200, ResetReason: 1, CalLight: 2 }, { ...AVAILABLE, deviceNowS: DEVICE_NOW_S });
+        updateFieldGroupValues(card, LIVE_GROUP, { CO2: 612, TS: DEVICE_NOW_S - 200, ResetReason: 1, CalLight: 2 }, AVAILABLE);
         expect(mustQuery(card, '[data-field-key="CO2"]')).toBe(co2);
         expect(co2.textContent).toBe("612");
-        expect(ts.textContent).toBe("3 min ago");
+        expect(ts.textContent).toBe(String(DEVICE_NOW_S - 200));
         expect(ts.title).toBe(new Date((DEVICE_NOW_S - 200) * 1000).toISOString());
         const calLight = mustQuery(card, '[data-field-key="CalLight"]');
         expect(calLight.textContent).toBe("too dark (2)");
@@ -1259,7 +1241,6 @@ describe("buildNavDrawer", () => {
         const drawerEl = mount(document.createElement("nav"));
         /** @type {import("../js/definitions.js").SiteDefinitions} */
         const defs = {
-            schemaVersion: "1.0.0",
             device: { id: "fixture-device", displayName: "Fixture Device" },
             landingSection: "measurements",
             defaultPollIntervalMs: 3000,
@@ -1326,7 +1307,6 @@ describe("XSS safety (standing guideline: textContent only, never innerHTML)", (
         const container = mount(document.createElement("nav"));
         /** @type {import("../js/definitions.js").SiteDefinitions} */
         const defs = {
-            schemaVersion: "1.0.0",
             device: { id: "fixture-device", displayName: HOSTILE },
             landingSection: "measurements",
             defaultPollIntervalMs: 3000,

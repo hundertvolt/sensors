@@ -490,8 +490,9 @@ Three standing practices:
   files, temp storage, session-limited items, session-only test code — are persisted to their single
   source of truth, crosslinked, checked for staleness, then removed completely; every issue it opened
   is closed, solved first by reasoning, project rules and standards, similar solutions in the project
-  and research (repos, forums, docs); and every agreed-but-deferred item whose trigger is met is swept
-  in and done. The quality bar and the test standard it closes against are SPECIFICATION.md Part D
+  and research (repos, forums, docs); and every agreed-but-deferred item whose trigger is met and that lies
+  inside the work's own scope is swept in and done, while a met trigger outside it goes into the closing report for
+  the owner to schedule (owner, 2026-12-22: "yes, narrow it to the work's own scope"). The quality bar and the test standard it closes against are SPECIFICATION.md Part D
   (D.12 for unit tests) and Part E; an owner question takes the decision-records rule's form (4).
 - **Work split across subagents: small blocks, fresh agents** (owner, 2026-10-20). The question
   (owner, 2026-10-20): a week's measured cost was about 81 % agents re-reading their own long

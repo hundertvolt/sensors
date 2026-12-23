@@ -62,15 +62,18 @@ features (CLAUDE.md, working agreements).
 | P4 | Premium code: lean, consistent, one shape per job, no test artifacts in the product, current-state docs | 0.3; 0.4; Parts C, D, G; CLAUDE.md's comment rule |
 | P5 | Tested from the main case to rare corner cases: biting tests at every layer, combination and interleaving, both GC stages | Part E (E.2.3); C.8 (bus hazards); I.4 |
 | P6 | Efficient and compact on low-end hardware: heap, frozen size, CPU and loop latency, never starving the watchdog | D.4; D.5; F.1; F.3; Part I |
-| P7 | One source of truth: a fact is generated from its one home, never copied | Part L; H.5 |
-| P8 | Operating and testing wear nothing a test does not own | F.1 (the stores that wear); E.6; CLAUDE.md's wear rule |
-| P9 | Grounded and traceable: a hardware or runtime claim cites its primary source at the pinned version; a measurement names its condition and a budget row its real consumers; a decision names its actor, date and the facts it rests on, and goes back to its maker when one is shown false (agent, 2026-11-07) | A.6; Part F; CLAUDE.md's decision records |
-| P10 | Contracts at boundaries: one normative text and a conformance check per interface the project cannot change in one commit | Part J; A.8; L.3 |
-| P11 | A workaround names its defect and what retires it | F.9 |
+| P7 | Evidence survives and stays readable: what explains a fault outlives the reboot it caused and is read before anything clears it | A.7; C.3.1 (the per-owner CRC seed); CLAUDE.md's FRAM rule |
+| P8 | One source of truth, generated not copied: a fact is generated from its one home | Part L; H.5 |
+| P9 | Least wear, the production code first; operating and testing never wear or damage anything a test does not own | F.1 (the stores that wear); C.7.3; G.2; E.6; CLAUDE.md's wear rules |
+| P10 | Extensible without edits elsewhere: a device's TOML decides its sensors, and a new driver or device touches no other module | Parts C, K and L |
+| P11 | Grounded and traceable: a hardware or runtime claim cites its primary source at the pinned version; a measurement names its condition and a budget row its real consumers; a decision names its actor, date and the facts it rests on, and goes back to its maker when one is shown false (agent, 2026-11-07); a workaround names its defect and what retires it | A.6; Part F; F.9; CLAUDE.md's decision records |
+| P12 | Contracts at boundaries: one normative text, a named owner of change and a conformance check per interface the project cannot change in one commit | Part J; A.8; L.3 |
 
 P1-P6, checked from every perspective (runtime, code, tests, build chain and CI, docs, website and
 API, real-hardware operation), are the owner's (owner, 2026-09-26: "the pillars are only pillars,
-they may still have gaps you are invited to fill"); P7-P11 fill such gaps (agent, 2026-11-05).
+they may still have gaps you are invited to fill"); P7-P12 are the audit's consolidation of the owner's
+requirements (`audit/CONSOLIDATION.md` on the archive branch), adopted (owner, 2026-12-22: "yes, adopt the audit's
+twelve pillars").
 **P4 in practice**: "Generally target low complexity" (owner, 2026-11-03) — of two forms that both
 hold, the one with fewer lines, branches and states; and "nothing proven good
 shall be removed, but checked if it can be leaner" (owner, 2026-11-02), proven good meaning a
@@ -6237,6 +6240,23 @@ never a killed mutant.
 - Under four workers, twin files (`clock_jump`, `bus_hazard_concurrency`, the sensortask integration) fail now and
   then and pass their confirming rerun: the rerun rule is what keeps them from reading as kills.
 
+## E.12 The differential twin comparison
+
+A restructuring step proves it changed no behaviour by running the same scenarios on the tree before it and on the
+head and comparing what the device answered and stored (agent, 2026-12-22, the design review's safety net).
+
+- `scripts/_digital_twin_scenarios.py --record DIR` writes one JSON-lines file per scenario: every exchange the
+  scenario sent (request, status, the body as JSON, any other body as its SHA-256, gzip unpacked first) and, at each
+  boot's end, every file in the twin's state directory (the config files, the FRAM, SCD30 and memory-backup images),
+  each as its JSON or its digest.
+- `scripts/_twin_differential.py BASE AGAIN HEAD` flattens each record to leaf paths. A leaf that differs between the
+  baseline's two runs (`BASE`, `AGAIN`) is noise and masked: timestamps, uptime, heap figures, timing-dependent
+  counts. Every other leaf the head adds, drops or changes is reported; the summary line names the compared, masked
+  and differing counts. Noise is learnt, never listed by hand, so a field that varies only under the head still shows.
+- The baseline tree is a worktree at the commit before the step, with the recording commit applied when the baseline
+  predates it (only `scripts/` and `tests_scripts/` change, never the product); both trees record with the same
+  `--device`, `--gc-threshold` and `--only` selection, one tree at a time (the runs bind the same ports).
+
 # Part F — Platform Target & MicroPython Runtime Facts
 
 Current MicroPython and Microdot documentation and source are checked before asserting how an API
@@ -7921,7 +7941,7 @@ backend-only or frontend-only validation/coercion policy change in this project.
   `tests_scripts/test_js_api_mirrors.py`, each pin biting on a planted mismatch. Each device's
   generated REST reference agrees with its definitions' routes, the result words and the mock's
   code table (`tests_js/api-reference-agreement.test.js`). The website's copies of generator bounds
-  (`js/definitions.js`'s `SUPPORTED_SCHEMA_MAJOR` and `MAX_DECIMALS`) against `buildgen/`, and
+  (`js/definitions.js`'s `MAX_DECIMALS`) against `buildgen/`, and
   `js/field-format.js`'s `RECORD_FORMATTERS` keys with its own format branches against
   `buildgen/web_tag.py`'s `_FORMATS`, and
   `tests_js/definitions-mockdata-coverage.test.js`'s `isObjectFormat()`, pinned by
@@ -8059,7 +8079,7 @@ manifest's first device (`?device=<name>` picks another), against `js/mock-serve
 
 **JS modules**: `app.js` (prototype-only: the device manifest, the mock install), `main.js` (real
 production entry — no mock, staged as `app.js` in the real build), `shell.js` (the one page shell
-both entries start: the nav, section switching with `#<key>` history, the device watch, one stop
+both entries start: the nav, section switching with `#<key>` history, one stop
 handle; `startShell()`, `historyOf()`, `visibilityOf()`), `definitions.js` (loader + validator, no
 DOM; it also exports the shared plain-object check `isRecord()`), `api-contract.js` (the wire facts
 mirrored from `src/`, G.2, imported by the mock and the production modules), `field-format.js` (pure
@@ -8092,7 +8112,7 @@ production files declaring the same top-level name, exported or not, would colli
 concatenated, so every top-level name is unique across the production modules; a split-out module
 (`field-format.js`) must never be *re-exported*. The order is derived, a depth-first post-order
 from `js/main.js` that puts each module after the ones it imports, which matters only for the
-handful of top-level `const`s (`DEFAULT_TIMEOUT_MS`/`pollManager`, `SUPPORTED_SCHEMA_MAJOR`,
+handful of top-level `const`s (`DEFAULT_TIMEOUT_MS`/`pollManager`,
 `MAX_DECIMALS`) since function and class declarations hoist anyway. The stager refuses, naming file
 and line, every line opening with `import` outside the one-line `import { a, b } from "./x.js";`
 form, an import of a missing module and an import cycle. A top-level name declared twice across the
@@ -8183,7 +8203,7 @@ call evades it.
 | Sparse PUT | Sent only on an explicit Apply, never retried or repeated (owner, 2026-09-26) | `collectGroupBody()`: a number or string input is sent whenever non-empty, even when equal to the stored value ("Unchanged" is the device's answer), a composite when any sub-input is filled, a plain toggle or enum when it differs from its baseline, the value the card was built from or the one an Apply of it last stored. No GET moves a baseline, so a control the user left untouched is never sent and another client's change is never reverted (owner, 2026-11-13: "yes, only send what I changed"). A dispatch toggle is sent only when On, a dispatch enum when an option is chosen, an always-executed toggle whenever it is set. Number input that is not plain decimal text is sent as typed, for the device to refuse (`parseNumberInput()`). |
 | After Apply | Stored inputs cleared, rejected ones kept, commands reset (owner, 2026-09-29) | Every dispatch toggle or enum returns to Off or its placeholder and every always-executed toggle to unset, whatever the answer; a submitted text or composite the device stored is cleared; a submitted plain toggle or enum the device stored keeps the value sent, now its baseline (`resetSettledControls()`). |
 | Known accepted gap | An empty string can't be set via this UI for any field but one, the DNS fallback list, whose Clear button sends `""` (owner, 2026-09-26) | The sparse-PUT "blank = untouched" convention makes it structurally impossible (`PW`'s "open network" sentinel, which `PW`'s hint states as `"" = Open network`: a number or string field's hint lists its special values). Accepted (owner, 2026-08-22, `cc999c1`: leave as-is). |
-| Divergences from the legacy site | A whole-request Apply failure, which legacy only logged to the console, marks every submitted field Failed (agent, 2026-08-22; owner-reviewed, 2026-10-01). The Apply result is a left stripe on the card and on each field rather than legacy's full background recolour, keeping legacy's two levels (owner, 2026-08-21). The legacy favicon is inlined as a 16×16 image, so a page load still opens two connections (agent, 2026-09-30; owner-reviewed, 2026-10-02). The Altitude warning `"Ignored: <label> is set."` replaces legacy's "turn off continuous measurement" note (owner, 2026-09-29). `ContMeas` shows no state until it is set (agent, 2026-09-30; owner-reviewed, 2026-10-02). Inputs clear after an Apply as legacy's did, a rejected one keeping its value (owner, 2026-09-29). A failed GET is retried with a capped back-off (agent, 2026-09-30; owner-reviewed, 2026-10-01), and a changed build reloads the page (agent, 2026-09-30; owner-reviewed, 2026-10-01). Timestamps show as an age against the device clock (owner, 2026-09-29). The error and warning numbers are clickable for their description (owner, 2026-09-29: '... don't change the current look of the website, make the codes clickable and show the description on click'), and so are the status codes, `ResetReason` first (owner, 2026-10-02, asked about "The reset-reason and boot-phase numbers": 'Good, and make the numbers clickable in the website like the errno and wrnno numbers.'). The DNS fallback list has an explicit Clear (owner, 2026-09-26). | Every behaviour that departs from the legacy pages is listed here with its decider and date. |
+| Divergences from the legacy site | A whole-request Apply failure, which legacy only logged to the console, marks every submitted field Failed (agent, 2026-08-22; owner-reviewed, 2026-10-01). The Apply result is a left stripe on the card and on each field rather than legacy's full background recolour, keeping legacy's two levels (owner, 2026-08-21). The legacy favicon is inlined as a 16×16 image, so a page load still opens two connections (agent, 2026-09-30; owner-reviewed, 2026-10-02). The Altitude warning `"Ignored: <label> is set."` replaces legacy's "turn off continuous measurement" note (owner, 2026-09-29). `ContMeas` shows no state until it is set (agent, 2026-09-30; owner-reviewed, 2026-10-02). Inputs clear after an Apply as legacy's did, a rejected one keeping its value (owner, 2026-09-29). A failed GET is retried with a capped back-off (agent, 2026-09-30; owner-reviewed, 2026-10-01). Timestamps show as the raw Unix seconds the device sends, each titled with its UTC instant (owner, 2026-12-23: "From my side, I would always have liked to keep the raw UTC timestamps."); the page holds no device clock and makes no timed request of its own. The error and warning numbers are clickable for their description (owner, 2026-09-29: '... don't change the current look of the website, make the codes clickable and show the description on click'), and so are the status codes, `ResetReason` first (owner, 2026-10-02, asked about "The reset-reason and boot-phase numbers": 'Good, and make the numbers clickable in the website like the errno and wrnno numbers.'). The DNS fallback list has an explicit Clear (owner, 2026-09-26). | Every behaviour that departs from the legacy pages is listed here with its decider and date. |
 
 **`js/mock-server.js` mirrors every real backend quirk, not just the happy path**: it answers the
 routes the definitions declare, from data composed per device out of `mockdata/samples.json`, and
@@ -8215,12 +8235,11 @@ Every device's `definitions.json` is generated at build time from the `@web`/`@w
 `js/definitions.js` documents the shape via JSDoc and validates it at load time: the schema major,
 the top level, each section's route, poll group and intervals, each group's key, and the `path` and
 `decimals` hints; every other hint is the generator's (`buildgen/` refuses a malformed one). **Top
-level**: `{schemaVersion, websiteVersion, device, landingSection, defaultPollIntervalMs,
+level**: `{device, landingSection, defaultPollIntervalMs,
 defaultDecimals, errcountCodes, sections[]}`; `defaultDecimals` (H.5.1) is optional in the validator and always
-emitted; `errcountCodes` (`{E, W}`, the error catalog's descriptions, H.6) is the page's one table every errcount group reads. `websiteVersion` (SPECIFICATION.md Part L.7, `buildgen.version.WEBSITE_VERSION`) is
-the bundle's own build provenance, never validated; the page shows the device's own versions from
-`GET /system` (L.7). It is a genuinely different concept from `schemaVersion` (that field's own
-wire-format-shape concern) — never conflate the two. **`section`** mirrors one REST endpoint
+emitted; `errcountCodes` (`{E, W}`, the error catalog's descriptions, H.6) is the page's one table every errcount group reads. The page and its definitions are frozen into the same image,
+so they carry no version of their own (owner, 2026-12-22: "drop the version check and websiteVersion"); the page
+shows the device's own versions from `GET /system` (L.7). **`section`** mirrors one REST endpoint
 (`key`, `rest: {get, put?}`, `pollGroup: "live"|"settings"|"none"`, `groups[]`). **`group`** is a
 `FieldGroup` or an `ErrcountGroup` (`kind: "errcount"`, `modules[]`); the DNS server's errcount group sits in the Networking section, every other
 module's in Status. **`FieldDef`**: a `kind` (`readonly|number|string|enum|toggle|composite`) plus
@@ -8359,8 +8378,7 @@ one beside their description (agent, 2026-10-07).
 one source file owns: the six-REST-endpoint section skeleton itself (pure routing architecture,
 H.4's "mirrors the REST endpoints 1:1", dev's UART link section aside, A.8); the dispatch-only, webserver-level fields with no natural
 owning file (`SystemCmd`, `PauseTime`, `LightCmdLED`, `ResetErrors`, the Status section's own
-live-readonly field lists — among them the Device Clock row (`UnixTime`, which every age on the site
-is computed against), the System Status group's
+live-readonly field lists — among them the Device Clock row (`UnixTime`), the System Status group's
 "Task Last Ended" row (`LastTaskEnd`: the supervised task whose end the supervisor recorded last
 since boot and the uptime at that record, restarted unless a reboot follows, A.8; legacy's System
 Status showed "Task last error" there), and `ResetReason`'s description "Why the device last
@@ -8774,7 +8792,7 @@ reason after `--`, and none switches off every rule:
 `@eslint-community/eslint-comments/require-description` and `no-unlimited-disable` enforce both in
 every block. Over the shipped page (`js/`, `html/`), `no-restricted-properties` refuses the HTML
 sinks (H.4's "Rendering safety" row).
-Complexity ceilings (`complexity` 22, `max-depth` 4, `max-nested-callbacks` 4,
+Complexity ceilings (`complexity` 20, `max-depth` 4, `max-nested-callbacks` 4,
 `max-classes-per-file` 1) sit at the measured maximum — `js/field-format.js`'s `formatFieldValue()`
 at 22 — so they gate regression, mirror `pyproject.toml`'s mccabe/pylint
 policy, and only ever ratchet down, pinned by `tests_js/lint-ceilings.test.js` (one finding one
@@ -11535,10 +11553,7 @@ one nested, never-flattened `"build"` sub-entry — `{"FirmwareVersion", "Websit
 `build_info: dict[str, Any] | None = None` parameter and merged into `_get_system()`'s result after
 `_get_settings_flat()` runs, never through `SettingsGroup`, which would flatten it. A test image
 built with a test-only firmware override (B.14.5) adds `"TestOverrides"`, the sorted override names;
-a release image keeps exactly the three keys. The website
-version also appears independently as a top-level `websiteVersion` key in `definitions.json`: build
-provenance for the bundle currently rendering, as distinct from the device's own last-built
-firmware. Never conflate the two.
+a release image keeps exactly the three keys.
 
 The System page's "Build" card shows `GET /system`'s `build` entry — firmware version, website
 version and build date (owner, 2026-09-26).
@@ -12108,8 +12123,6 @@ One table per area, in this order: firmware, build, L0, L1, L2, L3/L4, CI, runne
 | `web.per_call_timeout_s` | 5.0 s | `src/asy_webserver_service.py` — `5.0` | each stream call of a connection (A.5; `tests/test_asy_webserver_connections.py`); the twin UART load's client timeout, `_UART_LOAD_REQUEST_S` (`scripts/_digital_twin_scenarios.py`), includes it once; `l4` ceiling instrument: `dwell_s` and the drip interval stay below it (`tests_scripts/test_request_timeout_ceiling.py`); H.7.1; the bench resilience test's admitted silence plus the 1 s retry sleep stays under it (`tests_scripts/test_request_timeout_ceiling.py`) | estimated (agent, `884f3ce`) — measurement owed: a legitimate call's worst serving time on real hardware, L4 (the silicon 5.12-5.16 s of H.7.1 are the timeout firing, not the need); sizing rule 'generous, tuned around worst-case legitimate conditions' | unknown until measured | a route's slowest legitimate call changes |
 | `web.outer_cap_s` | 15 s | `src/asy_webserver_service.py` — `15.0`; `js/poll-manager.js` — `15000` | `js/poll-manager.js` `DEFAULT_TIMEOUT_MS` equals it (H.4, `tests_scripts/test_request_timeout_ceiling.py`); the twin suite's `_RESET_ERRORS_TIMEOUT_S` and `_RESET_ERRORS_BUDGET_S`; the ceiling instrument's `probe_limit × dwell_s` and recycle interval stay below it; the slowloris test's 30 s socket timeout sits above it and its 6 header lines × 3 s (18 s) run past it; the twin UART load's client timeout, `_UART_LOAD_REQUEST_S` (`scripts/_digital_twin_scenarios.py`), is it plus `web.per_call_timeout_s` and two 2,129 ms flash holds | estimated (agent, `884f3ce`) — measurement owed: the slowest legitimate request on real hardware (`PUT /status {"ResetErrors": true}`), L4 (the silicon 15.1 s of H.7.1 is the cap firing, not the need); sizing rule 'generous, tuned around worst-case legitimate conditions' | unknown until measured | an error source joins `ResetErrors` or a route's slowest request changes |
 | `web.poll_backoff_max_ms` | 60000 ms | `js/poll-manager.js` — `60000` | after the k-th consecutive failure of a section's GET the next attempt comes min(interval × 2^(k−1), this cap) later, back to the interval after one success (`tests_js/poll-manager.test.js` reads it with `readIntConst()`) | chosen (agent, 2026-09-30), no measurement owed | choice; one request per minute per failing section against the ~2.2 requests/s the server sustains (H.7) | `web.poll_interval_ms` or the served throughput changes |
-| `web.device_watch_interval_ms` | 60000 ms | `js/shell.js` — `60000` | the shell's device watch: `GET /status` for the device clock (skipped while the open section read it within the interval), `GET /system` for the build compare, a changed build reloading the page once no Apply is pending; one extra watch runs when a section's failure episode ends, none while the tab is hidden (`tests_js/shell.test.js` reads it with `readIntConst()`) | chosen (agent, 2026-09-30), no measurement owed | choice; two requests per minute per tab against the ~2.2 requests/s the server sustains (H.7) | `web.poll_interval_ms` or the served throughput changes |
-| `web.clock_mismatch_s` | 5 s | `js/field-format.js` — `5` | an epoch value up to this far ahead of the page's estimate of the device clock reads "0 s ago", further ahead "clock mismatch" (the age display, H.4's "Divergences from the legacy site" row) | chosen (agent, 2026-10-13), no measurement owed | choice; none owed | the device-clock derivation or the request path changes |
 | `web.max_pending_fragments` | 16 | `src/asy_webserver_service.py` — `16`; `tests/test_asy_webserver_service.py` — `16` | `_PieceWriter`'s list (64 B on the RP2040) | estimated (agent, `79cb3b1`) — measurement owed: the largest pending-fragment count a streamed route reaches under the L1 hammers | unknown until measured | a streamed route's piece shape changes |
 | `web.chunk_bytes` | 256 B | `src/asy_webserver_service.py` — `256` | one bound for JSON pieces and static-file reads; `tests/test_asy_webserver_service.py` reads it from the source (`src_const()`) | owner decision (owner, 2026-09-26) | a 256 B piece, against the ~105,000 B free after boot (I.6) | a heap-placement or serving-throughput measurement favours another piece size |
 | `web.max_header_lines` | 32 | `src/asy_webserver_service.py` — `32` | the reader proxy's head guard: a 33rd header refuses the head, answered 400 and traced as `wrnno` 61 (A.5) | estimated (agent, 2026-09-30): browsers send about 15-20 headers, curl about 4 — measurement owed: the header count of each supported browser's requests to the device, L4 | bound, measured by `tests_hardware/bench/test_request_head_capture.py`; about 1.6× a browser's 20 headers | the device sets a cookie or an auth header, or a supported client sends more headers |

@@ -13,17 +13,15 @@ import { buildErrcountGroup, buildFieldGroupCard, buildSectionShell, resetContro
 /** @typedef {import("./definitions.js").FieldGroup} FieldGroup */
 /** @typedef {import("./definitions.js").FieldDef} FieldDef */
 /** @typedef {import("./poll-manager.js").Visibility} Visibility */
-/** @typedef {import("./shell.js").DeviceClock} DeviceClock */
 /** @typedef {import("./templates.js").CardDisplay} CardDisplay */
-/** @typedef {{begin: () => void, end: () => void}} ApplyTracker */
 /**
  * What the shell hands a section; every member is optional, so a bare call renders an always-visible section.
- * @typedef {{visibility?: Visibility, deviceClock?: DeviceClock, onRecovered?: () => void, applyTracker?: ApplyTracker}} SectionContext
+ * @typedef {{visibility?: Visibility}} SectionContext
  */
 /**
  * @typedef {{
  *   baselines: WeakMap<HTMLElement, Record<string, unknown>>, display: CardDisplay,
- *   refreshAfterApply: () => Promise<void>, isStopped: () => boolean, applyTracker: ApplyTracker | undefined,
+ *   refreshAfterApply: () => Promise<void>, isStopped: () => boolean,
  * }} ApplyContext
  */
 
@@ -133,11 +131,10 @@ function buildAndWireFieldGroup(group, groupIndex, section, values, ctx) {
 
     /**
      * PUTs one body, shows its per-field results, resets the controls the result settles and makes each key the device
-     * stored the card's baseline, then waits for the section's post-write GET; the shell counts it as a pending Apply.
+     * stored the card's baseline, then waits for the section's post-write GET.
      * @param {Record<string, unknown>} groupBody
      */
     async function send(groupBody) {
-        ctx.applyTracker?.begin();
         button.disabled = true;
         try {
             const results = await putAndShow(groupBody);
@@ -150,7 +147,6 @@ function buildAndWireFieldGroup(group, groupIndex, section, values, ctx) {
             updateWarnings();
         } finally {
             button.disabled = false;
-            ctx.applyTracker?.end();
         }
     }
 
@@ -610,10 +606,7 @@ export function renderSection(defs, section, mainEl, context = {}) {
             statusBody = await getBody("/status");
         }
         if (stopped) {
-            return; // a left section's GET that ran to its end: discarded, the device clock included
-        }
-        if (statusBody !== undefined) {
-            context.deviceClock?.observe(statusBody);
+            return; // a left section's GET that ran to its end: discarded
         }
         paint(data, statusBody);
     }
@@ -635,10 +628,7 @@ export function renderSection(defs, section, mainEl, context = {}) {
             return;
         }
         hideBanner(errorBanner);
-        if (failing) {
-            failing = false;
-            context.onRecovered?.();
-        }
+        failing = false;
     }
 
     /** The post-write GET: never rejects, a failure taking the section's own banner path. */
@@ -668,7 +658,6 @@ export function renderSection(defs, section, mainEl, context = {}) {
             const sourceUnavailable = isUnavailable(source);
             /** @type {CardDisplay} */
             const display = {
-                deviceNowS: context.deviceClock?.nowS() ?? null,
                 defaultDecimals: defs.defaultDecimals,
                 isUnavailable: (field) => sourceUnavailable || (field.statusPath === undefined
                     ? meetsUnavailable(source, field.path ?? [])
@@ -681,7 +670,7 @@ export function renderSection(defs, section, mainEl, context = {}) {
                 updateFieldGroupValues(card, fieldGroup, values, display);
             } else {
                 card = buildAndWireFieldGroup(fieldGroup, groupIndex, section, values, {
-                    baselines, display, refreshAfterApply, isStopped, applyTracker: context.applyTracker,
+                    baselines, display, refreshAfterApply, isStopped,
                 });
                 grid.appendChild(card);
             }

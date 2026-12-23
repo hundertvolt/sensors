@@ -90,7 +90,6 @@ export async function startApp(elements) {
         keyTarget: document,
         visibility: visibilityOf(document),
         history: historyOf(window),
-        reload: () => window.location.reload(),
     });
     return () => {
         stopShell();

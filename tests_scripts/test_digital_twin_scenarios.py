@@ -692,3 +692,38 @@ def test_a_scenario_without_a_family_is_refused_at_registration(harness: ModuleT
     with pytest.raises(ValueError, match="names no family"):
         harness.scenario("zz_no_family", family="")(body)
     assert "zz_no_family" not in harness.SCENARIOS
+
+
+def test_record_writes_each_exchange_and_each_boots_state_files(harness: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # --record: a JSON body by value, any other by digest, and every JSON state file a boot leaves, under its scenario.
+    record = tmp_path / "record"
+    record.mkdir()
+    recorder = harness._Recorder(record)
+    recorder.scenario = "fixture_scenario"
+    monkeypatch.setattr(harness, "_RECORDER", recorder)
+    recorder.exchange("GET", "/status", None, None, harness.Answer(200, {}, b'{"a": 1}'))
+    recorder.exchange("PUT", "/x", None, b"raw", harness.Answer(400, {}, b"not json"))
+    state = tmp_path / "state_01" / "config"
+    state.mkdir(parents=True)
+    (state / "cfg.json").write_text('{"k": 2}', encoding="utf-8")
+    _boot_once(harness, tmp_path, monkeypatch, log=_SHUTDOWN_LINE + "\n", exited=None)
+    lines = [json.loads(line) for line in (record / "fixture_scenario.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert [line["kind"] for line in lines] == ["exchange", "exchange", "state"]
+    assert lines[0]["entry"] == {"request": ["GET", "/status", None], "status": 200, "body": {"a": 1}}
+    assert lines[1]["entry"]["body"] == harness.hashlib.sha256(b"not json").hexdigest()
+    assert lines[1]["entry"]["request"][2] == harness.hashlib.sha256(b"raw").hexdigest()
+    assert lines[2]["entry"]["boot"] == 1
+    assert lines[2]["entry"]["files"]["config/cfg.json"] == {"k": 2}  # a config file of any name, read as its JSON
+    assert "DebugLevel" in lines[2]["entry"]["files"]["config/config_SYSTEM.cfg"]  # the boot's own level file too
+
+
+def test_differential_masks_what_the_baseline_varies_and_reports_the_rest(tmp_path: Path) -> None:
+    # A leaf two baseline runs disagree on is noise; a leaf they agree on and the head changes, adds or drops is reported.
+    differential = load_script_module(_REPO_ROOT / "scripts" / "_twin_differential.py", "_twin_differential")
+    runs = {"base": {"t": 1, "v": 5, "gone": 1}, "again": {"t": 2, "v": 5, "gone": 1}, "head": {"t": 3, "v": 6, "new": []}}
+    for name, body in runs.items():
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "s.jsonl").write_text(json.dumps({"kind": "exchange", "entry": body}) + "\n", encoding="utf-8")
+    found = differential.differences(*(differential.load(tmp_path / name) for name in runs))
+    assert found == ["s#0/entry/gone: 1 -> <absent>", "s#0/entry/new: <absent> -> []", "s#0/entry/v: 5 -> 6"]
+    assert differential.main([str(tmp_path / name) for name in runs]) == 1

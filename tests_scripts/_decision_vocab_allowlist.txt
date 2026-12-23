@@ -301,7 +301,6 @@ tests_scripts/_devices.py	A leaked live-tree fixture (tests_scripts/conftest.py'
 tests_scripts/buildgen_fixtures/malformed_missing_device_table.toml	Deliberately invalid buildgen fixture: no [device] table at all (a plausible han
 tests_scripts/buildgen_fixtures/multi_instance.toml	multi_instance.toml - axis 9's own dedicated multi-instance fixture (SPECIFICATI
 tests_scripts/test_buildgen_definitions.py	Failure paths: a minimal DeviceModel pointed at a deliberately mutated copy of o
-tests_scripts/test_buildgen_definitions.py	SPECIFICATION.md Part L.7: buildgen.version.WEBSITE_VERSION is a build-provenanc
 tests_scripts/test_buildgen_definitions.py	asy_ntp_client.py deliberately never declares its own @web-group for section=sys
 tests_scripts/test_buildgen_requires_tag.py	"Present, or close to present, with typos" - a typo'd/malformed/misplaced @requi
 tests_scripts/test_buildgen_requires_tag.py	A driver gaining or losing one is a deliberate change that has to show up here t

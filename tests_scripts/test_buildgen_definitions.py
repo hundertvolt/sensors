@@ -19,7 +19,7 @@ import tomllib
 from _devices import DEVICE_NAMES, device_toml, devices_with
 from _toml_fixtures import base_doc, with_uart_pair, write_doc
 
-from buildgen.definitions import SCHEMA_VERSION, _build_field_def, _DriverTags, _measurements_and_sensors_sections, _notification_section, _resolved_key, _unquoted, definitions_for_toml, generate_definitions, uart_initiator_name
+from buildgen.definitions import _build_field_def, _DriverTags, _measurements_and_sensors_sections, _notification_section, _resolved_key, _unquoted, definitions_for_toml, generate_definitions, uart_initiator_name
 from buildgen.driver_registry import DriverInfo
 from buildgen.errors import BuildError, BuildInternalError
 from buildgen.generate import generate_device
@@ -29,7 +29,6 @@ from buildgen.model import DeviceModel, InstanceSpec
 from buildgen.schema_ast import _eval_literal, extract_field_schemas
 from buildgen.signals import WARN_SIGNALS
 from buildgen.validate import build_model
-from buildgen.version import WEBSITE_VERSION
 from buildgen.web_tag import _MAX_DECIMALS, SELF_GROUP, WebFieldTag, parse_web_tags, resolution_decimals
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -224,16 +223,6 @@ def test_every_real_device_has_all_six_sections(repo_root: Path, src_dir: Path, 
     generated = _generate(repo_root, src_dir, device)
     link = {"uart"} if device in devices_with("uart_link") else set()
     assert {_str(s["key"]) for s in _sections(generated)} == {"measurements", "sensors", "networking", "system", "status", "notification"} | link
-
-
-@pytest.mark.parametrize("device", DEVICE_NAMES)
-def test_every_real_device_stamps_the_website_version(repo_root: Path, src_dir: Path, device: str) -> None:
-    # SPECIFICATION.md Part L.7: buildgen.version.WEBSITE_VERSION is a build-provenance-only
-    # stamp, independent of schemaVersion (the wire-format shape version) - a genuinely different
-    # concept, so the two must never collide on the same key.
-    generated = _generate(repo_root, src_dir, device)
-    assert generated["websiteVersion"] == WEBSITE_VERSION
-    assert generated["websiteVersion"] != generated["schemaVersion"]
 
 
 @pytest.mark.parametrize("device", DEVICE_NAMES)
@@ -816,7 +805,6 @@ def test_the_byte_bounded_fields_are_exactly_the_radio_fields(src_dir: Path) -> 
 # validateDefinitions()'s own patterns and value sets (js/definitions.js): JS's \d is ASCII-only and
 # its $ never matches before a trailing newline, hence [0-9] and fullmatch.
 _SEMVER = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
-_SUPPORTED_SCHEMA_MAJOR = int(SCHEMA_VERSION.split(".")[0])  # js/definitions.js's, pinned by test_definitions_js_mirrors.py
 _POLL_GROUPS = ("live", "settings", "none")
 
 
@@ -931,11 +919,6 @@ def _tagged_code_tables(src_dir: Path) -> "dict[str, str]":
 
 def _top_level_problems(defs: "JsonDict") -> "list[str]":
     problems = []
-    version = defs.get("schemaVersion")
-    if not isinstance(version, str) or not _SEMVER.fullmatch(version):
-        problems.append("schemaVersion")
-    elif int(version.split(".")[0]) != _SUPPORTED_SCHEMA_MAJOR:
-        problems.append("schemaVersion major")
     device = defs.get("device")
     if not isinstance(device, dict) or not isinstance(device.get("id"), str):
         problems.append("device.id")
