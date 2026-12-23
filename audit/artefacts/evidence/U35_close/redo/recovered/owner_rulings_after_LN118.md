@@ -2028,3 +2028,7 @@ Not to forget - don't drop real features and don't introduce or reintroduce gaps
 ## 2026-12-22 19:33:23 UTC - design review: the go for the plan
 "Go for the plan"
 (The answer to "Do I have your go to carry out the plan as written?": the plan in .claude/briefs/design-review-plan.md at 5d594271 is approved; execution starts with the safety net, status notes at each area's end, the bench round at the end on a separate go.)
+
+## 2026-12-23 08:38:10 UTC - design review: the website's 60-second clock read
+"I don't really understand where the 60s refresh suddenly came back from. Unless you give me a good reason for it, I still have the impression that it is unnecessary. What would break if it would be removed?"
+(The reply to "Should the website keep the 60-second clock read, with the build check and reload removed?": no ruling yet; the owner asks what would break without it.)
