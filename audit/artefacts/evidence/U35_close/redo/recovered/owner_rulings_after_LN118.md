@@ -2044,3 +2044,9 @@ Not to forget - don't drop real features and don't introduce or reintroduce gaps
 ## 2026-12-23 09:07:13 UTC - design review: the bundle scan covers the whole code
 "That scan was not meant to be limited to the website, it happened to the whole code allover!"
 (The reply to "Should the page keep the failure banner but retry at its normal rate, as legacy did?", asked with the scan's first part, the website: the scan B1 covers every part of the code, firmware, build generator, tests and tooling, not the website alone. W3 stays unanswered.)
+
+## 2026-12-23 10:12:14 UTC - design review: no question batches; the findings seen from above
+"That amount of questions at one go always was the reason for bloat coming in, and you fall back to this yourself. 75 items, no matter in which groups, completely overwhelm a human. Usually that ends up with you asking about single lines of code out of context and it is impossible to judge which side effects it has. That was the anti-pattern which we always had and which lead to the current situation. We are not going to repeat this.
+
+I initially told you to take a global design view. That still applies, and it also is valid for these 75 findings. Many of them probably already are suboptimal design, and probably looking from above will see many of them coupled, dependent, resulting in a certain behaviour or function. Therefore I am pretty sure that a global point of view, looking at what the findings cause overall together, instead of lines of code, would reduce the number of discussion items dramatically, and lead to a much more understandable scope. Analyze this in depth, get the whole picture. Don't fall back into the old anti patterns."
+(The reply to "Shall I go through the 75 items five per message, costliest first?": no; the 75 findings are analysed from above, by what they cause together, into a few understandable design topics.)
