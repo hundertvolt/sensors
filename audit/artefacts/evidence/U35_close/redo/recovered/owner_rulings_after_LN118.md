@@ -2054,3 +2054,7 @@ I initially told you to take a global design view. That still applies, and it al
 ## 2026-12-23 11:10:36 UTC - design review: topic 1, guards against the project's own code
 "It depends a bit. Things which are fully covered at build time or fully covered by typing and really cannot ever go wrong in runtime, static once flashed, thoroughly verified that the assumptions hold, really needs no guard in the code. Failures which are unexpected, rare but possible should have a clean handling so the system tries to heal and continue."
 (The answer to "Should the firmware guard only against the outside world, not against its own code or build?": a runtime guard goes only where the case is static once flashed and fully covered at build time or by typing, with its assumptions verified; a rare but possible runtime failure keeps a clean handling that heals and continues.)
+
+## 2026-12-23 11:11:16 UTC - design review: topic 1, the outside world
+"The outside works for sure needs thorough guarding."
+(Added to the 11:10:36 answer on topic 1: everything coming from outside the device keeps thorough guarding.)
