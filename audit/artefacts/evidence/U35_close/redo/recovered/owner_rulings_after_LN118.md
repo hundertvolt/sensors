@@ -2040,3 +2040,7 @@ Not to forget - don't drop real features and don't introduce or reintroduce gaps
 ## 2026-12-23 08:47:58 UTC - design review: scan for bundled decisions and unasked features
 "You should, as a core part of this review, scan the history for such bundled decisions - where I was often overwhelmed by the mass of topics and confused by the "agent slang" they used instead of human language, and sometimes the summaries shown to me were even incomplete - and stuff an agent added as a "feature" without asking. That was how bloat sneaked in and even has the wording as if I had decided it."
 (Said while the website's age display was being removed after the owner's 08:41:49 word; the trace for the ages was a bundled item, website-display-details, answered "Fine, ..." with ages as its first sentence. The scan joins the design review as a core task.)
+
+## 2026-12-23 09:07:13 UTC - design review: the bundle scan covers the whole code
+"That scan was not meant to be limited to the website, it happened to the whole code allover!"
+(The reply to "Should the page keep the failure banner but retry at its normal rate, as legacy did?", asked with the scan's first part, the website: the scan B1 covers every part of the code, firmware, build generator, tests and tooling, not the website alone. W3 stays unanswered.)
