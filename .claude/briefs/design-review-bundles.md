@@ -359,3 +359,110 @@ The repository history is squashed, so each rule's origin is traced through the 
 
 Not solid although tagged "(owner, ...)": R1, R5, R6, R7 (unverified), R11 (targets tag only), R12, R14 (grammar), R16, R18, R19.
 
+
+## 9. The whole picture
+
+The owner's direction (owner, 2026-12-23): "a global point of view, looking at what the findings cause overall
+together, instead of lines of code, would reduce the number of discussion items dramatically". Read together, the 114
+rows come from a few root patterns. Each topic below names the pattern, what it causes across the code, what the
+owner's own words already settle, and the one question left, if any. A topic's rows change only on the owner's word
+on that topic; the rows themselves are not asked one by one.
+
+### Topic 1: guarding against the project's own code
+
+The pattern: the code defends not only against the outside world (users, network, sensors, power, load) but against
+itself: a build that could be wrong, a page that could disagree with its own image, a timer pool the build could
+overfill, a supervisor that could break, a version that could drift inside one image. Three recorded rules feed it:
+"every call site must handle the raise" (SPECIFICATION.md F.1, an agent reading of a platform fact), "a case no rule
+covers is decided by this concept" (agent, 2026-11-05) and "no owner trace never means the owner did not decide".
+
+What it causes: F2, F3, F4 (code 22), F11, F12, F13, F14, F21, W11, B2, B9, T12, T21, T23, T33, and part of every
+test that pins such a branch.
+
+The owner's words that already apply: every input check stays (owner, 2026-12-22: "I wanted to make it way more
+reslient and robust"); handling for an update while the page is open goes (owner, 2026-12-22: "drop the version check
+and websiteVersion").
+
+The question: the firmware stays robust against everything from outside, and does not guard against its own code or
+build being wrong, which the build, the type checker and the tests already catch.
+
+### Topic 2: what the device reports about itself
+
+The pattern: each internal step that can fail got its own reset code, state code, status field or website rendering,
+on top of the error logs that already record the cause. Each one then needs a catalog row, a website row, tests and
+docs.
+
+What it causes: F1, F3, F4 (code 21), F6, F8 (three settings exposed for values never measured), F9, F10, and on the
+website W4-W8 and W15. Also F7: before the first NTP sync a reading carries no timestamp, where legacy stamped it with
+the unsynced clock (a 2021 date).
+
+The owner's words that already apply: the reset reason in RAM (owner, 2026-09-26), `LastTaskEnd` (owner, 2026-09-30), HTTPDropped (owner,
+2026-10-02), the FRAM error logs (owner, 2026-11-09), the readiness criteria for the SCD30 recalibration, raw
+timestamps (owner, 2026-12-23).
+
+The question: what the device reports, beyond its measurements, its settings and its error logs, and in what detail.
+
+### Topic 3: test machinery inside the product
+
+The pattern: test drivers were built into the firmware, the website and the generator instead of the test tiers: a UART
+fault mode in dev's firmware with its own API route and website section (F23), 14 test switches on the twin's start
+script (T32), a pretend device with a preview server and device picker in the website (W10, B3), made-up devices built
+and booted for the generator (B4).
+
+The owner's words that already apply: "it adds complexity to /src for testing purposes, which is strongly discouraged by the project rules"
+(owner, 2026-12-22); the twin's demo mode "if the same works with real firmware (for sure), it's obsolete" (owner,
+2026-11-09). These words answer the topic: the test drivers move out of the product into the test tiers, and every test
+they serve keeps its goal (owner, 2026-11-13: "i would not like something removed which is good"). No question left;
+the plan carries it out and reports.
+
+### Topic 4: the device treats a browser hanging up as a fault
+
+The pattern: when a browser drops a request, the device logs a warning and counts it as a dropped connection
+(`src/asy_webserver_service.py:881-882`). The website then avoids ever dropping one: a section switch lets the old
+request run to its end and makes the new section wait for it (W12), behind one request queue (W13).
+
+What it causes: W12, part of W13, and the waits a visitor sees on every section switch; on the device, warnings and
+HTTPDropped counts from ordinary browsing.
+
+The question: whether a browser hanging up is ordinary use (no warning, not counted) or a fault worth logging.
+
+### Topic 5: tests of the test system
+
+The pattern: beside the product tests the owner asked for at every level, the tooling grew its own tests, ratchets
+and cross-checks: tests of the test runner, of the twin suite's helpers, of the summary printer, of the CI file's
+shape, of lint limits sitting exactly at their maximum, of lists that may only shrink.
+
+What it causes: T1-T23, T25-T28, T30, T31, B8, and every agreement test between copies of one fact.
+
+The owner's words that already apply: tests at every level, crossover tests, both GC stages, the wear gates, the hang safeguards, one
+summary block per runner, mutation testing, the skills' helpers; "i would not like something removed which is good"
+(owner, 2026-11-13).
+
+The question: tests prove the product; the tooling is tested only where a broken tool would hide a product failure
+(a hang, a skipped test, a wrong verdict, an unflagged wear).
+
+### Topic 6: the standing process
+
+The pattern: steps the owner gave for the audit became standing obligations for all later work, and the rules that
+record decisions reward tagging a sentence over asking. That is how single lines of bundles came to read as the
+owner's decisions.
+
+What it causes: R1-R17 and R23-R25: the decision-word gate and its allow-lists, the fixed question format, the full
+suite at both GC stages at every sync point, the standing dependency sweep, the periodic MicroPython re-check, the
+whole-tree review per new file, the per-module gate.
+
+The owner's words that already apply: the most recent owner word wins (owner, 2026-09-26), and an agent's rule is a proposal until the owner
+adopts it (owner, 2026-11-10); questions in plain words (owner, 2026-11-12: "honestly, you are cluttering me with details
+i cannot understand").
+
+The question: which of the audit's working steps stay standing after the review.
+
+### What follows without a question
+
+- Attributions the record does not carry are corrected to what was asked and answered: the rows marked stretch,
+  bundle or agent in sections 5-8, among them R2, R3, R15, R16, R18, R19, R22 and F17's wording.
+- SPECIFICATION.md G.3's "flag and discuss" follows the owner's "Change, don't flag" (owner, 2026-09-25).
+- A device-file key whose value is fixed or derivable goes, one source for one fact: B6, B7.
+- The 37 keeps stay as they are; the review's own temporary tools go at its close (T34).
+- The two unanswered owner questions of 2026-10-02 (the idle poll rate's background, where the bench keys live) are
+  answered in the record as facts.
