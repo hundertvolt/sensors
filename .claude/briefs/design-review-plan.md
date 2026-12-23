@@ -10,12 +10,14 @@ Interfaces change by expand, migrate, contract: the new form is added, every cal
 | Ruling | What the plan does |
 |---|---|
 | `Q1`, "i do not like the idea" (no shared formula module) | No formula module. The firmware and buildgen keep their own UART limit computations; buildgen's receive-buffer floor counts the frame as the codec encodes it, as the firmware does (step `G4`). |
-| `Q2`, "drop this" (the device watch) | The timed watch, the build compare and its reload, and the Apply deferral go; the clock comes from the `/status` reads the sections make (step `R1`). |
+| `Q2`, "drop this" (the device watch) | The timed watch, the build compare and its reload, and the Apply deferral go; the page keeps no device clock (step `R1`). |
 | "drop the version check and websiteVersion, keep the rest" | `schemaVersion`'s major check and `websiteVersion` go (`R1`); the FRAM per-owner CRC seed and `Cache-Control: no-cache` stay. |
 | "no, that's not the intention" (validation) | Every input check stays where it is: build-time checks repeated at boot, schema checks repeated in drivers, argument checks on the project's own calls. `C4`'s guards stay. No step removes a check. |
 | "Keep it, go on" (Wi-Fi stored-value fallback) | `_radio_values()` stays; its comment keeps the hand-edited file and drops the older-firmware cause (`R2`). |
 | `Q3`, "adopt the audit's twelve pillars" | SPECIFICATION.md 0.2 takes `audit/CONSOLIDATION.md`'s `P1-P12`, the workaround rule folded into "grounded and traceable", `P1-P6` marked the owner's (`R2`). |
 | `Q4`, "narrow it to the work's own scope" | CLAUDE.md's closing clause sweeps in a met trigger only inside the closing work's scope; others go to the closing report (`R2`). |
+| "I would always have liked to keep the raw UTC timestamps" (2026-12-23) | Every `format=epoch` field shows the raw Unix seconds with its UTC instant as the title, as legacy showed them; the age display, its device clock and Part N's `web.clock_mismatch_s` row go (`R1`). |
+| "scan the history for such bundled decisions" (2026-12-23) | Step `B1`: every recorded decision and agent-added feature is checked for how it reached the owner. |
 | `Q5`, "keep answering as today" | The captive DNS answers every on-subnet datagram as today; the shared DNS codec (step `N1`) adds no QR check to it. |
 
 ## 2. The steps
@@ -36,6 +38,12 @@ lines and open survivors, written in the module's existing test file before the 
 | `R1` | Website: `js/shell.js` loses the device watch, the build compare, the reload and the Apply deferral; `js/definitions.js` loses the schema-major check; `buildgen/definitions.py` stops writing `schemaVersion` and `websiteVersion` (nothing else reads them); Part N's `web.device_watch_interval_ms` row and Parts H and L.7 follow; `tests_js` mechanically | `npm`; `py:tests_scripts` for definitions; `twin` | - |
 | `R2` | Docs and one comment: SPECIFICATION.md 0.2's twelve pillars; CLAUDE.md's closing clause narrowed; `asy_wifi_service._radio_values()` comment | citations, comment cap, decision vocabulary | - |
 | `R3` | The wrong justification comment at `devices/dev.toml` line 43 (`C10`), read through the filter | `fw:dev` | - |
+
+### B. Bundled decisions and unasked features (the owner, 2026-12-23)
+
+| Step | What changes | Checks | Owner |
+|---|---|---|---|
+| `B1` | A scan of every recorded decision: the A-C review page's 68 items, the units' ruling files, every "(agent, ...)" and "owner-reviewed" decision in SPECIFICATION.md, and each behaviour that departs from legacy. Each item is listed in plain words with what legacy did, how it reached the owner (asked alone, one line of a bundle, or never asked), what it costs in code, and a recommendation. The list goes to the owner a few items at a time; an item comes out only on the owner's word (owner, 2026-12-23: "scan the history for such bundled decisions"), and its record is corrected to the owner's actual words | doc gates; each removal its own step with its checks | each item |
 
 ### F. Foundations: storage and the module shape
 | Step | Change | Checks | Needs |
@@ -75,6 +83,7 @@ lines and open survivors, written in the module's existing test file before the 
 
 - `S1 -> S2`
 - `R1, R2, R3, G2, G3, G4, T2, T3   (independent; R first)`
+- `R1 -> B1`, its removals before `F1` where they touch the same files
 - `S1 -> F1 -> F2`
 - `S1 -> F3`
 - `F1 -> F4 -> F5 -> F6 (S2) -> G1 -> T1`

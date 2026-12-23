@@ -112,7 +112,7 @@ const BUG_CATCHING_RULES = {
 
     // --- complexity ceilings at the measured maximum, so they gate regression: ratchet DOWN only, pinned by
     // tests_js/lint-ceilings.test.js (H.8) ---
-    complexity: ["error", 22],
+    complexity: ["error", 20],
     "max-depth": ["error", 4],
     "max-nested-callbacks": ["error", 4],
     "max-classes-per-file": ["error", 1],

@@ -1,10 +1,6 @@
-// Tests js/shell.js: section switching, the stop handle, the device clock and the build watch's reload rule.
+// Tests js/shell.js: section switching, history and the stop handle.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { historyOf, startShell, visibilityOf } from "../js/shell.js";
-import shellSource from "../js/shell.js?raw";
-import { readIntConst } from "./_source_constants.js";
-
-const WATCH_INTERVAL_MS = readIntConst(shellSource, "DEVICE_WATCH_INTERVAL_MS");
 
 /** @type {import("../js/definitions.js").SiteDefinitions} */
 const DEFS = {
@@ -18,35 +14,6 @@ const DEFS = {
 };
 
 /**
- * One readonly timestamp, read as an age against the device's clock.
- * @type {import("../js/definitions.js").SiteDefinitions}
- */
-const CLOCK_DEFS = {
-    ...DEFS,
-    sections: [
-        {
-            key: "measurements", label: "Measurements", rest: { get: "/measurements" }, pollGroup: "settings",
-            groups: [{ key: "SENS", label: "Sensor", fields: [{ key: "TS", label: "Updated", kind: "readonly", format: "epoch" }] }],
-        },
-    ],
-};
-
-/**
- * One writable number, for an Apply the shell counts as pending.
- * @type {import("../js/definitions.js").SiteDefinitions}
- */
-const APPLY_DEFS = {
-    ...DEFS,
-    landingSection: "settings",
-    sections: [
-        {
-            key: "settings", label: "Settings", rest: { get: "/settings", put: "/settings" }, pollGroup: "settings",
-            groups: [{ key: "main", label: "Main", submit: true, fields: [{ key: "Interval", label: "Interval", kind: "number", min: 1, max: 100 }] }],
-        },
-    ],
-};
-
-/**
  * @param {unknown} body
  * @param {number} [status]
  */
@@ -55,43 +22,17 @@ function json(body, status = 200) {
 }
 
 /**
- * Answers /status with `status()`, /system with the build `builds()` names (or `system()` itself), /measurements empty
- * and every path in `routes` its own way; 404 otherwise. `read(path)` counts the /status and /system answers whose body
- * the shell has read: a watch's next one is scheduled only once its /system answer is read.
- * @param {{
- *   status?: () => unknown, builds?: () => unknown, system?: () => Promise<Response>,
- *   routes?: Record<string, (init: RequestInit | undefined) => Promise<Response>>,
- * }} [options]
+ * Answers /status and /measurements empty and every path in `routes` its own way; 404 otherwise.
+ * @param {{routes?: Record<string, (init: RequestInit | undefined) => Promise<Response>>}} [options]
  */
-function installFetchStub({ status = () => ({ system: { UnixTime: 1_700_000_000 } }), builds = () => ({ version: "1.0.0" }), system, routes = {} } = {}) {
-    /** @type {Map<string, number>} */
-    const reads = new Map();
-    /**
-     * @param {string} path
-     * @param {Response} response
-     */
-    const counted = (path, response) => {
-        const text = response.text.bind(response);
-        response.text = () => {
-            const reading = text();
-            reading.then(() => reads.set(path, (reads.get(path) ?? 0) + 1), () => { /* a body never read is no answer */ });
-            return reading;
-        };
-        return response;
-    };
+function installFetchStub({ routes = {} } = {}) {
     const stub = vi.fn((/** @type {RequestInfo | URL} */ input, /** @type {RequestInit | undefined} */ init) => {
         const path = String(input);
         const route = routes[path];
         if (route !== undefined) {
             return route(init);
         }
-        if (path === "/status") {
-            return Promise.resolve(counted(path, json(status())));
-        }
-        if (path === "/system") {
-            return system ? system() : Promise.resolve(counted(path, json({ build: builds() })));
-        }
-        if (path === "/measurements") {
+        if (path === "/status" || path === "/measurements") {
             return Promise.resolve(json({}));
         }
         return Promise.resolve(json({ res: "ERR", code: 404, descr: "Not found", result: {} }, 404));
@@ -100,21 +41,8 @@ function installFetchStub({ status = () => ({ system: { UnixTime: 1_700_000_000 
     return {
         /** @param {string} path */
         count: (path) => stub.mock.calls.filter(([input]) => String(input) === path).length,
-        /** @param {string} path */
-        read: (path) => reads.get(path) ?? 0,
         total: () => stub.mock.calls.length,
     };
-}
-
-/** A response the test releases by hand. */
-function heldResponse() {
-    /** @type {(response: Response) => void} */
-    let release = () => { /* replaced below, before the promise is handed out */ };
-    /** @type {Promise<Response>} */
-    const promise = new Promise((resolve) => {
-        release = resolve;
-    });
-    return { promise, release };
 }
 
 /**
@@ -258,13 +186,13 @@ describe("startShell", () => {
     /**
      * @param {{
      *   defs?: import("../js/definitions.js").SiteDefinitions, visibility?: ReturnType<typeof fakeVisibility>,
-     *   history?: ReturnType<typeof fakeHistory>, reload?: () => void, keyTarget?: EventTarget,
+     *   history?: ReturnType<typeof fakeHistory>, keyTarget?: EventTarget,
      * }} [parts]
      */
-    function start({ defs = DEFS, visibility = fakeVisibility(), history = fakeHistory(), reload = vi.fn(), keyTarget = new EventTarget() } = {}) {
+    function start({ defs = DEFS, visibility = fakeVisibility(), history = fakeHistory(), keyTarget = new EventTarget() } = {}) {
         elements = buildElements();
-        stop = startShell({ defs, elements, keyTarget, visibility: visibility.source, history: history.source, reload });
-        return { elements, visibility, history, reload, keyTarget };
+        stop = startShell({ defs, elements, keyTarget, visibility: visibility.source, history: history.source });
+        return { elements, visibility, history, keyTarget };
     }
 
     it("opens the landing section, and leaves no timer, listener or request behind once stopped", async () => {
@@ -273,14 +201,14 @@ describe("startShell", () => {
         const keyTarget = new EventTarget();
         const keyListeners = listenerCounter(keyTarget);
         const { elements: shown, visibility, history } = start({ keyTarget });
-        await vi.waitFor(() => expect(requests.count("/system")).toBe(1));
+        await vi.waitFor(() => expect(requests.count("/measurements")).toBe(1));
         expect(headingOf(shown.mainEl)).toBe("Measurements");
         expect(keyListeners()).toBe(1);
 
         stop?.();
         stop = undefined;
         const before = requests.total();
-        await vi.advanceTimersByTimeAsync(3 * WATCH_INTERVAL_MS);
+        await vi.advanceTimersByTimeAsync(10 * DEFS.defaultPollIntervalMs);
 
         expect(requests.total()).toBe(before);
         expect(vi.getTimerCount()).toBe(0);
@@ -303,200 +231,6 @@ describe("startShell", () => {
 
         expect([keyListeners(), visibility.listenerCount, history.listenerCount]).toEqual(firstCounts);
         expect(firstCounts[0]).toBe(1);
-    });
-
-    it("reloads once when the second watch sees a different build, stopping first", async () => {
-        vi.useFakeTimers();
-        let version = "1.0.0";
-        const requests = installFetchStub({ builds: () => ({ version }) });
-        const { reload } = start();
-        await vi.waitFor(() => expect(requests.count("/system")).toBe(1));
-        await vi.waitFor(() => expect(requests.read("/system")).toBe(1));
-        version = "1.0.1";
-
-        await vi.advanceTimersByTimeAsync(WATCH_INTERVAL_MS);
-        await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
-        const before = requests.total();
-        await vi.advanceTimersByTimeAsync(3 * WATCH_INTERVAL_MS);
-
-        expect(reload).toHaveBeenCalledTimes(1);
-        expect(requests.total()).toBe(before);
-        expect(vi.getTimerCount()).toBe(0);
-    });
-
-    it("never reloads while the build stays the same, or when /system carries no build object", async () => {
-        vi.useFakeTimers();
-        /** @type {unknown} */
-        let build = { version: "1.0.0" };
-        const requests = installFetchStub({ builds: () => build });
-        const { reload } = start();
-        await vi.waitFor(() => expect(requests.read("/system")).toBe(1));
-        await vi.advanceTimersByTimeAsync(WATCH_INTERVAL_MS);
-        await vi.waitFor(() => expect(requests.count("/system")).toBe(2));
-        await vi.waitFor(() => expect(requests.read("/system")).toBe(2));
-        build = undefined;
-        await vi.advanceTimersByTimeAsync(WATCH_INTERVAL_MS);
-        await vi.waitFor(() => expect(requests.count("/system")).toBe(3));
-        await vi.waitFor(() => expect(requests.read("/system")).toBe(3));
-
-        expect(reload).not.toHaveBeenCalled();
-    });
-
-    it("pauses the watch while the page is hidden and watches once on becoming visible", async () => {
-        vi.useFakeTimers();
-        const requests = installFetchStub();
-        const { visibility } = start();
-        await vi.waitFor(() => expect(requests.count("/system")).toBe(1));
-        await vi.waitFor(() => expect(requests.read("/system")).toBe(1));
-
-        visibility.setHidden(true);
-        await vi.advanceTimersByTimeAsync(3 * WATCH_INTERVAL_MS);
-        expect(requests.count("/system")).toBe(1);
-
-        visibility.setHidden(false);
-        await vi.waitFor(() => expect(requests.count("/system")).toBe(2));
-    });
-
-    it("neither reloads nor rejects unhandled when the watch's /system request fails", async () => {
-        const unhandled = vi.fn();
-        window.addEventListener("unhandledrejection", unhandled);
-        vi.useFakeTimers();
-        const requests = installFetchStub({ system: () => Promise.reject(new TypeError("Failed to fetch")) });
-        const { reload } = start();
-        await vi.waitFor(() => expect(requests.count("/system")).toBe(1));
-        await vi.advanceTimersByTimeAsync(WATCH_INTERVAL_MS);
-        await vi.waitFor(() => expect(requests.count("/system")).toBe(2));
-
-        vi.useRealTimers();
-        await new Promise((resolve) => {
-            setTimeout(resolve, 50);
-        });
-        window.removeEventListener("unhandledrejection", unhandled);
-        expect(unhandled).not.toHaveBeenCalled();
-        expect(reload).not.toHaveBeenCalled();
-    });
-
-    it("shows ages against the device's clock: unknown until /status carries UnixTime, then tracking it as time passes", async () => {
-        vi.useFakeTimers();
-        // The device's clock runs a day behind the browser's, so an age read off the browser's clock would say "1 d ago".
-        const deviceNowS = () => Math.floor(Date.now() / 1000) - 86_400;
-        const takenAtS = deviceNowS() - 100;
-        /** @type {() => number | null} */
-        let unixTime = () => null;
-        const requests = installFetchStub({
-            status: () => ({ system: { UnixTime: unixTime() } }),
-            routes: { "/measurements": () => Promise.resolve(json({ SENS: { TS: takenAtS } })) },
-        });
-        const { elements: shown } = start({ defs: CLOCK_DEFS });
-        const age = () => shown.mainEl.querySelector('.field-value[data-field-key="TS"]')?.textContent;
-        const reopen = () => /** @type {HTMLElement} */ (shown.drawerEl.querySelector('[data-section-key="measurements"]')).click();
-        await vi.waitFor(() => expect(age()).toBe("age unknown"));
-        await vi.waitFor(() => expect(requests.read("/system")).toBe(1));
-
-        unixTime = deviceNowS;
-        await vi.advanceTimersByTimeAsync(WATCH_INTERVAL_MS);
-        await vi.waitFor(() => expect(requests.count("/system")).toBe(2));
-        reopen();
-        await vi.waitFor(() => expect(age()).toBe("2 min ago"));
-
-        await vi.advanceTimersByTimeAsync(2 * 3_600_000);
-        reopen();
-        await vi.waitFor(() => expect(age()).toBe("2 h ago"));
-    });
-
-    it("skips the watch's /status while the open section reads /status each poll, and requests it again once none does", async () => {
-        vi.useFakeTimers();
-        /** @type {import("../js/definitions.js").SiteDefinitions} */
-        const defs = {
-            ...DEFS,
-            sections: [
-                {
-                    key: "measurements", label: "Measurements", rest: { get: "/measurements" }, pollGroup: "live",
-                    groups: [{ key: "SYS", label: "System", fields: [{ key: "UnixTime", label: "Clock", kind: "readonly", statusPath: ["system", "UnixTime"] }] }],
-                },
-                { key: "plain", label: "Plain", rest: { get: "/plain" }, pollGroup: "settings", groups: [] },
-            ],
-        };
-        const requests = installFetchStub({ routes: { "/plain": () => Promise.resolve(json({})) } });
-        const { elements: shown } = start({ defs });
-        // The section's /status follows each of its own GETs; every other /status is the watch's.
-        const watchStatus = () => requests.count("/status") - requests.count("/measurements");
-        await vi.waitFor(() => expect(requests.read("/system")).toBe(1));
-        await vi.advanceTimersByTimeAsync(3 * WATCH_INTERVAL_MS);
-        await vi.waitFor(() => expect(requests.read("/system")).toBeGreaterThanOrEqual(4));
-        expect(watchStatus()).toBe(1);
-
-        /** @type {HTMLElement} */ (shown.drawerEl.querySelector('[data-section-key="plain"]')).click();
-        const before = requests.count("/status");
-        await vi.advanceTimersByTimeAsync(2 * WATCH_INTERVAL_MS);
-        await vi.waitFor(() => expect(requests.count("/status") - before).toBeGreaterThanOrEqual(1));
-    });
-
-    it("defers a reload for a changed build until the pending Apply has settled", async () => {
-        vi.useFakeTimers();
-        let version = "1.0.0";
-        let statusCalls = 0;
-        let putSeen = false;
-        let postWriteGets = 0;
-        const heldStatus = heldResponse();
-        const heldRefresh = heldResponse();
-        const requests = installFetchStub({
-            builds: () => ({ version }),
-            routes: {
-                "/status": () => {
-                    statusCalls += 1;
-                    return statusCalls === 2 ? heldStatus.promise : Promise.resolve(json({ system: { UnixTime: 1_700_000_000 } }));
-                },
-                "/settings": (init) => {
-                    if (init?.method === "PUT") {
-                        putSeen = true;
-                        return Promise.resolve(json({ res: "OK", code: 0, descr: "Command executed", result: { Interval: "Valid" } }));
-                    }
-                    if (putSeen) {
-                        postWriteGets += 1;
-                        return heldRefresh.promise;
-                    }
-                    return Promise.resolve(json({ Interval: 10 }));
-                },
-            },
-        });
-        const { elements: shown, reload } = start({ defs: APPLY_DEFS });
-        await vi.waitFor(() => expect(requests.count("/system")).toBe(1));
-        await vi.waitFor(() => expect(requests.read("/system")).toBe(1));
-        version = "2.0.0";
-        await vi.advanceTimersByTimeAsync(WATCH_INTERVAL_MS);
-        await vi.waitFor(() => expect(statusCalls).toBe(2));
-
-        // The second watch's /status is held while Apply is pressed: its /system then lands inside the Apply.
-        const input = /** @type {HTMLInputElement} */ (shown.mainEl.querySelector('input[data-field-key="Interval"]'));
-        input.value = "5";
-        /** @type {HTMLButtonElement} */ (shown.mainEl.querySelector(".apply-button")).click();
-        heldStatus.release(json({ system: { UnixTime: 1_700_000_000 } }));
-        await vi.waitFor(() => expect(postWriteGets).toBe(1));
-
-        expect(requests.count("/system")).toBe(2);
-        expect(reload).not.toHaveBeenCalled();
-        heldRefresh.release(json({ Interval: 5 }));
-        await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
-    });
-
-    it("watches once more as soon as a section's failing episode ends, not only at its own cadence", async () => {
-        vi.useFakeTimers();
-        vi.spyOn(console, "error").mockImplementation(() => { /* the section's own once-per-episode failure line */ });
-        let failing = true;
-        const requests = installFetchStub({
-            routes: { "/measurements": () => Promise.resolve(failing ? json({ res: "ERR", code: 500, descr: "Internal server error", result: {} }, 500) : json({})) },
-        });
-        const startedAt = Date.now();
-        start();
-        await vi.waitFor(() => expect(requests.count("/system")).toBe(1));
-        await vi.waitFor(() => expect(requests.count("/measurements")).toBe(1));
-        failing = false;
-
-        await vi.advanceTimersByTimeAsync(DEFS.defaultPollIntervalMs);
-        await vi.waitFor(() => expect(requests.count("/system")).toBe(2));
-
-        expect(Date.now() - startedAt).toBeLessThan(WATCH_INTERVAL_MS);
     });
 
     it("pushes one history entry per menu selection of another section, none for the current one", () => {
@@ -535,10 +269,10 @@ describe("startShell", () => {
         installFetchStub({
             routes: {
                 "/measurements": (init) => hold("/measurements", init),
-                // The watch's own /status answers at once; the status section's first GET stays on the wire.
+                // The status section's first GET stays on the wire.
                 "/status": (init) => {
                     statusGets += 1;
-                    return statusGets === 1 ? Promise.resolve(json({ system: { UnixTime: 1_700_000_000 } })) : hold("/status", init);
+                    return hold("/status", init);
                 },
             },
         });
@@ -552,7 +286,7 @@ describe("startShell", () => {
             setTimeout(resolve, 50);
         });
         expect(wire[0]?.signal?.aborted).toBe(false);
-        expect(statusGets).toBe(1);
+        expect(statusGets).toBe(0);
         wire[0]?.answer();
         await vi.waitFor(() => expect(events).toEqual(["sent /measurements", "answered /measurements", "sent /status"]));
 
