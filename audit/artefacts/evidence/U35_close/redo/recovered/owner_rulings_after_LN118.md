@@ -2032,3 +2032,7 @@ Not to forget - don't drop real features and don't introduce or reintroduce gaps
 ## 2026-12-23 08:38:10 UTC - design review: the website's 60-second clock read
 "I don't really understand where the 60s refresh suddenly came back from. Unless you give me a good reason for it, I still have the impression that it is unnecessary. What would break if it would be removed?"
 (The reply to "Should the website keep the 60-second clock read, with the build check and reload removed?": no ruling yet; the owner asks what would break without it.)
+
+## 2026-12-23 08:41:49 UTC - design review: measurement ages on the website
+"I never decided for measurement ages. An agent did this without asking. From my side, I would always have liked to keep the raw UTC timestamps."
+(The reply to "Should the website read the device clock once when the page loads, with no timer?": the website shows each measurement's raw UTC timestamp as legacy did, not an age; with that, the website needs no device clock and no timed /status read.)
