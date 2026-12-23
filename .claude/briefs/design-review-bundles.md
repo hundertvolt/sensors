@@ -368,7 +368,7 @@ rows come from a few root patterns. Each topic below names the pattern, what it 
 owner's own words already settle, and the one question left, if any. A topic's rows change only on the owner's word
 on that topic; the rows themselves are not asked one by one.
 
-### Topic 1: guarding against the project's own code
+### Topic 1: guarding against the project's own code (answered)
 
 The pattern: the code defends not only against the outside world (users, network, sensors, power, load) but against
 itself: a build that could be wrong, a page that could disagree with its own image, a timer pool the build could
@@ -385,6 +385,23 @@ and websiteVersion").
 
 The question: the firmware stays robust against everything from outside, and does not guard against its own code or
 build being wrong, which the build, the type checker and the tests already catch.
+
+The owner's answer (owner, 2026-12-23): "Things which are fully covered at build time or fully covered by typing and
+really cannot ever go wrong in runtime, static once flashed, thoroughly verified that the assumptions hold, really
+needs no guard in the code. Failures which are unexpected, rare but possible should have a clean handling so the system
+tries to heal and continue." "The outside works for sure needs
+thorough guarding." and, correcting it, "The outside WORLD".
+
+Applied, each case checked against "static once flashed" and "verified at build":
+
+| Rows | The case | Static once flashed? | Outcome |
+|---|---|---|---|
+| W11 | The page re-checks its settings file | yes: generated, checked by the build, parsed back after inlining (`scripts/_stage_website.py` `_check_inlined()`), frozen into the same image as the page | the run-time check goes; the build checks stay |
+| B2 | A second version number for the website | yes: one image carries page and firmware | goes; one product version |
+| F2, F12, F13 | No timer left, or a timer fire lost | no: the alarm pool is shared with every other user in the image and a re-arm can fail (SPECIFICATION.md F.1); the scheduler queue overflow is shown on silicon | the handling stays; F13's seven copies become one shared form (a consistency change) |
+| F3, F4 (code 22), F11 | A shutdown step, the main loop or the supervisor failing at run time | no: possible at run time (memory, flash) | the clean handling stays |
+| F14, F21 | An absurd pressure after the offset; no memory while parsing a query | no: run-time data and load from outside | stays |
+| B9, T33 | Build-time checks of the generator's tables; the call-depth check on the build machine | they are the build-time verification the answer relies on | stay |
 
 ### Topic 2: what the device reports about itself
 
