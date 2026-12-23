@@ -2066,3 +2066,7 @@ I initially told you to take a global design view. That still applies, and it al
 ## 2026-12-23 12:20:50 UTC - design review: topic 2, where the reports are
 "In coarse that sounds good, but I would like to understand further before deciding. All these reports you found were added to the website or where are they?"
 (The reply to "Should the device report only what explains a reset or what you can act on, leaving internal steps to the error logs?": no ruling yet; the owner asks where each report appears.)
+
+## 2026-12-23 12:24:53 UTC - design review: topic 2, the SCD30 recalibration settings
+"Interesting. All the FRC  settings and params for the SCD30 were actually decided by me in a lengthy discussion. How can it be that especially this now looks bloated to you? Are the records so sparse that this might look like a mass decision instead of the real lengthy discussion?"
+(The reply to the list of where each report appears: the SCD30 recalibration readiness, its settings and their values were the owner's own, from a long discussion; the owner asks why the scan read them as a bundle line.)
