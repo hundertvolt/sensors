@@ -2058,3 +2058,7 @@ I initially told you to take a global design view. That still applies, and it al
 ## 2026-12-23 11:11:16 UTC - design review: topic 1, the outside world
 "The outside works for sure needs thorough guarding."
 (Added to the 11:10:36 answer on topic 1: everything coming from outside the device keeps thorough guarding.)
+
+## 2026-12-23 11:11:28 UTC - design review: topic 1, correction
+"The outside WORLD"
+(Correcting "outside works" in the 11:11:16 words: the outside world keeps thorough guarding.)
