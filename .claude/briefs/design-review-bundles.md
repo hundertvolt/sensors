@@ -20,7 +20,13 @@ sometimes the summaries shown to me were even incomplete - and stuff an agent ad
   "Fine". The record writes it as the owner's decision. Listed here for the owner's own word.
 - **Never asked**: an agent decision. Listed here when it changes what a person sees or what the device does.
 
-## 3. The website, first part
+## 3. Order
+
+The scan covers the whole code (owner, 2026-12-23: "That scan was not meant to be limited to the website, it happened
+to the whole code allover!"): the firmware, the build generator, the website, the tests and tooling, the rules and
+docs. The full inventory comes first; then the items go to the owner one at a time.
+
+## 4. The website
 
 Legacy's whole page script is 113 lines (`legacy/firmware/html_raw/general/functions.js`): poll a GET every 2 s (0.5 s
 on the LED page), write each value into its element, log a failure to the console; on Apply, PUT, colour each card by
