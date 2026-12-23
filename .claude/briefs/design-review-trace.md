@@ -297,3 +297,58 @@ Section 9 of `.claude/briefs/design-review-bundles.md` grouped the scan's rows i
 | R18, R22, F17, B6, B7 | "What follows without a question". | R18 is a lettered owner answer and R22 the owner's own note: both keep an owner attribution. F17's wording should name the owner-specified requirement as a paraphrase, not drop it. B6's value 6 carries an owner paraphrase plus a bulk confirmation, so removing the key keeps the value; B7's stub is owner-liked, the key and its check are agent. |
 | W1, W2, KW14 | Removed in `5d683a70`. | Consistent: both rest on the owner's own words of 2026-12-22/23. |
 | KF16, KR5, KR14 | Not in section 9. | Text-level corrections: SPECIFICATION.md's ISL29125 "project owner's list" holds agent-added requirements; CLAUDE.md lacks the owner's "as little topics as possible" limit; the bench skill lacks the owner's "cross check with the main session" condition and quotes a relay sentence with no owner source. |
+
+## The whole picture, after the trace
+
+This replaces the topics of `.claude/briefs/design-review-bundles.md` section 9 except topic 1, which the owner
+answered (owner, 2026-12-23: "Things which are fully covered at build time or fully covered by typing and really
+cannot ever go wrong in runtime … really needs no guard in the code. Failures which are unexpected, rare but possible
+should have a clean handling so the system tries to heal and continue.").
+
+**What the trace shows as a whole.** The bloat does not sit in whole features the owner never wanted: 170 of the 179
+items have an owner root (only W14, B3, B9, R2, R24 and four tag-only items have none). It sits one level down: 143
+items carry an agent layer under that root (a value, a mechanism, an extra clause, a test, a display), and the record
+tags the whole item with the owner's date. The ten patterns above are the ways a layer got in. So the design
+questions are about layers, grouped by what they do together, and each keeps the owner's root.
+
+### What follows from the owner's existing words, no question
+
+- **Code that differs from what the owner chose is brought to the choice.** F13: a sensor reader whose timer cannot
+  start reboots through the restart budget, the option the owner chose (owner, 2026-10-21: "a - if the shortage came
+  each boot, this would be a malformed firmware, which would already be seen in the tests"), where `80b513b5` built
+  neither option. B2: the `websiteVersion` removal reaches every place, not only the definitions file. KR14: the bench
+  skill gets back the owner's condition ("cross check with the main session in order not to break anything") and
+  loses the relay sentence with no owner source. T27: the mutation runner's extra modes go, by their own keep
+  condition ("kept only if it finds every gap"), which they failed.
+- **Test machinery stays inside the boundary the owner drew.** Test code lives only in the dev-only UART module
+  (owner, 2026-11-06: "the only place where test code is allowed inside an includable module") and in the twin runner
+  (owner, 2026-09-30: "the runner carries test-only code"); the tests of the test system stay (owner, 2026-11-13:
+  "yes, keep them. as long as they don't block anything and do real good, it's ok"). F23, T32, T1-T23 and the rest of
+  that class stay; the third and fifth topics of section 9 are withdrawn.
+- **Already answered on their own:** T19 (owner, 2026-11-03), T26 (owner, 2026-09-25 and 2026-11-04), F8, F3, F4's
+  code 22, F1, F10, W4, KF1-KF18 as traced.
+- **The record is corrected layer by layer**, by the decision-record rule already in force (an agent recommendation
+  stays the agent's even when the owner took it; a paraphrase is marked; owner, 2026-09-26): the tag goes on the layer the owner's words cover,
+  the agent layer gets "(agent, date)", a bulk answer is named as one. Text fixes: F6's mis-cited tag, R7's widened
+  tag, KF16's list, KR5's dropped limit, R1 and R3 credited to the owner's own instruction.
+
+### The design questions left, asked one at a time
+
+1. **What the device reports about itself (the agent layers).** The owner's root stands: the reset reason, the boot
+   phases, code 9, code 22, `LastTaskEnd`, HTTPDropped, the FRAM logs, the SGP40 and SCD30 states, the light code.
+   The agent layers: reset code 6, reset code 21, `WifiTS`, the light code's fourth value 0. The owner's own yardstick
+   exists (owner, 2026-11-02, on code 4: "That actually never happened and is overkill code bloating the firmware.").
+2. **The website's behaviour beyond legacy and the owner's asks.** Legacy's page is 113 lines; the owner asked for the
+   generated model, the clickable codes, the light-code display, Apply sending only changes, the accessibility floor.
+   The agent layers: the failed-read banner and back-off (W3), the "modules without data" line (W5), number parsing
+   (W7), the section hand-over (W12) and the one queue for every request (W13, whose base is the owner-tagged rule that
+   the two endpoint groups are never polled at once), the hidden-tab pause (W14), the folded error card (W15), the
+   resolution hint (W16), the code colours (W4). Coupled with the firmware: W12 exists because the device logs and
+   counts a browser hanging up as a dropped connection (`src/asy_webserver_service.py:881-882`).
+3. **The standing rules back to the owner's words and scope.** Eight rules were widened from the audit to standing
+   work (R5, R6, R7, R8, R12, R15, R29, KR12) and five lost an owner condition (R4, R5, R12, KR5, KR14). By the project's
+   own rules an agent's rule is a proposal until the owner adopts it (owner, 2026-11-10) and drift goes back to the
+   owner with its history.
+4. **One fact the owner's choice rested on.** T24: the CI package cache the owner approved ("Yes do it like you
+   proposed") rested on apt checking a cached file; it checks only the size, so an agent added a SHA-256 check that
+   was never shown.

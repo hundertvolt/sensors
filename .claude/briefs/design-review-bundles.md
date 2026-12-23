@@ -362,6 +362,9 @@ Not solid although tagged "(owner, ...)": R1, R5, R6, R7 (unverified), R11 (targ
 
 ## 9. The whole picture
 
+Superseded by the trace (`.claude/briefs/design-review-trace.md`, its last section), except topic 1, which the
+owner answered.
+
 The owner's direction (owner, 2026-12-23): "a global point of view, looking at what the findings cause overall
 together, instead of lines of code, would reduce the number of discussion items dramatically". Read together, the 114
 rows come from a few root patterns. Each topic below names the pattern, what it causes across the code, what the
